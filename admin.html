@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#075b39"><title>مدیریت افغان استور</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f4;color:#17231d;font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+header{background:#075b39;color:#fff;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header strong{font-size:19px}header a{color:white;text-decoration:none;font-size:13px}
+main{max-width:1100px;margin:25px auto;padding:0 16px}.notice{background:#fff8df;border:1px solid #f0dda0;border-radius:12px;padding:12px 15px;font-size:13px;margin-bottom:18px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:#718078;font-size:13px;margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat,.panel{background:#fff;border:1px solid #e3eae5;border-radius:15px;padding:16px}.stat span{font-size:12px;color:#718078}.stat b{display:block;font-size:25px;color:#087443}
+.layout{display:grid;grid-template-columns:1fr 1.5fr;gap:14px;margin-top:15px}.panel h2{font-size:17px;margin:0 0 12px}
+label{display:block;font-size:13px;margin:10px 0 4px}input,select,textarea{width:100%;border:1px solid #dce5df;border-radius:9px;padding:10px;font:inherit;background:#fff}textarea{min-height:75px}
+button{border:0;border-radius:9px;background:#087443;color:white;padding:10px 15px;font:inherit;cursor:pointer;margin-top:12px}button.secondary{background:#e8f4ec;color:#087443}button.reject{background:#fff0ee;color:#a33}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;padding:10px 6px;border-bottom:1px solid #edf1ee}th{color:#6b786f}
+.status{background:#fff3d4;color:#805a00;border-radius:20px;padding:3px 8px;white-space:nowrap}.small{font-size:11px;color:#748078}
+@media(max-width:700px){.stats{grid-template-columns:1fr 1fr}.layout{grid-template-columns:1fr}.panel{overflow:auto}table{min-width:460px}}
+</style></head>
+<body>
+<header><strong>🛡️ مدیریت افغان استور</strong><a href="index.html">رفتن به فروشگاه ←</a></header>
+<main>
+<div class="notice"><b>نسخه آزمایشی پنل:</b> این صفحه فعلاً فقط ظاهر و نمونه امکانات را نشان می‌دهد. ورود امن مدیر، ذخیره اطلاعات و تأیید واقعی فایل‌ها پس از اتصال پایگاه‌داده فعال می‌شود. هیچ رمز عبوری را در این نسخه وارد نکنید.</div>
+<h1>داشبورد مدیریت</h1><p class="sub">مدیریت برنامه‌ها، بازی‌ها و درخواست‌های کاربران</p>
+<div class="stats"><div class="stat"><span>تمام برنامه‌ها</span><b>۰</b></div><div class="stat"><span>در انتظار بررسی</span><b>۰</b></div><div class="stat"><span>کاربران ثبت‌شده</span><b>۰</b></div></div>
+<div class="layout">
+<section class="panel"><h2>افزودن برنامه توسط مدیر</h2>
+<label for="appname">نام برنامه یا بازی</label><input id="appname" placeholder="مثلاً برنامه من">
+<label for="category">دسته‌بندی</label><select id="category"><option>ابزار</option><option>بازی</option><option>آموزشی</option><option>شبکه اجتماعی</option></select>
+<label for="desc">توضیحات</label><textarea id="desc" placeholder="درباره برنامه بنویسید"></textarea>
+<label for="apk">فایل APK</label><input id="apk" type="file" accept=".apk,application/vnd.android.package-archive">
+<p class="small">در نسخه فعلی فایل آپلود یا ذخیره نمی‌شود.</p><button type="button" id="add">ثبت نمونه برنامه</button>
+</section>
+<section class="panel"><h2>درخواست‌های نشر برنامه</h2><table><thead><tr><th>نام برنامه</th><th>فرستنده</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="requests"><tr><td colspan="4" class="small">فعلاً درخواستی وجود ندارد. پس از اتصال سیستم کاربران، درخواست‌ها اینجا نمایش داده می‌شوند.</td></tr></tbody></table>
+<h2 style="margin-top:22px">امکانات مدیریتی</h2><p class="small">• بررسی و تأیید APK پیش از انتشار<br>• رد برنامه‌های مشکوک یا ناقض حقوق دیگران<br>• حذف یا ویرایش برنامه‌های منتشرشده<br>• مدیریت کاربران و گزارش تخلف<br>• آمار دانلود و درخواست‌های نشر</p>
+</section></div></main>
+<script>document.getElementById('add').addEventListener('click',()=>alert('این نسخه نمایشی است. برای ثبت واقعی برنامه باید پایگاه‌داده و فضای امن ذخیره فایل وصل شود.'));</script>
+</body></html>
