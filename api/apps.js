@@ -10,12 +10,12 @@ export default async function handler(req, res) {
     const category = String(req.query?.category || "").trim();
     const search = String(req.query?.q || "").trim().slice(0, 100);
     const rows = await sql`
-      SELECT id, name, description, category, version, icon_url, downloads, created_at
+      SELECT id, name, description, category, version, icon_url, downloads, created_at, is_featured, featured_until
       FROM apps
       WHERE status = 'published'
         AND (${category} = '' OR category = ${category})
         AND (${search} = '' OR name ILIKE ${'%' + search + '%'} OR description ILIKE ${'%' + search + '%'})
-      ORDER BY created_at DESC
+      ORDER BY (is_featured AND (featured_until IS NULL OR featured_until > now())) DESC, created_at DESC
       LIMIT 100
     `;
     return json(res, 200, { apps: rows });
