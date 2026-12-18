@@ -9,8 +9,32 @@
 .shell{min-height:100vh;display:grid;grid-template-columns:255px 1fr}.side{background:var(--deep);color:#eaf6ef;padding:22px 15px;position:sticky;top:0;height:100vh;overflow:auto}.brand{display:flex;align-items:center;gap:11px;padding:2px 8px 24px;border-bottom:1px solid #ffffff20}.mark{width:43px;height:43px;border-radius:14px;background:#fff;color:var(--green);display:grid;place-items:center;font-size:23px;font-weight:bold}.brand b{display:block;font-size:17px}.brand small{font-size:10px;color:#b9d8c6}.navtitle{font-size:10px;color:#9ebcac;padding:20px 10px 7px}.nav button{display:flex;width:100%;gap:12px;align-items:center;border:0;background:transparent;color:#d9ebe1;padding:11px 12px;border-radius:11px;text-align:right;font-size:13px;margin:3px 0}.nav button.active,.nav button:hover{background:#ffffff18;color:#fff}.nav .ico{width:22px;text-align:center;font-size:16px}.sidefoot{border-top:1px solid #ffffff20;margin-top:24px;padding:17px 8px;font-size:11px;color:#b9d8c6}.main{min-width:0}.topbar{height:70px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:5}.crumb{font-size:13px;color:var(--muted)}.profile{display:flex;align-items:center;gap:10px;font-size:12px}.avatar{width:36px;height:36px;border-radius:50%;background:var(--mint);color:var(--green);display:grid;place-items:center;font-weight:bold}.content{max-width:1450px;margin:auto;padding:26px 28px 50px}.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:20px}.heading h1{font-size:23px;margin:0 0 3px}.heading p{font-size:12px;color:var(--muted);margin:0}.btn{border:0;border-radius:10px;padding:10px 15px;background:var(--green);color:white;font-size:12px;font-weight:bold}.btn.light{background:var(--mint);color:var(--green)}.btn.warn{background:#fff1e7;color:#9b551b}.btn.danger{background:#fff0ef;color:var(--red)}.btn:disabled{opacity:.5;cursor:not-allowed}.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:15px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;box-shadow:var(--shadow);min-width:0}.stat{display:flex;justify-content:space-between;align-items:center}.stat label{font-size:11px;color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:5px}.stat .symbol{width:42px;height:42px;border-radius:13px;background:var(--mint);color:var(--green);display:grid;place-items:center;font-size:20px}.stat small{font-size:10px;color:var(--muted)}.two{grid-template-columns:1.5fr 1fr}.card h2{font-size:15px;margin:0 0 14px}.bars{height:170px;display:flex;align-items:end;gap:12px;padding:12px 4px 0;border-bottom:1px solid var(--line)}.barcol{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px}.bar{width:min(27px,70%);border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#38b878,#087b4b);min-height:5px}.barcol small{font-size:10px;color:var(--muted)}.activity{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid #f0f3f1;font-size:11px}.dot{width:8px;height:8px;border-radius:50%;background:#20a66b;margin-top:7px;flex:none}.activity small{display:block;color:var(--muted)}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 14px}.field{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;min-width:180px;color:var(--ink);font-size:12px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:11px;min-width:650px}th,td{text-align:right;padding:13px 10px;border-bottom:1px solid #edf1ee;white-space:nowrap}th{color:var(--muted);font-weight:normal;background:#fbfcfb}.pill{border-radius:20px;padding:4px 9px;font-size:10px;background:#fff4dc;color:#8b650e}.pill.ok{background:#e8f6ed;color:#087443}.pill.no{background:#fff0ef;color:#b44848}.actions{display:flex;gap:5px}.actions button{border:0;border-radius:7px;padding:6px 9px;font-size:10px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fieldbox label{display:block;font-size:11px;color:var(--muted);margin:0 0 5px}.fieldbox input,.fieldbox select,.fieldbox textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;background:white;font-size:12px}.fieldbox textarea{min-height:90px;resize:vertical}.full{grid-column:1/-1}.hint{font-size:10px;color:var(--muted);margin-top:5px}.notice{padding:12px 14px;border:1px solid #f0dfb2;background:#fff9e8;border-radius:12px;font-size:11px;margin-bottom:16px;color:#71571a}.hidden{display:none!important}.empty{text-align:center;padding:35px;color:var(--muted);font-size:12px}.settingsrow{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);font-size:12px}.switch{accent-color:var(--green);width:18px;height:18px}.mobilemenu{display:none}
 @media(max-width:950px){.shell{grid-template-columns:210px 1fr}.stats{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.content{padding:20px}}
 @media(max-width:650px){.shell{display:block}.side{position:fixed;z-index:20;right:-260px;width:245px;transition:right .2s}.side.open{right:0}.topbar{height:60px;padding:0 14px}.mobilemenu{display:inline-flex;border:0;background:var(--mint);color:var(--green);border-radius:9px;padding:8px 11px}.content{padding:18px 12px 35px}.heading{align-items:center}.heading h1{font-size:19px}.heading p{font-size:10px}.stats{gap:9px}.card{padding:13px}.stat strong{font-size:21px}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.field{min-width:130px;flex:1}.profile span{display:none}}
+
+.auth-gate{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#dff3e7,transparent 35%),#f4f7f5}
+.auth-card{width:min(420px,100%);background:#fff;border:1px solid #e4ebe6;border-radius:20px;padding:26px;box-shadow:0 20px 60px #123b2518}
+.auth-logo{width:52px;height:52px;border-radius:16px;background:#e8f5ed;color:#087b4b;display:grid;place-items:center;font-size:27px;font-weight:bold;margin-bottom:15px}
+.auth-card h1{font-size:21px;margin:0 0 5px}.auth-card p{font-size:12px;color:#758279;margin:0 0 20px}
+.auth-card label{display:block;font-size:12px;margin:12px 0 5px;color:#34443a}
+.auth-card input{width:100%;border:1px solid #dfe8e1;border-radius:10px;padding:12px;font:inherit;direction:ltr;text-align:left}
+.auth-card button{width:100%;margin-top:18px;border:0;border-radius:10px;padding:12px;background:#087b4b;color:#fff;font-weight:bold}
+.auth-error{color:#b44848;font-size:11px;min-height:18px;margin-top:10px}
+.shell{display:none}.shell.authenticated{display:grid}
+
 </style></head>
 <body>
+<div class="auth-gate" id="authGate">
+  <form class="auth-card" id="loginForm">
+    <div class="auth-logo">ا</div>
+    <h1>ورود مدیر افغان استور</h1>
+    <p>این بخش فقط برای مدیر اصلی فروشگاه است.</p>
+    <label for="adminEmail">ایمیل مدیر</label>
+    <input id="adminEmail" type="email" autocomplete="username" value="1AbdulHakimAzimi@gmail.com" required>
+    <label for="adminPassword">رمز عبور</label>
+    <input id="adminPassword" type="password" autocomplete="current-password" required>
+    <button id="loginButton" type="submit">ورود امن به پنل</button>
+    <div class="auth-error" id="authError" role="alert"></div>
+  </form>
+</div>
 <div class="shell">
 <aside class="side" id="side">
 <div class="brand"><div class="mark">ا</div><div><b>افغان استور</b><small>مرکز مدیریت فروشگاه</small></div></div>
@@ -64,4 +88,35 @@ $('usersBody').innerHTML=users.map(u=>'<tr>'+u.map((v,i)=>'<td>'+(i===4?'<span c
 $('reportsBody').innerHTML=reports.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===4?'<span class="pill">'+v+'</span>':v)+'</td>').join('')+'<td><button class="btn light" onclick="alert(\'رسیدگی واقعی پس از اتصال سرور فعال می‌شود.\')">رسیدگی</button></td></tr>').join('');
 $('export').onclick=()=>{const rows=[['نام','دسته','نسخه','دانلود'],...demoApps.map(a=>[a.name,a.cat,a.version,a.downloads])];const csv='\ufeff'+rows.map(r=>r.join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='afghan-store-report.csv';a.click();URL.revokeObjectURL(url)};
 renderSubs();renderApps();
-</script></body></html>
+</script>
+<script>
+(async function(){
+ const gate=document.getElementById('authGate');
+ const shell=document.querySelector('.shell');
+ const error=document.getElementById('authError');
+ const form=document.getElementById('loginForm');
+ const button=document.getElementById('loginButton');
+ async function checkSession(){
+   try{
+     const r=await fetch('/api/admin/session',{credentials:'same-origin',cache:'no-store'});
+     const d=await r.json();
+     if(r.ok&&d.authenticated){gate.style.display='none';shell.classList.add('authenticated');return true;}
+   }catch{}
+   gate.style.display='grid';shell.classList.remove('authenticated');return false;
+ }
+ await checkSession();
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();error.textContent='';button.disabled=true;button.textContent='در حال بررسی...';
+   try{
+     const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({email:document.getElementById('adminEmail').value,password:document.getElementById('adminPassword').value})});
+     const d=await r.json();
+     if(!r.ok)throw new Error(d.error||'ورود انجام نشد.');
+     document.getElementById('adminPassword').value='';
+     await checkSession();
+   }catch(err){error.textContent=err.message||'اتصال برقرار نشد.';}
+   finally{button.disabled=false;button.textContent='ورود امن به پنل';}
+ });
+})();
+</script>
+
+</body></html>
