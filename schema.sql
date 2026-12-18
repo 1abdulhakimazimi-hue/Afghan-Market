@@ -84,3 +84,14 @@ CREATE INDEX IF NOT EXISTS credit_transactions_status_idx
 
 -- این ساختار فقط پرداخت‌های تأییدشده را برای شارژ حساب نگه می‌دارد.
 -- فعال‌سازی خودکار اعتبار و عضویت طلایی باید پس از اتصال درگاه پرداخت و تأیید امن وب‌هوک انجام شود.
+
+
+-- سیاست نشر رایگان و جایگاه‌های تبلیغاتی ویژه (نسخه ۱.۰.۰)
+ALTER TABLE apps
+  ADD COLUMN IF NOT EXISTS is_featured BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS featured_until TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS promotion_note TEXT;
+
+CREATE INDEX IF NOT EXISTS apps_featured_until_idx
+  ON apps(is_featured, featured_until)
+  WHERE is_featured = true;
