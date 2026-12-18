@@ -95,3 +95,8 @@ ALTER TABLE apps
 CREATE INDEX IF NOT EXISTS apps_featured_until_idx
   ON apps(is_featured, featured_until)
   WHERE is_featured = true;
+
+
+-- مشخصات تکمیلی حساب مشتری در نسخه ۱.۰.۰
+ALTER TABLE users ADD COLUMN IF NOT EXISTS surname VARCHAR(50);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS date_of_birth DATE;
