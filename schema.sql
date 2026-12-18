@@ -52,3 +52,35 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+
+-- کیف پول اعتبار و عضویت طلایی کاربران (نسخه ۱.۰.۰)
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS credit_balance BIGINT NOT NULL DEFAULT 0 CHECK (credit_balance >= 0),
+  ADD COLUMN IF NOT EXISTS account_tier VARCHAR(20) NOT NULL DEFAULT 'standard'
+    CHECK (account_tier IN ('standard','gold')),
+  ADD COLUMN IF NOT EXISTS gold_since TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS credit_transactions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  amount BIGINT NOT NULL CHECK (amount > 0),
+  currency VARCHAR(8) NOT NULL DEFAULT 'AFN',
+  transaction_type VARCHAR(20) NOT NULL
+    CHECK (transaction_type IN ('purchase','bonus','refund','admin_adjustment')),
+  payment_status VARCHAR(20) NOT NULL DEFAULT 'pending'
+    CHECK (payment_status IN ('pending','paid','failed','refunded')),
+  payment_provider VARCHAR(40),
+  provider_reference VARCHAR(180) UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  paid_at TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS credit_transactions_user_created_idx
+  ON credit_transactions(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS credit_transactions_status_idx
+  ON credit_transactions(payment_status, created_at DESC);
+
+-- این ساختار فقط پرداخت‌های تأییدشده را برای شارژ حساب نگه می‌دارد.
+-- فعال‌سازی خودکار اعتبار و عضویت طلایی باید پس از اتصال درگاه پرداخت و تأیید امن وب‌هوک انجام شود.
