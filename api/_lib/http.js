@@ -18,7 +18,7 @@ export function sameOrigin(req) {
   if (!origin) return false;
   const allowedOrigins = new Set(["https://afghan-market-6js6.vercel.app"]);
   for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]) {
-    if (host) allowedOrigins.add("https://" + host.replace(/^https?:\\/\\//, ""));
+    if (host) allowedOrigins.add("https://" + host);
   }
   const configuredOrigin = process.env.APP_ORIGIN || "";
   try {
