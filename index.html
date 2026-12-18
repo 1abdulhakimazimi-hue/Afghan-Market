@@ -85,7 +85,31 @@ const cards=[...document.querySelectorAll('.app')],search=document.getElementByI
 function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(c=>{const okCat=category==='همه'||c.dataset.cat===category;const okText=(c.dataset.name+' '+c.innerText).toLocaleLowerCase().includes(q);const visible=okCat&&okText;c.style.display=visible?'flex':'none';if(visible)shown++});empty.style.display=shown?'none':'block'}
 document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-cat]').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.cat;filter();document.getElementById('apps').scrollIntoView({behavior:'smooth',block:'start'})}));
 search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
-document.querySelectorAll('[data-demo]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();alert('این بخش هنوز نمایشی است؛ لینک دریافت برنامه‌ها بعداً اضافه می‌شود.')})); 
+document.addEventListener('click',async e=>{
+ const link=e.target.closest('a.download');
+ if(!link)return;
+ e.preventDefault();
+ link.setAttribute('aria-busy','true');
+ try{
+  const response=await fetch('/api/customer/session',{credentials:'same-origin',headers:{'Accept':'application/json'}});
+  const session=response.ok?await response.json():{authenticated:false};
+  if(!session.authenticated){
+   alert('برای دانلود برنامه، اول ثبت‌نام کن یا وارد حساب کاربری شو.');
+   window.location.href='customer.html';
+   return;
+  }
+  if(link.hasAttribute('data-demo')){
+   alert('این برنامه هنوز لینک دانلود ندارد؛ پس از آماده‌شدن قابل دریافت خواهد بود.');
+   return;
+  }
+  const target=link.getAttribute('href');
+  if(target&&target!=='#')window.location.href=target;
+ }catch{
+  alert('بررسی حساب کاربری ممکن نشد. لطفاً دوباره تلاش کن.');
+ }finally{
+  link.removeAttribute('aria-busy');
+ }
+}); 
 </script>
 </body>
 </html>
