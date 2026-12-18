@@ -3,9 +3,10 @@ import { json, method } from "./_lib/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET"])) return;
-  if (!process.env.DATABASE_URL) return json(res, 503, { error: "فروشگاه هنوز به دیتابیس وصل نشده است.", apps: [] });
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "فروشگاه هنوز به دیتابیس وصل نشده است.", apps: [] });
   try {
-    const sql = neon(process.env.DATABASE_URL);
+    const sql = neon(databaseUrl);
     const category = String(req.query?.category || "").trim();
     const search = String(req.query?.q || "").trim().slice(0, 100);
     const rows = await sql`
