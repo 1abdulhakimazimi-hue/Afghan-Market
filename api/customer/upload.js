@@ -15,11 +15,12 @@ export default async function handler(req, res) {
       onBeforeGenerateToken: async (pathname) => {
         if (!String(pathname).toLowerCase().endsWith(".apk")) throw new Error("فقط فایل APK مجاز است.");
         return {
-        allowedContentTypes: ["application/vnd.android.package-archive", "application/octet-stream"],
-        maximumSizeInBytes: 150 * 1024 * 1024,
-        addRandomSuffix: true,
-        tokenPayload: JSON.stringify({ userId: user.id })
-      };
+          allowedContentTypes: ["application/vnd.android.package-archive", "application/octet-stream"],
+          maximumSizeInBytes: 150 * 1024 * 1024,
+          addRandomSuffix: true,
+          tokenPayload: JSON.stringify({ userId: user.id })
+        };
+      },
       onUploadCompleted: async () => {}
     });
     return res.status(200).json(body);
