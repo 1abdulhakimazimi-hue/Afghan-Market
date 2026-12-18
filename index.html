@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087443">
+<title>افغان استور | فروشگاه برنامه و بازی</title>
+<style>
+:root{--green:#087443;--green2:#0b9a5b;--ink:#17231d;--muted:#68766e;--bg:#f4f7f5;--line:#e4ebe6;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.7}
+header{background:linear-gradient(120deg,#075b39,#0b9a5b);color:white;padding:22px max(5vw,18px) 28px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:1100px;margin:auto}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:800}.logo{width:44px;height:44px;border-radius:14px;background:#fff;color:var(--green);display:grid;place-items:center;font-size:25px}
+nav a{color:white;text-decoration:none;margin-right:18px;font-size:14px}
+.hero{max-width:1100px;margin:28px auto 0}.hero h1{font-size:clamp(25px,5vw,40px);margin:0 0 5px}.hero p{margin:0;color:#e0f5e9}
+.searchwrap{max-width:1100px;margin:20px auto 0;display:flex;gap:8px}.searchwrap input{flex:1;min-width:0;border:0;border-radius:13px;padding:14px 16px;font:inherit;outline:0}.searchwrap button{border:0;border-radius:13px;background:#f2c94c;color:#263321;padding:0 20px;font-weight:bold;font:inherit}
+main{max-width:1100px;margin:25px auto;padding:0 18px}.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:25px 0 12px}.sectionhead h2{font-size:20px;margin:0}.hint{font-size:12px;color:var(--muted)}
+.categories{display:flex;gap:9px;overflow:auto;padding-bottom:5px}.chip{white-space:nowrap;border:1px solid var(--line);background:white;border-radius:999px;padding:8px 15px;font:inherit;color:#34443a;cursor:pointer}.chip.active{background:var(--green);color:white;border-color:var(--green)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.app{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;display:flex;gap:12px;align-items:flex-start;min-width:0}.appicon{width:54px;height:54px;flex:0 0 54px;border-radius:15px;background:#e6f4eb;color:var(--green);display:grid;place-items:center;font-size:25px;font-weight:bold}.app h3{font-size:15px;margin:0 0 2px}.app p{font-size:12px;color:var(--muted);margin:0 0 8px}.tag{font-size:11px;color:var(--green);background:#eaf7ef;padding:3px 8px;border-radius:20px}.download{display:inline-block;margin-top:8px;color:var(--green);font-size:12px;text-decoration:none;font-weight:bold}
+.empty{display:none;text-align:center;padding:30px;color:var(--muted);background:white;border-radius:15px}
+footer{text-align:center;padding:28px 15px;color:var(--muted);font-size:12px}
+@media(max-width:720px){nav{display:none}.grid{grid-template-columns:1fr 1fr}.app{padding:11px;gap:9px}.appicon{width:46px;height:46px;flex-basis:46px}}
+@media(max-width:440px){.grid{grid-template-columns:1fr}.searchwrap button{padding:0 13px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand"><div class="logo">ا</div><span>افغان استور</span></div><nav><a href="#apps">برنامه‌ها</a><a href="#games">بازی‌ها</a><a href="#about">درباره ما</a></nav></div>
+ <div class="hero"><h1>هر برنامه‌ای که نیاز داری، اینجاست!</h1><p>فروشگاه برنامه‌ها و بازی‌ها برای همه</p></div>
+ <div class="searchwrap"><input id="search" type="search" placeholder="نام برنامه یا بازی را جستجو کن..." aria-label="جستجوی برنامه"><button id="searchBtn">جستجو</button></div>
+</header>
+<main>
+ <div class="sectionhead"><h2>دسته‌بندی‌ها</h2><span class="hint">انتخاب دسته برای دیدن برنامه‌ها</span></div>
+ <div class="categories" id="categories"><button class="chip active" data-cat="همه">همه</button><button class="chip" data-cat="شبکه اجتماعی">شبکه اجتماعی</button><button class="chip" data-cat="ابزار">ابزار</button><button class="chip" data-cat="بازی">بازی</button><button class="chip" data-cat="آموزشی">آموزشی</button></div>
+ <div class="sectionhead" id="apps"><h2>برنامه‌ها و بازی‌های پیشنهادی</h2><span class="hint">نمونه نمایشی</span></div>
+ <div class="grid" id="grid">
+  <article class="app" data-cat="شبکه اجتماعی" data-name="پیام‌رسان نمونه"><div class="appicon">✉</div><div><h3>پیام‌رسان نمونه</h3><p>ارتباط با دوستان و خانواده</p><span class="tag">شبکه اجتماعی</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت</a></div></article>
+  <article class="app" data-cat="ابزار" data-name="مدیریت فایل"><div class="appicon">▤</div><div><h3>مدیریت فایل</h3><p>مدیریت فایل‌های موبایل</p><span class="tag">ابزار</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت</a></div></article>
+  <article class="app" data-cat="بازی" data-name="بازی ماجراجویی"><div class="appicon">🎮</div><div><h3>بازی ماجراجویی</h3><p>سرگرمی و هیجان</p><span class="tag">بازی</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت</a></div></article>
+  <article class="app" data-cat="آموزشی" data-name="آموزش تکنولوژی"><div class="appicon">✦</div><div><h3>آموزش تکنولوژی</h3><p>یادگیری مهارت‌های دیجیتال</p><span class="tag">آموزشی</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت</a></div></article>
+  <article class="app" data-cat="ابزار" data-name="ابزار هوشمند"><div class="appicon">⚙</div><div><h3>ابزار هوشمند</h3><p>ابزارهای کاربردی روزانه</p><span class="tag">ابزار</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت</a></div></article>
+  <article class="app" data-cat="بازی" data-name="مسابقه سرعت"><div class="appicon">🏁</div><div><h3>مسابقه سرعت</h3><p>یک بازی سرگرم‌کننده</p><span class="tag">بازی</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت</a></div></article>
+ </div>
+ <div class="empty" id="empty">موردی پیدا نشد. نام دیگری جستجو کن.</div>
+ <section id="about"><div class="sectionhead"><h2>درباره افغان استور</h2></div><p class="hint">افغان استور یک فروشگاه آزمایشی برای معرفی و دریافت برنامه‌ها و بازی‌ها است. نسخه فعلی نمایشی است؛ فایل‌های واقعی، بررسی امنیتی و سیستم مدیریت در مرحله‌های بعد اضافه می‌شوند.</p></section>
+</main>
+<footer>© ۲۰۲۶ افغان استور — ساخته‌شده با علاقه برای کاربران افغانستان 🇦🇫</footer>
+<script>
+const cards=[...document.querySelectorAll('.app')], search=document.getElementById('search'), empty=document.getElementById('empty');
+let category='همه';
+function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(c=>{const okCat=category==='همه'||c.dataset.cat===category;const okText=(c.dataset.name+' '+c.innerText).toLocaleLowerCase().includes(q);c.style.display=okCat&&okText?'flex':'none';if(okCat&&okText)shown++});empty.style.display=shown?'none':'block'}
+document.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.cat;filter()}));
+search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
+document.querySelectorAll('[data-demo]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();alert('این بخش آزمایشی است؛ لینک دریافت برنامه بعداً اضافه می‌شود.')})); 
+</script>
+</body></html>
