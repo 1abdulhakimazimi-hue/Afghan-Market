@@ -1,0 +1,28 @@
+export function json(res, status, data) {
+  res.status(status).setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  return res.end(JSON.stringify(data));
+}
+
+export function method(req, res, allowed) {
+  if (!allowed.includes(req.method)) {
+    res.setHeader("Allow", allowed.join(", "));
+    json(res, 405, { error: "روش درخواست پشتیبانی نمی‌شود." });
+    return false;
+  }
+  return true;
+}
+
+export function sameOrigin(req) {
+  const origin = req.headers.origin;
+  const expected = process.env.APP_ORIGIN;
+  if (!origin || !expected) return false;
+  try { return new URL(origin).origin === new URL(expected).origin; }
+  catch { return false; }
+}
+
+export function cookie(req, name) {
+  const raw = req.headers.cookie || "";
+  const part = raw.split(";").map(v => v.trim()).find(v => v.startsWith(name + "="));
+  return part ? decodeURIComponent(part.slice(name.length + 1)) : "";
+}
