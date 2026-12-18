@@ -1,0 +1,44 @@
+import { neon } from "@neondatabase/serverless";
+import { json, method, sameOrigin } from "../_lib/http.js";
+import { requireAdmin } from "../_lib/admin.js";
+
+export default async function handler(req, res) {
+  if (!method(req, res, ["GET", "PATCH"])) return;
+  const admin = await requireAdmin(req);
+  if (!admin) return json(res, 401, { error: "برای انجام این کار وارد حساب مدیر شوید." });
+  if (!process.env.DATABASE_URL) return json(res, 503, { error: "پایگاه‌داده هنوز به پروژه وصل نشده است." });
+  const sql = neon(process.env.DATABASE_URL);
+
+  if (req.method === "GET") {
+    try {
+      const rows = await sql`SELECT id, name, category, version, package_name, file_size, created_at, status
+        FROM apps WHERE status = 'pending' ORDER BY created_at ASC LIMIT 100`;
+      return json(res, 200, { submissions: rows });
+    } catch {
+      return json(res, 500, { error: "خواندن درخواست‌ها ناموفق بود. ساختار دیتابیس را بررسی کنید." });
+    }
+  }
+
+  if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+  const id = String(req.body?.id || "");
+  const decision = String(req.body?.decision || "");
+  const reason = String(req.body?.reason || "").trim().slice(0, 1000);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return json(res, 400, { error: "شناسه درخواست معتبر نیست." });
+  }
+  if (!["published", "rejected"].includes(decision)) {
+    return json(res, 400, { error: "تصمیم تأیید یا رد معتبر نیست." });
+  }
+  if (decision === "rejected" && !reason) return json(res, 400, { error: "برای رد درخواست، دلیل را بنویسید." });
+
+  try {
+    const rows = await sql`UPDATE apps SET status = ${decision}, rejection_reason = ${decision === "rejected" ? reason : null}, reviewed_at = now()
+      WHERE id = ${id} AND status = 'pending' RETURNING id, name, status`;
+    if (!rows.length) return json(res, 404, { error: "درخواست پیدا نشد یا قبلاً بررسی شده است." });
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+      VALUES (${admin.email}, ${decision === "published" ? "app_approved" : "app_rejected"}, 'app', ${id}, ${JSON.stringify({ reason })}::jsonb)`;
+    return json(res, 200, { ok: true, app: rows[0] });
+  } catch {
+    return json(res, 500, { error: "ذخیره تصمیم ناموفق بود." });
+  }
+}
