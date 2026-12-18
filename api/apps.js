@@ -1,0 +1,24 @@
+import { neon } from "@neondatabase/serverless";
+import { json, method } from "./_lib/http.js";
+
+export default async function handler(req, res) {
+  if (!method(req, res, ["GET"])) return;
+  if (!process.env.DATABASE_URL) return json(res, 503, { error: "فروشگاه هنوز به دیتابیس وصل نشده است.", apps: [] });
+  try {
+    const sql = neon(process.env.DATABASE_URL);
+    const category = String(req.query?.category || "").trim();
+    const search = String(req.query?.q || "").trim().slice(0, 100);
+    const rows = await sql`
+      SELECT id, name, description, category, version, icon_url, downloads, created_at
+      FROM apps
+      WHERE status = 'published'
+        AND (${category} = '' OR category = ${category})
+        AND (${search} = '' OR name ILIKE ${'%' + search + '%'} OR description ILIKE ${'%' + search + '%'})
+      ORDER BY created_at DESC
+      LIMIT 100
+    `;
+    return json(res, 200, { apps: rows });
+  } catch {
+    return json(res, 500, { error: "خواندن فهرست برنامه‌ها ممکن نشد.", apps: [] });
+  }
+}
