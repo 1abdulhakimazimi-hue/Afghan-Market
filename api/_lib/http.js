@@ -15,10 +15,15 @@ export function method(req, res, allowed) {
 
 export function sameOrigin(req) {
   const origin = req.headers.origin;
-  const expected = process.env.APP_ORIGIN;
-  if (!origin || !expected) return false;
-  try { return new URL(origin).origin === new URL(expected).origin; }
-  catch { return false; }
+  if (!origin) return false;
+  const allowedOrigins = new Set(["https://afghan-market-6js6.vercel.app"]);
+  const configuredOrigin = process.env.APP_ORIGIN || "";
+  try {
+    if (configuredOrigin) allowedOrigins.add(new URL(configuredOrigin).origin);
+    return allowedOrigins.has(new URL(origin).origin);
+  } catch {
+    return false;
+  }
 }
 
 export function cookie(req, name) {
