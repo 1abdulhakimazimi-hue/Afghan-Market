@@ -4,10 +4,13 @@
   "private": true,
   "description": "Afghan Store marketplace backend",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
     "bcryptjs": "^3.0.2",
-    "jose": "^6.1.0"
+    "jose": "^6.1.0",
+    "@vercel/blob": "^1.1.1"
   }
 }
