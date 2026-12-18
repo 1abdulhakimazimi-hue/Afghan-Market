@@ -15,16 +15,16 @@ export default async function handler(req, res) {
   if (!email || !password) return json(res, 400, { error: "ایمیل و رمز عبور را وارد کنید." });
   try {
     const sql = neon(databaseUrl);
-    const rows = await sql`SELECT id, display_name, email, password_hash, status FROM users WHERE email = ${email} AND role = 'user' LIMIT 1`;
+    const rows = await sql`SELECT id, display_name, surname, email, password_hash, status FROM users WHERE email = ${email} AND role = 'user' LIMIT 1`;
     const user = rows[0];
     const valid = user ? await bcrypt.compare(password, user.password_hash) : false;
     if (!valid || user.status !== "active") return json(res, 401, { error: "ایمیل یا رمز عبور درست نیست." });
-    const token = await new SignJWT({ role: "user", email: user.email, name: user.display_name })
+    const token = await new SignJWT({ role: "user", email: user.email, name: [user.display_name, user.surname].filter(Boolean).join(" ") })
       .setProtectedHeader({ alg: "HS256" }).setSubject(user.id).setIssuedAt()
       .setExpirationTime("7d").setIssuer("afghan-market").setAudience("afghan-market-customer")
       .sign(new TextEncoder().encode(secret));
     setCustomerCookie(res, token);
-    return json(res, 200, { ok: true, user: { id: user.id, name: user.display_name, email: user.email } });
+    return json(res, 200, { ok: true, user: { id: user.id, name: [user.display_name, user.surname].filter(Boolean).join(" "), email: user.email } });
   } catch {
     return json(res, 500, { error: "ورود انجام نشد. دوباره تلاش کنید." });
   }
