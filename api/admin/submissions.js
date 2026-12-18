@@ -6,8 +6,9 @@ export default async function handler(req, res) {
   if (!method(req, res, ["GET", "PATCH"])) return;
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "برای انجام این کار وارد حساب مدیر شوید." });
-  if (!process.env.DATABASE_URL) return json(res, 503, { error: "پایگاه‌داده هنوز به پروژه وصل نشده است." });
-  const sql = neon(process.env.DATABASE_URL);
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده هنوز به پروژه وصل نشده است." });
+  const sql = neon(databaseUrl);
 
   if (req.method === "GET") {
     try {
