@@ -58,15 +58,8 @@ footer{background:#102b22;color:#d3e6dc;padding:25px 0;font-size:11px}.footer-in
  </section>
  <section class="section" id="apps">
   <div class="section-head"><div><h2>برنامه‌ها و بازی‌های پیشنهادی</h2><p>چند انتخاب برای شروع گشت‌وگذار</p></div><span class="section-link">تازه‌ها و محبوب‌ها</span></div>
-  <div class="app-grid" id="grid">
-   <article class="app" data-cat="شبکه اجتماعی" data-name="پیام‌رسان نمونه"><div class="appicon">✉</div><div><h3>پیام‌رسان نمونه</h3><p>ارتباط با دوستان و خانواده</p><span class="tag">شبکه اجتماعی</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت ←</a></div></article>
-   <article class="app" data-cat="ابزار" data-name="مدیریت فایل"><div class="appicon">▤</div><div><h3>مدیریت فایل</h3><p>مدیریت فایل‌های موبایل</p><span class="tag">ابزار</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت ←</a></div></article>
-   <article class="app" data-cat="بازی" data-name="بازی ماجراجویی"><div class="appicon">🎮</div><div><h3>بازی ماجراجویی</h3><p>سرگرمی و هیجان</p><span class="tag">بازی</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت ←</a></div></article>
-   <article class="app" data-cat="آموزشی" data-name="آموزش تکنولوژی"><div class="appicon">✦</div><div><h3>آموزش تکنولوژی</h3><p>یادگیری مهارت‌های دیجیتال</p><span class="tag">آموزشی</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت ←</a></div></article>
-   <article class="app" data-cat="ابزار" data-name="ابزار هوشمند"><div class="appicon">⚙</div><div><h3>ابزار هوشمند</h3><p>ابزارهای کاربردی روزانه</p><span class="tag">ابزار</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت ←</a></div></article>
-   <article class="app" data-cat="بازی" data-name="مسابقه سرعت"><div class="appicon">🏁</div><div><h3>مسابقه سرعت</h3><p>یک بازی سرگرم‌کننده</p><span class="tag">بازی</span><br><a class="download" href="#" data-demo>به‌زودی قابل دریافت ←</a></div></article>
-  </div>
-  <div class="empty" id="empty">موردی پیدا نشد؛ نام دیگری جستجو کن.</div>
+  <div class="app-grid" id="grid" aria-live="polite"></div>
+  <div class="empty" id="empty" role="status">در حال دریافت فهرست برنامه‌ها...</div>
  </section>
  <section class="section"><div class="section-head"><div><h2>ویژه و پیشنهادی</h2><p>جایگاه برنامه‌های برگزیده افغان مارکت</p></div></div><div class="banner"><div><h2>AFGHAN MARKET 🇦🇫</h2><p>The digital home of Afghanistan.</p><p>برنامه‌های معتبر، تجربه‌ای ساده و امن.</p></div><div class="banner-mark">✦</div></div></section><section class="section" id="about"><div class="section-head"><div><h2>مرکز توسعه‌دهندگان</h2><p>برنامه‌ات را برای بررسی و انتشار ارسال کن.</p></div></div><div class="trust-row"><a class="trust" href="admin.html"><span class="trust-icon">🧑‍💻</span><span><strong>پنل توسعه‌دهنده</strong><small>مدیریت برنامه‌های ارسالی</small></span></a><a class="trust" href="admin.html"><span class="trust-icon">🛡️</span><span><strong>بررسی و تأیید</strong><small>انتشار پس از بررسی</small></span></a><a class="trust" href="admin.html"><span class="trust-icon">📊</span><span><strong>آمار و گزارش</strong><small>نمایش آمار برنامه‌ها</small></span></a></div></section>
 </main>
@@ -75,15 +68,14 @@ footer{background:#102b22;color:#d3e6dc;padding:25px 0;font-size:11px}.footer-in
 const grid=document.getElementById('grid'),search=document.getElementById('search'),empty=document.getElementById('empty');let cards=[...document.querySelectorAll('.app')],category='همه';
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderLiveApps(items){
- if(!items.length)return;
  grid.innerHTML=items.map(a=>{
   const href=/^https:\\/\\//i.test(a.download_url||'')?a.download_url:'#';
   return '<article class="app" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">📦</div><div><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><br><a class="download" href="'+esc(href)+'" '+(href==='#'?'':'target="_blank" rel="noopener"')+'>دانلود برنامه ←</a><small style="display:block;color:#71809a">نسخه '+esc(a.version||'')+'</small></div></article>';
  }).join('');
  cards=[...grid.querySelectorAll('.app')];filter();
 }
-fetch('/api/apps',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.apps?.length)renderLiveApps(d.apps)}).catch(()=>{});
-function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(c=>{const okCat=category==='همه'||c.dataset.cat===category;const okText=(c.dataset.name+' '+c.innerText).toLocaleLowerCase().includes(q);const visible=okCat&&okText;c.style.display=visible?'flex':'none';if(visible)shown++});empty.style.display=shown?'none':'block'}
+fetch('/api/apps',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('api');return r.json()}).then(d=>{if(Array.isArray(d?.apps))renderLiveApps(d.apps);else throw new Error('response')}).catch(()=>{cards=[];grid.innerHTML='';empty.textContent='اتصال به فهرست برنامه‌ها ممکن نشد؛ لطفاً بعداً دوباره تلاش کن.';empty.style.display='block'});
+function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(c=>{const okCat=category==='همه'||c.dataset.cat===category;const okText=(c.dataset.name+' '+c.innerText).toLocaleLowerCase().includes(q);const visible=okCat&&okText;c.style.display=visible?'flex':'none';if(visible)shown++});empty.textContent=cards.length===0?'هنوز برنامه تأییدشده‌ای برای نمایش ثبت نشده است.':(q||category!=='همه'?'موردی پیدا نشد؛ نام یا دسته دیگری را انتخاب کن.':'هنوز برنامه تأییدشده‌ای برای نمایش ثبت نشده است.');empty.style.display=shown?'none':'block'}
 document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-cat]').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.cat;filter();document.getElementById('apps').scrollIntoView({behavior:'smooth',block:'start'})}));
 search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
 document.querySelectorAll('[data-demo]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();alert('این بخش هنوز نمایشی است؛ لینک دریافت برنامه‌ها بعداً اضافه می‌شود.')})); 
