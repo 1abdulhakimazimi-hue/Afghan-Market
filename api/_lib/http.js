@@ -16,7 +16,7 @@ export function method(req, res, allowed) {
 export function sameOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return false;
-  const allowedOrigins = new Set(["https://afghan-market-6js6.vercel.app"]);
+  const allowedOrigins = new Set(["https://afghan-market-qwap.vercel.app", "https://afghan-market-qwap-azimi3.vercel.app"]);
   const configuredOrigin = process.env.APP_ORIGIN || "";
   try {
     if (configuredOrigin) allowedOrigins.add(new URL(configuredOrigin).origin);
