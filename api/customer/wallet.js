@@ -10,7 +10,9 @@ export default async function handler(req, res) {
   if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده وصل نیست." });
   try {
     const sql = neon(databaseUrl);
-    const rows = await sql`SELECT credit_balance::text AS balance, account_tier
+    const rows = await sql`SELECT credit_balance::text AS balance,
+      CASE WHEN account_tier='gold' AND gold_until > now() THEN 'gold' ELSE 'standard' END AS account_tier,
+      gold_until
       FROM users WHERE id = ${user.id} AND status = 'active' LIMIT 1`;
     if (!rows.length) return json(res, 404, { error: "حساب کاربری پیدا نشد." });
     const transactions = await sql`SELECT amount::text AS amount, currency, transaction_type, payment_status, created_at
@@ -19,6 +21,7 @@ export default async function handler(req, res) {
     return json(res, 200, {
       balance: rows[0].balance,
       tier: rows[0].account_tier,
+      gold_until: rows[0].gold_until,
       currency: "AFN",
       transactions: transactions.filter(t => t.payment_status === "paid" || t.transaction_type === "bonus")
     });
