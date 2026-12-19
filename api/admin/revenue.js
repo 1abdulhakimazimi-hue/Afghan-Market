@@ -33,9 +33,15 @@ export default async function handler(req, res) {
         return { currency: row.currency, gross_minor: row.gross_minor, refunds_minor: row.refunds_minor,
           reserved_minor: row.reserved_minor, available_minor: (available > 0n ? available : 0n).toString() };
       });
+      const periods = await sql`
+        SELECT currency,
+          COALESCE(SUM(platform_fee_minor) FILTER (WHERE entry_type='sale' AND created_at >= CURRENT_DATE),0)::text AS today_minor,
+          COALESCE(SUM(platform_fee_minor) FILTER (WHERE entry_type='sale' AND created_at >= date_trunc('month', now())),0)::text AS month_minor
+        FROM platform_revenue_ledger GROUP BY currency ORDER BY currency
+      `;
       const payouts = await sql`SELECT id, amount_minor::text, currency, destination_label, destination_reference_masked, status, external_reference, created_at, processed_at, admin_note FROM owner_payout_records ORDER BY created_at DESC LIMIT 50`;
       const recent = await sql`SELECT id, gross_amount_minor::text, platform_fee_minor::text, currency, entry_type, created_at, note FROM platform_revenue_ledger ORDER BY created_at DESC LIMIT 50`;
-      return json(res, 200, { balances: normalized, payouts, ledger: recent });
+      return json(res, 200, { balances: normalized, periods, payouts, ledger: recent });
     } catch {
       return json(res, 503, { error: "جدول‌های درآمد هنوز در دیتابیس ساخته نشده‌اند؛ ابتدا migration درآمدزایی را اجرا کنید." });
     }
