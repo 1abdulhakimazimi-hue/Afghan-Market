@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     const category = String(req.query?.category || "").trim();
     const search = String(req.query?.q || "").trim().slice(0, 100);
     const rows = await sql`
-      SELECT id, name, description, category, version, icon_url, downloads, created_at
+      SELECT id, name, description, category, version, icon_url, apk_object_key AS download_url, downloads, created_at
       FROM apps
       WHERE status = 'published'
         AND (${category} = '' OR category = ${category})
