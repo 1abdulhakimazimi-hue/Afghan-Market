@@ -126,7 +126,7 @@ async function renderPendingPayments(){
  }catch(e){body.innerHTML='<tr><td colspan="7" class="empty">'+safe(e.message)+'</td></tr>';}
 }
 async function renderRevenue(){
- $('payoutRows').innerHTML='<tr><td colspan="5" class="empty">در حال دریافت اطلاعات...</td></tr>';
+ $('payoutRows').innerHTML='<tr><td colspan="6" class="empty">در حال دریافت اطلاعات...</td></tr>';
  try{
   const r=await fetch('/api/admin/revenue',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'خواندن درآمد ناموفق بود.');
   const balances=d.balances||[];
@@ -136,7 +136,7 @@ async function renderRevenue(){
   $('revenueAvailable').textContent=currencyLines(balances,'available_minor');
   $('payoutRows').innerHTML=(d.payouts||[]).length?d.payouts.map(p=>'<tr><td>'+safe(p.amount_minor)+'</td><td>'+safe(p.currency)+'</td><td>'+safe(p.destination_label||'—')+' '+safe(p.destination_reference_masked||'')+'</td><td><span class="pill '+(p.status==='paid'?'ok':p.status==='failed'?'no':'')+'">'+safe(({pending:'در انتظار',processing:'در حال پرداخت',paid:'پرداخت‌شده',failed:'ناموفق',cancelled:'لغوشده'})[p.status]||p.status)+'</span></td><td>'+dateFa(p.created_at)+'</td><td>'+(['pending','processing'].includes(p.status)?'<div class="actions"><button class="btn light" data-payout-status="processing" data-payout-id="'+safe(p.id)+'">در حال پرداخت</button><button class="btn" data-payout-status="paid" data-payout-id="'+safe(p.id)+'">ثبت پرداخت</button><button class="btn danger" data-payout-status="failed" data-payout-id="'+safe(p.id)+'">ناموفق</button></div>':safe(p.external_reference||'—'))+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">هنوز درخواست برداشتی ثبت نشده است.</td></tr>';
   $('revenueRows').innerHTML=(d.ledger||[]).length?d.ledger.map(x=>'<tr><td>'+safe(x.gross_amount_minor)+'</td><td>'+safe(x.platform_fee_minor)+'</td><td>'+safe(x.currency)+'</td><td>'+safe(x.entry_type==='sale'?'درآمد':'بازپرداخت')+'</td><td>'+dateFa(x.created_at)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">هنوز درآمد تأییدشده‌ای ثبت نشده است.</td></tr>';
- }catch(e){$('payoutRows').innerHTML='<tr><td colspan="5" class="empty">'+safe(e.message)+'</td></tr>';$('revenueGross').textContent='—';$('revenueAvailable').textContent='—';}
+ }catch(e){$('payoutRows').innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';$('revenueGross').textContent='—';$('revenueAvailable').textContent='—';}
 }
 $('payoutRows').addEventListener('click',async e=>{
  const button=e.target.closest('[data-payout-status]');if(!button)return;
