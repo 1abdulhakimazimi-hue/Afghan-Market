@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String host = request.getUrl().getHost();
-                if (host != null && (host.equals("afghan-market-csxhpbsai-azimi3.vercel.app") || host.endsWith(".vercel.app"))) return false;
+                if (host != null && (host.equals("afghan-market-csxhpbsai-azimi3.vercel.app"))) return false;
                 return true;
             }
         });
