@@ -15,12 +15,12 @@ export function method(req, res, allowed) {
 
 export function sameOrigin(req) {
   const origin = req.headers.origin;
-  if (!origin) return false;
-  const allowedOrigins = new Set(["https://afghan-market-qwap.vercel.app", "https://afghan-market-qwap-azimi3.vercel.app"]);
-  const configuredOrigin = process.env.APP_ORIGIN || "";
+  const host = String(req.headers.host || "").toLowerCase();
+  if (!origin || !host) return false;
   try {
-    if (configuredOrigin) allowedOrigins.add(new URL(configuredOrigin).origin);
-    return allowedOrigins.has(new URL(origin).origin);
+    const parsed = new URL(origin);
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost" && parsed.hostname !== "127.0.0.1") return false;
+    return parsed.host.toLowerCase() === host;
   } catch {
     return false;
   }

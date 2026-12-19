@@ -15,7 +15,8 @@ export default async function handler(req, res) {
       (SELECT count(*)::int FROM apps WHERE status = 'published') AS published_apps,
       (SELECT count(*)::int FROM apps WHERE status = 'pending') AS pending_apps,
       (SELECT count(*)::int FROM users) AS total_users,
-      (SELECT count(*)::int FROM reports) AS total_reports`;
+      (SELECT count(*)::int FROM reports) AS total_reports,
+      (SELECT COALESCE(sum(downloads),0)::bigint FROM apps) AS total_downloads`;
     return json(res, 200, { stats: rows[0] });
   } catch {
     return json(res, 500, { error: "گرفتن آمار واقعی ناموفق بود؛ ساختار دیتابیس را بررسی کنید." });
