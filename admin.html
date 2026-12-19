@@ -76,6 +76,14 @@
 <section id="page-revenue" class="hidden">
 <div class="heading"><div><h1>درآمد و برداشت</h1><p>درآمد تأییدشده افغان مارکت، موجودی قابل برداشت و درخواست‌های برداشت شما.</p></div><button class="btn light" id="refreshRevenue">↻ تازه‌سازی</button></div>
 <div class="notice"><b>توجه:</b> فقط درآمدی که پرداخت آن تأیید و در دفتر درآمد ثبت شده باشد در موجودی نمایش داده می‌شود. ثبت درخواست برداشت به معنی انتقال پول نیست؛ پرداخت واقعی پس از بررسی و از راه حساب/روش پرداختی که مدیر تعیین می‌کند انجام می‌شود.</div>
+<div class="card" style="margin-bottom:14px"><h2>تنظیم قیمت و روش دریافت پول</h2><p class="hint">این اطلاعات برای مشتریان نمایش داده می‌شود. فقط روش دریافت عمومی را بنویس؛ رمز، CVV، رمز کارت یا کد پیامکی را هیچ‌وقت وارد نکن.</p>
+<form id="monetizationSettingsForm" class="formgrid">
+<div class="fieldbox"><label for="priceFeatured">قیمت جایگاه ویژه (افغانی)</label><input id="priceFeatured" inputmode="numeric" pattern="[0-9]*" placeholder="مثلاً ۵۰۰"></div>
+<div class="fieldbox"><label for="priceAd">قیمت تبلیغ تجارتی (افغانی)</label><input id="priceAd" inputmode="numeric" pattern="[0-9]*" placeholder="مثلاً ۱۰۰۰"></div>
+<div class="fieldbox"><label for="priceGold">قیمت عضویت طلایی (افغانی)</label><input id="priceGold" inputmode="numeric" pattern="[0-9]*" placeholder="مثلاً ۳۰۰"></div>
+<div class="fieldbox full"><label for="paymentInstructions">دستور پرداخت برای مشتریان</label><textarea id="paymentInstructions" rows="3" maxlength="2000" placeholder="نام بانک، روش انتقال و اطلاعات عمومی دریافت پول را بنویس."></textarea></div>
+<div class="full"><button class="btn" id="saveMonetizationSettings" type="submit">ذخیره تنظیمات</button><span id="monetizationSettingsMessage" class="hint" role="status"></span></div>
+</form></div>
 <div class="grid stats">
 <div class="card stat"><div><label>مجموع درآمد ثبت‌شده</label><strong id="revenueGross">—</strong><small>جمع جداگانه برای هر واحد پول</small></div><div class="symbol">؋</div></div>
 <div class="card stat"><div><label>بازپرداخت‌ها</label><strong id="revenueRefunds">—</strong><small>به تفکیک واحد پول</small></div><div class="symbol">↩</div></div>
@@ -125,6 +133,25 @@ async function renderPendingPayments(){
   body.innerHTML=rows.length?rows.map(p=>'<tr><td>'+safe(p.title)+'</td><td>'+safe(({featured_app:'جایگاه ویژه',business_ad:'تبلیغ',gold_membership:'حساب طلایی',credit_topup:'شارژ اعتبار'})[p.order_type]||p.order_type)+'</td><td>'+safe(p.amount_minor)+' '+safe(p.currency)+'</td><td>'+safe(p.provider)+'</td><td>'+safe(p.payer_reference||'—')+'</td><td>'+dateFa(p.created_at)+'</td><td><div class="actions"><button class="btn" data-payment-action="verify" data-payment-id="'+safe(p.id)+'">تأیید</button><button class="btn danger" data-payment-action="reject" data-payment-id="'+safe(p.id)+'">رد</button></div></td></tr>').join(''):'<tr><td colspan="7" class="empty">پرداخت در انتظار بررسی وجود ندارد.</td></tr>';
  }catch(e){body.innerHTML='<tr><td colspan="7" class="empty">'+safe(e.message)+'</td></tr>';}
 }
+async function renderMonetizationSettings(){
+ const message=$('monetizationSettingsMessage');
+ try{
+  const r=await fetch('/api/admin/monetization-settings',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'خواندن تنظیمات ناموفق بود.');
+  const s=d.settings||{};
+  $('priceFeatured').value=s.PRICE_FEATURED_APP_AFN||'';
+  $('priceAd').value=s.PRICE_BUSINESS_AD_AFN||'';
+  $('priceGold').value=s.PRICE_GOLD_MEMBERSHIP_AFN||'';
+  $('paymentInstructions').value=s.PAYMENT_INSTRUCTIONS_AFN||'';
+  message.textContent='';
+ }catch(e){message.textContent=e.message;}
+}
+$('monetizationSettingsForm').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('saveMonetizationSettings'),message=$('monetizationSettingsMessage');button.disabled=true;message.textContent='در حال ذخیره...';
+ try{
+  const r=await fetch('/api/admin/monetization-settings',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({featured_app_price:$('priceFeatured').value.trim(),business_ad_price:$('priceAd').value.trim(),gold_membership_price:$('priceGold').value.trim(),payment_instructions_afn:$('paymentInstructions').value.trim()})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره تنظیمات ناموفق بود.');message.textContent=d.message||'ذخیره شد.';await renderMonetizationSettings();
+ }catch(err){message.textContent=err.message;}finally{button.disabled=false;}
+});
 async function renderRevenue(){
  $('payoutRows').innerHTML='<tr><td colspan="6" class="empty">در حال دریافت اطلاعات...</td></tr>';
  try{
@@ -162,7 +189,7 @@ $('pendingPaymentRows').addEventListener('click',async e=>{
  try{const r=await fetch('/api/admin/payments',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({payment_id,action})});const d=await r.json();if(!r.ok)throw new Error(d.error||'عملیات ناموفق بود.');alert(d.message||'انجام شد.');await renderRevenue();await renderPendingPayments();}
  catch(err){alert(err.message);button.disabled=false;}
 });
-renderApps();window.addEventListener('admin-authenticated',()=>{renderSubs();renderRevenue();renderPendingPayments();});
+renderApps();window.addEventListener('admin-authenticated',()=>{renderSubs();renderRevenue();renderPendingPayments();renderMonetizationSettings();});
 </script>
 <script>
 (async function(){
