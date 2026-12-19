@@ -10,7 +10,11 @@ import android.widget.*;
 import android.text.*;
 import android.content.*;
 import android.content.pm.*;
-import android.app.DownloadManager;\nimport android.net.Uri;\nimport android.database.Cursor;\nimport java.io.InputStream;\nimport java.io.OutputStream;
+import android.app.DownloadManager;
+import android.net.Uri;
+import android.database.Cursor;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.*;
 
 public class MainActivity extends Activity {
@@ -19,6 +23,9 @@ public class MainActivity extends Activity {
   long pendingDownload=-1; DownloadManager dm; BroadcastReceiver downloadReceiver;
   SharedPreferences prefs;
   String[][] apps={
+    {"وی‌ال‌سی (VLC)","پخش‌کننده ویدیو و موسیقی؛ نسخه رسمی F-Droid","ابزار","🎬","4.8","https://f-droid.org/repo/org.videolan.vlc_13070206.apk"},
+    {"اورگانیک مپس (Organic Maps)","نقشه و مسیریابی آفلاین؛ نسخه رسمی F-Droid","سفر","🗺️","4.8","https://f-droid.org/repo/app.organicmaps_26120205.apk"},
+    {"فنک مرورگر (Fennec)","مرورگر مبتنی بر فایرفاکس؛ نسخه ARM64 از F-Droid","ابزار","🌐","4.7","https://f-droid.org/repo/org.mozilla.fennec_fdroid_1620020.apk"},
     {"آریانا نیوز","خبرهای افغانستان و جهان","خبر","📰","4.8",""},
     {"کابل مپس","نقشه و مسیریابی افغانستان","ابزار","🗺️","4.6",""},
     {"لِرن دری","آموزش زبان دری","آموزشی","📚","4.9",""},
