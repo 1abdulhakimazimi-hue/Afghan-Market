@@ -9,3 +9,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS platform_revenue_ledger_one_sale_per_order
 
 CREATE INDEX IF NOT EXISTS payment_records_pending_created_idx
   ON payment_records(status, created_at ASC);
+
+-- Only one unverified payment attempt may be open for an order at a time.
+CREATE UNIQUE INDEX IF NOT EXISTS payment_records_one_open_payment_per_order
+  ON payment_records(order_id) WHERE status IN ('pending','verified');
