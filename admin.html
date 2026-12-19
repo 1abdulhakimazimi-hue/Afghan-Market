@@ -94,7 +94,7 @@
 <div class="card"><h2>راهنمای موجودی</h2><p class="hint">درآمد از فروش تبلیغات، جایگاه ویژه و خدمات طلایی پس از تأیید پرداخت ثبت می‌شود. مبلغ‌ها به کوچک‌ترین واحد پول ذخیره می‌شوند؛ برای نمونه، در افغانی مبلغ را مطابق واحد خردی که در سیستم پرداخت تعریف خواهد شد وارد کنید.</p><p class="hint">فعلاً درگاه پرداخت و انتقال خودکار پول وصل نیست. درخواست برداشت در اینجا ثبت و برای رسیدگی مدیر نگهداری می‌شود.</p></div>
 </div>
 <div class="card tablewrap" style="margin-top:14px"><h2>بررسی پرداخت‌های مشتریان</h2><p class="hint">فقط پس از دیدن رسید و اطمینان از دریافت واقعی پول، پرداخت را تأیید کن. شارژ اعتبار مشتری درآمد قابل برداشت نیست.</p><table><thead><tr><th>سفارش</th><th>نوع</th><th>مبلغ</th><th>روش</th><th>شناسه پرداخت‌کننده</th><th>تاریخ</th><th>اقدام</th></tr></thead><tbody id="pendingPaymentRows"><tr><td colspan="7" class="empty">در حال دریافت...</td></tr></tbody></table></div>
-<div class="card tablewrap" style="margin-top:14px"><h2>تاریخچه درخواست‌های برداشت</h2><table><thead><tr><th>مبلغ</th><th>واحد</th><th>روش دریافت</th><th>وضعیت</th><th>تاریخ</th></tr></thead><tbody id="payoutRows"><tr><td colspan="5" class="empty">برای دیدن اطلاعات، تازه‌سازی کنید.</td></tr></tbody></table></div>
+<div class="card tablewrap" style="margin-top:14px"><h2>تاریخچه درخواست‌های برداشت</h2><table><thead><tr><th>مبلغ</th><th>واحد</th><th>روش دریافت</th><th>وضعیت</th><th>تاریخ</th><th>رسید/اقدام مدیر</th></tr></thead><tbody id="payoutRows"><tr><td colspan="5" class="empty">برای دیدن اطلاعات، تازه‌سازی کنید.</td></tr></tbody></table></div>
 <div class="card tablewrap" style="margin-top:14px"><h2>دفتر ثبت درآمد</h2><table><thead><tr><th>مبلغ ناخالص</th><th>سهم افغان مارکت</th><th>واحد</th><th>نوع ثبت</th><th>تاریخ</th></tr></thead><tbody id="revenueRows"><tr><td colspan="5" class="empty">هنوز رکوردی وجود ندارد.</td></tr></tbody></table></div>
 </section>
 </main></section></div>
@@ -134,10 +134,19 @@ async function renderRevenue(){
   $('revenueRefunds').textContent=currencyLines(balances,'refunds_minor');
   $('revenueReserved').textContent=currencyLines(balances,'reserved_minor');
   $('revenueAvailable').textContent=currencyLines(balances,'available_minor');
-  $('payoutRows').innerHTML=(d.payouts||[]).length?d.payouts.map(p=>'<tr><td>'+safe(p.amount_minor)+'</td><td>'+safe(p.currency)+'</td><td>'+safe(p.destination_label||'—')+'</td><td><span class="pill '+(p.status==='paid'?'ok':p.status==='failed'?'no':'')+'">'+safe(({pending:'در انتظار',processing:'در حال پرداخت',paid:'پرداخت‌شده',failed:'ناموفق',cancelled:'لغوشده'})[p.status]||p.status)+'</span></td><td>'+dateFa(p.created_at)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">هنوز درخواست برداشتی ثبت نشده است.</td></tr>';
+  $('payoutRows').innerHTML=(d.payouts||[]).length?d.payouts.map(p=>'<tr><td>'+safe(p.amount_minor)+'</td><td>'+safe(p.currency)+'</td><td>'+safe(p.destination_label||'—')+' '+safe(p.destination_reference_masked||'')+'</td><td><span class="pill '+(p.status==='paid'?'ok':p.status==='failed'?'no':'')+'">'+safe(({pending:'در انتظار',processing:'در حال پرداخت',paid:'پرداخت‌شده',failed:'ناموفق',cancelled:'لغوشده'})[p.status]||p.status)+'</span></td><td>'+dateFa(p.created_at)+'</td><td>'+(['pending','processing'].includes(p.status)?'<div class="actions"><button class="btn light" data-payout-status="processing" data-payout-id="'+safe(p.id)+'">در حال پرداخت</button><button class="btn" data-payout-status="paid" data-payout-id="'+safe(p.id)+'">ثبت پرداخت</button><button class="btn danger" data-payout-status="failed" data-payout-id="'+safe(p.id)+'">ناموفق</button></div>':safe(p.external_reference||'—'))+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">هنوز درخواست برداشتی ثبت نشده است.</td></tr>';
   $('revenueRows').innerHTML=(d.ledger||[]).length?d.ledger.map(x=>'<tr><td>'+safe(x.gross_amount_minor)+'</td><td>'+safe(x.platform_fee_minor)+'</td><td>'+safe(x.currency)+'</td><td>'+safe(x.entry_type==='sale'?'درآمد':'بازپرداخت')+'</td><td>'+dateFa(x.created_at)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">هنوز درآمد تأییدشده‌ای ثبت نشده است.</td></tr>';
  }catch(e){$('payoutRows').innerHTML='<tr><td colspan="5" class="empty">'+safe(e.message)+'</td></tr>';$('revenueGross').textContent='—';$('revenueAvailable').textContent='—';}
 }
+$('payoutRows').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-payout-status]');if(!button)return;
+ const status=button.dataset.payoutStatus;let reference='';
+ if(status==='paid'){reference=prompt('شماره رسید یا شناسه انتقال واقعی را وارد کن:')||'';if(reference.trim().length<3)return;}
+ else if(!confirm('وضعیت درخواست برداشت تغییر کند؟'))return;
+ button.disabled=true;
+ try{const r=await fetch('/api/admin/revenue',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({payout_id:button.dataset.payoutId,status,external_reference:reference})});const d=await r.json();if(!r.ok)throw new Error(d.error||'به‌روزرسانی انجام نشد.');alert(d.message||'وضعیت به‌روز شد.');await renderRevenue();}
+ catch(err){alert(err.message);button.disabled=false;}
+});
 $('refreshRevenue').onclick=renderRevenue;
 $('payoutForm').addEventListener('submit',async e=>{
  e.preventDefault();const button=$('payoutSubmit');const message=$('payoutMessage');button.disabled=true;message.textContent='در حال ثبت درخواست...';
