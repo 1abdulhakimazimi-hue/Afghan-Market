@@ -38,6 +38,15 @@ public class MainActivity extends Activity {
     {"فری فایر","بازی بتل رویال","بازی","🔥","4.5",""}
   };
   public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("afghan_market",0);dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);downloadReceiver=new BroadcastReceiver(){public void onReceive(Context ctx,Intent in){if(DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(in.getAction())&&in.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)==pendingDownload)finishDownload();}};registerReceiver(downloadReceiver,new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);showStore();}
+  class LogoView extends View {
+    final android.graphics.Paint p=new android.graphics.Paint(3);
+    LogoView(){super(MainActivity.this);}
+    @Override protected void onDraw(android.graphics.Canvas canvas){
+      super.onDraw(canvas);float w=getWidth(),h=getHeight();p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(3.2f);p.setStrokeJoin(android.graphics.Paint.Join.ROUND);p.setColor(gold);
+      android.graphics.Path roof=new android.graphics.Path();roof.moveTo(w*.08f,h*.73f);roof.lineTo(w*.48f,h*.18f);roof.lineTo(w*.88f,h*.73f);roof.moveTo(w*.24f,h*.73f);roof.lineTo(w*.48f,h*.43f);roof.lineTo(w*.72f,h*.73f);canvas.drawPath(roof,p);
+      p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xff16864b);canvas.drawRect(w*.80f,h*.12f,w*.86f,h*.36f,p);p.setColor(0xfff5f5f5);canvas.drawRect(w*.86f,h*.12f,w*.92f,h*.36f,p);p.setColor(0xffb52b35);canvas.drawRect(w*.92f,h*.12f,w*.98f,h*.36f,p);
+    }
+  }
   GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(r);return d;}
   TextView txt(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(bold)t.setTypeface(null,Typeface.BOLD);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
   LinearLayout line(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
@@ -45,7 +54,7 @@ public class MainActivity extends Activity {
   void showStore(){
     root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(bg);
     LinearLayout header=new LinearLayout(this);header.setOrientation(1);header.setPadding(16,6,16,10);header.setBackgroundColor(bg);
-    LinearLayout top=line();TextView brand=txt("⌂  AFGHAN MARKET  🇦🇫",20,gold,true);top.addView(brand,new LinearLayout.LayoutParams(0,52,1));TextView bell=txt("♧",24,white,true);bell.setGravity(Gravity.CENTER);top.addView(bell,new LinearLayout.LayoutParams(42,52));bell.setOnClickListener(v->openPage("اعلان‌ها"));header.addView(top);
+    LinearLayout top=line();LogoView logo=new LogoView();top.addView(logo,new LinearLayout.LayoutParams(58,48));TextView brand=txt("AFGHAN MARKET  🇦🇫",20,gold,true);top.addView(brand,new LinearLayout.LayoutParams(0,52,1));TextView bell=txt("♧",24,white,true);bell.setGravity(Gravity.CENTER);top.addView(bell,new LinearLayout.LayoutParams(42,52));bell.setOnClickListener(v->openPage("اعلان‌ها"));header.addView(top);
     search=new EditText(this);search.setSingleLine(true);search.setTextSize(14);search.setHint("⌕  جستجوی برنامه، بازی و بیشتر...");search.setHintTextColor(muted);search.setTextColor(white);search.setPadding(16,0,16,0);search.setBackground(shape(panel2,26));header.addView(search,new LinearLayout.LayoutParams(-1,46));
     search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){if(sub.isEmpty())render(s.toString());}public void afterTextChanged(Editable e){}});
     root.addView(header);ScrollView scroll=new ScrollView(this);content=new LinearLayout(this);content.setOrientation(1);content.setPadding(14,8,14,18);scroll.addView(content);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -58,13 +67,13 @@ public class MainActivity extends Activity {
     if(q.length()==0&&tab.equals("خانه")){
       LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setPadding(18,14,18,14);hero.setBackground(shape(panel2,20));
       TextView heroTag=txt("🇦🇫  AFGHAN MARKET",12,gold,true);hero.addView(heroTag);
-      TextView heroTitle=txt("Discover Amazing Apps\\nبرای فردایی روشن‌تر",21,white,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.topMargin=8;hero.addView(heroTitle,hp);
+      TextView heroTitle=txt("Discover Amazing Apps\nبرای فردایی روشن‌تر",21,white,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.topMargin=8;hero.addView(heroTitle,hp);
       TextView heroSub=txt("برنامه‌ها و بازی‌های افغانستان و جهان",11,muted,false);hero.addView(heroSub);
       TextView explore=txt("کشف برنامه‌ها  →",12,bg,true);explore.setGravity(Gravity.CENTER);explore.setBackground(shape(gold,22));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(150,38);ep.topMargin=12;hero.addView(explore,ep);
       content.addView(hero,new LinearLayout.LayoutParams(-1,154));
       TextView local=txt("✦  استعدادهای محلی     ◉  برنامه‌های جهانی     ◈  امن و قابل اعتماد",10,gold,true);content.addView(local);
       heading("دسته‌بندی‌ها");String[] cats={"آموزشی","سلامت","مالی","سفر","اجتماعی","سرگرمی","ابزار","خرید","بازی","کتاب"};String[] em={"📚","♥","◈","✈","☷","♫","⚙","🛍","🎮","▤"};
-      for(int row=0;row<2;row++){LinearLayout r=line();for(int j=0;j<5;j++){final int ix=row*5+j;TextView chip=txt(em[ix]+"\\n"+cats[ix],11,white,true);chip.setGravity(Gravity.CENTER);chip.setBackground(shape(panel,13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,62,1);p.setMargins(3,3,3,3);r.addView(chip,p);chip.setOnClickListener(v->{search.setText(cats[ix]);});}content.addView(r);}
+      for(int row=0;row<2;row++){LinearLayout r=line();for(int j=0;j<5;j++){final int ix=row*5+j;TextView chip=txt(em[ix]+"\n"+cats[ix],11,white,true);chip.setGravity(Gravity.CENTER);chip.setBackground(shape(panel,13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,62,1);p.setMargins(3,3,3,3);r.addView(chip,p);chip.setOnClickListener(v->{search.setText(cats[ix]);});}content.addView(r);}
       heading("⭐ برنامه‌های ویژه");
     }else if(q.length()>0)heading("نتایج جستجو");else if(tab.equals("پروفایل")){profile();return;}else if(tab.equals("به‌روزرسانی")){heading("به‌روزرسانی‌ها");content.addView(txt("برای دریافت نسخه‌های تازه، اطلاعات نسخه‌ها باید از پنل فروشگاه وصل شود.",13,muted,false));return;}else heading(tab);
     int n=0;for(String[] a:apps){boolean match=q.isEmpty()||a[2].contains(q)||a[0].contains(q)||a[1].contains(q);boolean tm=tab.equals("خانه")||tab.equals("برنامه‌ها")&&!a[2].equals("بازی")||tab.equals("بازی‌ها")&&a[2].equals("بازی")||!q.isEmpty();if(!match||!tm)continue;n++;appRow(a);}if(n==0)content.addView(txt("موردی پیدا نشد.",14,muted,false));
