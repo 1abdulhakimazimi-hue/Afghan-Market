@@ -56,10 +56,15 @@ public class MainActivity extends Activity {
   void render(String q){
     content.removeAllViews();if(!sub.isEmpty()){page(sub);return;}
     if(q.length()==0&&tab.equals("خانه")){
-      TextView hero=txt("DISCOVER  •  DOWNLOAD  •  BUILD\nیک فردای روشن‌تر برای افغانستان",19,white,true);hero.setPadding(18,16,18,16);hero.setBackground(shape(panel2,18));content.addView(hero,new LinearLayout.LayoutParams(-1,112));
-      TextView local=txt("🇦🇫  استعدادهای محلی  •  برنامه‌های جهانی",12,gold,true);content.addView(local);
+      LinearLayout hero=new LinearLayout(this);hero.setOrientation(1);hero.setPadding(18,14,18,14);hero.setBackground(shape(panel2,20));
+      TextView heroTag=txt("🇦🇫  AFGHAN MARKET",12,gold,true);hero.addView(heroTag);
+      TextView heroTitle=txt("Discover Amazing Apps\\nبرای فردایی روشن‌تر",21,white,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,0,1);hp.topMargin=8;hero.addView(heroTitle,hp);
+      TextView heroSub=txt("برنامه‌ها و بازی‌های افغانستان و جهان",11,muted,false);hero.addView(heroSub);
+      TextView explore=txt("کشف برنامه‌ها  →",12,bg,true);explore.setGravity(Gravity.CENTER);explore.setBackground(shape(gold,22));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(150,38);ep.topMargin=12;hero.addView(explore,ep);
+      content.addView(hero,new LinearLayout.LayoutParams(-1,154));
+      TextView local=txt("✦  استعدادهای محلی     ◉  برنامه‌های جهانی     ◈  امن و قابل اعتماد",10,gold,true);content.addView(local);
       heading("دسته‌بندی‌ها");String[] cats={"آموزشی","سلامت","مالی","سفر","اجتماعی","سرگرمی","ابزار","خرید","بازی","کتاب"};String[] em={"📚","♥","◈","✈","☷","♫","⚙","🛍","🎮","▤"};
-      for(int row=0;row<2;row++){LinearLayout r=line();for(int j=0;j<5;j++){final int ix=row*5+j;TextView chip=txt(em[ix]+"\n"+cats[ix],11,white,true);chip.setGravity(Gravity.CENTER);chip.setBackground(shape(panel,13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,62,1);p.setMargins(3,3,3,3);r.addView(chip,p);chip.setOnClickListener(v->{search.setText(cats[ix]);});}content.addView(r);}
+      for(int row=0;row<2;row++){LinearLayout r=line();for(int j=0;j<5;j++){final int ix=row*5+j;TextView chip=txt(em[ix]+"\\n"+cats[ix],11,white,true);chip.setGravity(Gravity.CENTER);chip.setBackground(shape(panel,13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,62,1);p.setMargins(3,3,3,3);r.addView(chip,p);chip.setOnClickListener(v->{search.setText(cats[ix]);});}content.addView(r);}
       heading("⭐ برنامه‌های ویژه");
     }else if(q.length()>0)heading("نتایج جستجو");else if(tab.equals("پروفایل")){profile();return;}else if(tab.equals("به‌روزرسانی")){heading("به‌روزرسانی‌ها");content.addView(txt("برای دریافت نسخه‌های تازه، اطلاعات نسخه‌ها باید از پنل فروشگاه وصل شود.",13,muted,false));return;}else heading(tab);
     int n=0;for(String[] a:apps){boolean match=q.isEmpty()||a[2].contains(q)||a[0].contains(q)||a[1].contains(q);boolean tm=tab.equals("خانه")||tab.equals("برنامه‌ها")&&!a[2].equals("بازی")||tab.equals("بازی‌ها")&&a[2].equals("بازی")||!q.isEmpty();if(!match||!tm)continue;n++;appRow(a);}if(n==0)content.addView(txt("موردی پیدا نشد.",14,muted,false));
@@ -68,7 +73,7 @@ public class MainActivity extends Activity {
     LinearLayout card=line();card.setPadding(9,8,9,8);card.setBackground(shape(panel,15));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,80);cp.setMargins(0,4,0,4);content.addView(card,cp);
     TextView icon=txt(a[3],27,white,true);icon.setGravity(Gravity.CENTER);icon.setBackground(shape(panel2,13));card.addView(icon,new LinearLayout.LayoutParams(56,56));
     LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.setPadding(10,0,5,0);card.addView(info,new LinearLayout.LayoutParams(0,-2,1));info.addView(txt(a[0],14,white,true));info.addView(txt(a[1],10,muted,false));info.addView(txt("★ "+a[4]+"  •  "+a[2],10,gold,false));
-    TextView install=txt("مشخصات",10,white,true);install.setGravity(Gravity.CENTER);install.setPadding(9,8,9,8);install.setBackground(shape(blue,18));card.addView(install);card.setOnClickListener(v->details(a));
+    LinearLayout actions=new LinearLayout(this);actions.setOrientation(1);actions.setGravity(Gravity.CENTER);card.addView(actions);TextView install=txt("نصب",11,white,true);install.setGravity(Gravity.CENTER);install.setPadding(12,7,12,7);install.setBackground(shape(blue,18));actions.addView(install);TextView more=txt("جزئیات",9,gold,true);more.setGravity(Gravity.CENTER);actions.addView(more);install.setOnClickListener(v->installApp(a));more.setOnClickListener(v->details(a));card.setOnClickListener(v->details(a));
   }
   void details(String[] a){
     LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(4,4,4,4);TextView icon=txt(a[3],42,white,true);icon.setGravity(Gravity.CENTER);box.addView(icon,new LinearLayout.LayoutParams(-1,72));
