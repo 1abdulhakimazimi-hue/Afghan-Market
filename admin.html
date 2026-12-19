@@ -124,7 +124,7 @@ async function toggleApp(id,status){
 async function renderSubs(){
  $('subBody').innerHTML='<tr><td colspan="6" class="empty">در حال دریافت درخواست‌ها…</td></tr>';
  try{const r=await fetch('/api/admin/submissions',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'دریافت درخواست‌ها ناموفق بود');submissions=d.submissions||[];
- $('subBody').innerHTML=submissions.length?submissions.map((s,i)=>'<tr><td><b>'+safe(s.name)+'</b></td><td>—</td><td>'+safe(s.category||'—')+'</td><td>'+(s.file_size?Math.round(s.file_size/1048576)+' MB':'—')+'</td><td><span class="pill">در انتظار</span></td><td><div class="actions"><button class="btn light" onclick="review('+i+',true)">تأیید</button><button class="btn danger" onclick="review('+i+',false)">رد</button></div></td></tr>').join(''):'<tr><td colspan="6" class="empty">درخواستی برای بررسی وجود ندارد.</td></tr>';
+ $('subBody').innerHTML=submissions.length?submissions.map((s,i)=>'<tr><td><b>'+safe(s.name)+'</b></td><td>'+safe(s.owner_name||s.owner_email||'—')+'</td><td>'+safe(s.category||'—')+'</td><td>'+(s.file_size?Math.round(s.file_size/1048576)+' MB':'—')+'</td><td><span class="pill">در انتظار</span></td><td><div class="actions"><button class="btn light" onclick="review('+i+',true)">تأیید</button><button class="btn danger" onclick="review('+i+',false)">رد</button></div></td></tr>').join(''):'<tr><td colspan="6" class="empty">درخواستی برای بررسی وجود ندارد.</td></tr>';
  $('statPending').textContent=submissions.length.toLocaleString('fa-IR');$('pendingBadge').textContent=submissions.length.toLocaleString('fa-IR');
  }catch(e){$('subBody').innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';}
 }
@@ -196,7 +196,7 @@ window.addEventListener('admin-authenticated',()=>{renderApps();renderSubs();ren
    gate.style.display='grid';shell.classList.remove('authenticated');return false;
  }
  const authenticated=await checkSession();
- document.getElementById('logoutButton')?.addEventListener('click',async()=>{try{await fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'});}finally{location.reload();}});
+ document.getElementById('logoutButton')?.addEventListener('click',async()=>{try{await fetch('/api/admin/session',{method:'POST',credentials:'same-origin'});}finally{location.reload();}});
  if(authenticated){window.dispatchEvent(new Event('admin-authenticated'));}
  form.addEventListener('submit',async e=>{
    e.preventDefault();error.textContent='';button.disabled=true;button.textContent='در حال بررسی...';
