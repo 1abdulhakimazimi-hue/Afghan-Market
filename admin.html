@@ -53,7 +53,7 @@
 <section class="main">
 <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="mobilemenu" id="menu">☰</button><span class="crumb">مدیریت فروشگاه / <b id="crumb">داشبورد</b></span></div><div class="profile"><div class="avatar">م</div><div><b>مدیر اصلی</b><br><span style="color:#7a877f">دسترسی مدیر کل</span></div></div></header>
 <main class="content">
-<div class="notice"><b>وضعیت:</b> ورود مدیر و API بررسی درخواست‌ها پیاده‌سازی شده‌اند. برای دیدن درخواست‌های واقعی باید دیتابیس Neon و متغیرهای محیطی Vercel تنظیم شده باشند. بارگذاری APK و اسکن امنیتی هنوز فعال نیست.</div>
+<div class="notice"><b>وضعیت:</b> ورود مدیر و API بررسی درخواست‌ها پیاده‌سازی شده‌اند. برای دیدن درخواست‌های واقعی باید دیتابیس Neon و متغیرهای محیطی Vercel تنظیم شده باشند. ثبت برنامه با لینک HTTPS فعال است؛ بارگذاری مستقیم فایل APK و اسکن امنیتی خودکار هنوز فعال نیست.</div>
 <section id="page-overview">
 <div class="heading"><div><h1>داشبورد مدیریت</h1><p>خلاصه وضعیت افغان استور و فعالیت‌های اخیر</p></div><button class="btn" data-goto="submissions">بررسی درخواست‌ها ←</button></div>
 <div class="grid stats">
@@ -84,7 +84,18 @@ async function renderSubs(){ $('subBody').innerHTML='<tr><td colspan="6" class="
 function safe(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function review(i,approved){const s=submissions[i];let reason='';if(!approved){reason=prompt('دلیل رد درخواست را بنویسید:')||'';if(!reason.trim())return;}else if(!confirm('آیا برنامه «'+s.name+'» را تأیید و منتشر می‌کنید؟'))return;try{const r=await fetch('/api/admin/submissions',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:s.id,decision:approved?'published':'rejected',reason})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره تصمیم ناموفق بود.');alert(approved?'برنامه تأیید و منتشر شد.':'درخواست رد شد.');await renderSubs();}catch(e){alert(e.message);}}
 function showPage(p){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('crumb').textContent=({overview:'داشبورد',apps:'مدیریت برنامه‌ها',submissions:'درخواست‌های نشر',users:'مدیریت کاربران',reports:'گزارش تخلف',analytics:'آمار و گزارش‌ها',settings:'تنظیمات فروشگاه'})[p];$('side').classList.remove('open');if(p==='apps')renderApps();if(p==='submissions')renderSubs()}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showPage(b.dataset.goto));$('menu').onclick=()=>$('side').classList.toggle('open');$('appSearch').oninput=renderApps;$('appFilter').onchange=renderApps;$('newApp').onclick=()=>alert('فرم افزودن برنامه و بارگذاری APK پس از اتصال فضای ذخیره‌سازی امن فعال می‌شود.');
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showPage(b.dataset.goto));$('menu').onclick=()=>$('side').classList.toggle('open');$('appSearch').oninput=renderApps;$('appFilter').onchange=renderApps;$('newApp').onclick=async()=>{
+ const name=prompt('نام برنامه:');if(!name?.trim())return;
+ const category=prompt('دسته‌بندی (مثلاً ابزار، بازی، آموزشی):');if(!category?.trim())return;
+ const version=prompt('نسخه برنامه (مثلاً 1.0.0):');if(!version?.trim())return;
+ const download_url=prompt('لینک مستقیم HTTPS فایل APK را وارد کنید:');if(!download_url?.trim())return;
+ const description=prompt('توضیح کوتاه برنامه (اختیاری):')||'';
+ try{
+  const r=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,category,version,download_url,description})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'ثبت برنامه ناموفق بود.');
+  alert('برنامه ثبت و منتشر شد.');showPage('overview');
+ }catch(e){alert(e.message);}
+};
 $('usersBody').innerHTML=users.map(u=>'<tr>'+u.map((v,i)=>'<td>'+(i===4?'<span class="pill '+(v==='فعال'?'ok':'no')+'">'+v+'</span>':v)+'</td>').join('')+'<td><button class="btn light" onclick="alert(\'مدیریت حساب پس از اتصال سرور فعال می‌شود.\')">مدیریت</button></td></tr>').join('');
 $('reportsBody').innerHTML=reports.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===4?'<span class="pill">'+v+'</span>':v)+'</td>').join('')+'<td><button class="btn light" onclick="alert(\'رسیدگی واقعی پس از اتصال سرور فعال می‌شود.\')">رسیدگی</button></td></tr>').join('');
 $('export').onclick=()=>{const rows=[['نام','دسته','نسخه','دانلود'],...demoApps.map(a=>[a.name,a.cat,a.version,a.downloads])];const csv='\ufeff'+rows.map(r=>r.join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='afghan-store-report.csv';a.click();URL.revokeObjectURL(url)};
