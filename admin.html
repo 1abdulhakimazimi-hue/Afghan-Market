@@ -53,7 +53,7 @@
 <section class="main">
 <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="mobilemenu" id="menu">☰</button><span class="crumb">مدیریت فروشگاه / <b id="crumb">داشبورد</b></span></div><div class="profile"><div class="avatar">م</div><div><b>مدیر اصلی</b><br><span style="color:#7a877f">دسترسی مدیر کل</span></div></div></header>
 <main class="content">
-<div class="notice"><b>وضعیت ذخیره‌سازی:</b> بارگذاری مستقیم APK با لینک موقت و خصوصی آمادهٔ اتصال است. برای فعال‌شدن، تنظیمات R2 در Vercel و قانون CORS در فضای ذخیره‌سازی لازم است. فایل‌ها به‌صورت خودکار اسکن امنیتی نمی‌شوند؛ پیش از انتشار باید بررسی شوند.</div>
+<div class="notice"><b>روش ثبت APK:</b> فایل APK را ابتدا در بخش Releases مخزن GitHub بارگذاری کنید، سپس لینک مستقیم فایل با پایان <b>.apk</b> را در پنل وارد کنید. برای این روش نیازی به فعال‌سازی Cloudflare R2 یا کارت بانکی نیست. پیش از نشر، فایل را از نظر امنیتی و مجوز نشر بررسی کنید.</div>
 <section id="page-overview">
 <div class="heading"><div><h1>داشبورد مدیریت</h1><p>خلاصه وضعیت افغان مارکت و فعالیت‌های اخیر</p></div><button class="btn" data-goto="submissions">بررسی درخواست‌ها ←</button></div>
 <div class="grid stats">
@@ -136,26 +136,21 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showPage(b.dat
 $('appSearch').oninput=renderApps;$('appFilter').onchange=renderApps;$('userSearch').oninput=renderUsers;
 $('newApp').onclick=async()=>{
  const name=prompt('نام برنامه:');if(!name?.trim())return;
- const category=prompt('دسته‌بندی:');if(!category?.trim())return;
- const version=prompt('نسخه:');if(!version?.trim())return;
+ const category=prompt('دسته‌بندی (مثلاً ابزار، بازی، آموزشی):');if(!category?.trim())return;
+ const version=prompt('نسخه برنامه:');if(!version?.trim())return;
  const description=prompt('توضیح کوتاه (اختیاری):')||'';
- const picker=document.createElement('input');picker.type='file';picker.accept='.apk,application/vnd.android.package-archive';
- picker.onchange=async()=>{
-  const file=picker.files?.[0];if(!file)return;
-  if(!file.name.toLowerCase().endsWith('.apk')){alert('لطفاً یک فایل APK انتخاب کنید.');return;}
-  if(file.size<1||file.size>200*1024*1024){alert('حجم فایل باید کمتر از ۲۰۰ مگابایت باشد.');return;}
-  try{
-   const signed=await fetch('/api/admin/upload-url',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_name:file.name,content_type:'application/vnd.android.package-archive',file_size:file.size})});
-   const info=await signed.json();if(!signed.ok)throw new Error(info.error||'ساخت لینک بارگذاری ناموفق بود.');
-   const uploaded=await fetch(info.upload_url,{method:'PUT',headers:info.required_headers,body:file});
-   if(!uploaded.ok)throw new Error('بارگذاری فایل انجام نشد. تنظیمات CORS فضای ذخیره‌سازی را بررسی کنید.');
-   const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,category,version,description,object_key:info.object_key})});
-   const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
-   alert('فایل APK بارگذاری و برنامه در فهرست ثبت شد. پیش از معرفی عمومی، فایل را از نظر امنیتی بررسی کنید.');
-   await renderApps();await loadOverview();
-  }catch(e){alert(e.message||'خطا در بارگذاری فایل.');}
- };
- picker.click();
+ const download_url=prompt('لینک مستقیم APK از GitHub Releases را وارد کنید:');
+ if(!download_url?.trim())return;
+ let parsed;try{parsed=new URL(download_url.trim());}catch{alert('لینک معتبر نیست.');return;}
+ if(parsed.protocol!=='https:'||parsed.hostname!=='github.com'||!/^\/[^/]+\/[^/]+\/releases\/download\/[^/]+\/[^/]+\.apk$/i.test(parsed.pathname)){
+  alert('لطفاً لینک مستقیم فایل APK از GitHub Releases را وارد کنید؛ لینک باید به فایل .apk ختم شود.');return;
+ }
+ try{
+  const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,download_url:download_url.trim()})});
+  const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
+  alert('برنامه با موفقیت در فهرست افغان مارکت ثبت شد. اکنون لینک دانلود آن در فروشگاه نمایش داده می‌شود.');
+  await renderApps();await loadOverview();
+ }catch(e){alert(e.message||'خطا در ثبت برنامه.');}
 };
 // فهرست کاربران از API امن مدیر خوانده می‌شود.
 // گزارش‌های واقعی از API امن مدیر خوانده می‌شوند.
