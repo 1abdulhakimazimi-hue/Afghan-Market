@@ -4,6 +4,7 @@
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:label="افغان مارکت"
+        android:icon="@drawable/ic_launcher_foreground"
         android:theme="@style/AppTheme">
         <activity
             android:name=".MainActivity"
