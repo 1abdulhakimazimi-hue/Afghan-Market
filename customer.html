@@ -61,6 +61,7 @@ async function loadOrders(){
    const disabled=!item.available;
    return '<div class="submission" style="display:block;margin:0"><strong>'+escapeHtml(item.title)+'</strong><small style="margin:5px 0 10px">'+(item.available?escapeHtml(item.amount)+' افغانی':"قیمت هنوز تنظیم نشده")+'</small>'+
    (item.code==="featured_app"?'<select id="featuredAppChoice" style="width:100%;margin-bottom:9px;padding:8px;border:1px solid #e4ebe6;border-radius:9px"><option value="">انتخاب برنامه خودت</option>'+((window.myAppsCache||[]).map(a=>'<option value="'+escapeHtml(a.id)+'">'+escapeHtml(a.name)+'</option>').join(""))+'</select>':"")+
+   (item.code==="business_ad"?'<input id="businessAdHeadline" maxlength="120" placeholder="عنوان تبلیغ" style="width:100%;margin-bottom:8px;padding:9px;border:1px solid #e4ebe6;border-radius:9px"><input id="businessAdUrl" type="url" placeholder="لینک سایت با https://" style="width:100%;margin-bottom:9px;padding:9px;border:1px solid #e4ebe6;border-radius:9px">':"")+
    '<button class="btn" data-create-order="'+escapeHtml(item.code)+'" '+(disabled?'disabled':"")+'>'+(disabled?"به‌زودی": "ساخت سفارش")+'</button></div>';
   }).join("")||'<div class="empty">فعلاً خدمتی برای خرید فعال نیست.</div>';
   ordersBox.innerHTML=(data.orders||[]).length?data.orders.map(o=>{
@@ -77,7 +78,7 @@ $("serviceCatalog").addEventListener("click",async e=>{
  const type=button.dataset.createOrder;const appId=type==="featured_app"?$("featuredAppChoice")?.value:"";
  if(type==="featured_app"&&!appId){notice(accountMessage,"برای جایگاه ویژه، اول برنامه‌ات را انتخاب کن.");return}
  button.disabled=true;
- try{const data=await request("/api/customer/orders",{method:"POST",body:JSON.stringify({order_type:type,app_id:appId})});notice(accountMessage,data.message,"success");await loadOrders()}
+ try{const data=await request("/api/customer/orders",{method:"POST",body:JSON.stringify({order_type:type,app_id:appId,headline:$("businessAdHeadline")?.value||"",destination_url:$("businessAdUrl")?.value||""})});notice(accountMessage,data.message,"success");await loadOrders()}
  catch(err){notice(accountMessage,err.message)}finally{button.disabled=false}
 });
 $("myOrders").addEventListener("submit",async e=>{
