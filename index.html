@@ -72,7 +72,17 @@ footer{background:#102b22;color:#d3e6dc;padding:25px 0;font-size:11px}.footer-in
 </main>
 <footer><div class="wrap footer-inner"><strong>AFGHAN MARKET 🇦🇫 © ۲۰۲۶</strong><span class="footer-muted">The digital home of Afghanistan.</span></div></footer>
 <script>
-const cards=[...document.querySelectorAll('.app')],search=document.getElementById('search'),empty=document.getElementById('empty');let category='همه';
+const grid=document.getElementById('grid'),search=document.getElementById('search'),empty=document.getElementById('empty');let cards=[...document.querySelectorAll('.app')],category='همه';
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderLiveApps(items){
+ if(!items.length)return;
+ grid.innerHTML=items.map(a=>{
+  const href=/^https:\\/\\//i.test(a.download_url||'')?a.download_url:'#';
+  return '<article class="app" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">📦</div><div><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><br><a class="download" href="'+esc(href)+'" '+(href==='#'?'':'target="_blank" rel="noopener"')+'>دانلود برنامه ←</a><small style="display:block;color:#71809a">نسخه '+esc(a.version||'')+'</small></div></article>';
+ }).join('');
+ cards=[...grid.querySelectorAll('.app')];filter();
+}
+fetch('/api/apps',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.apps?.length)renderLiveApps(d.apps)}).catch(()=>{});
 function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(c=>{const okCat=category==='همه'||c.dataset.cat===category;const okText=(c.dataset.name+' '+c.innerText).toLocaleLowerCase().includes(q);const visible=okCat&&okText;c.style.display=visible?'flex':'none';if(visible)shown++});empty.style.display=shown?'none':'block'}
 document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-cat]').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.cat;filter();document.getElementById('apps').scrollIntoView({behavior:'smooth',block:'start'})}));
 search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
