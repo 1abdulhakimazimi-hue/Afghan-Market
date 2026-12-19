@@ -58,15 +58,39 @@ export default async function handler(req, res) {
     const owned = await sql`SELECT id FROM apps WHERE id=${appId}::uuid AND owner_id=${user.id} LIMIT 1`;
     if (!owned.length) return json(res, 404, { error: "برنامه متعلق به حساب شما پیدا نشد." });
   }
+  let headline = "", destinationUrl = "";
+  if (type === "business_ad") {
+    headline = String(req.body?.headline || "").trim();
+    destinationUrl = String(req.body?.destination_url || "").trim();
+    if (headline.length < 4 || headline.length > 120) return json(res, 400, { error: "عنوان تبلیغ باید بین ۴ تا ۱۲۰ حرف باشد." });
+    try {
+      const parsed = new URL(destinationUrl);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || destinationUrl.length > 1000) throw new Error("invalid");
+    } catch {
+      return json(res, 400, { error: "لینک تبلیغ باید یک نشانی معتبر با https باشد." });
+    }
+  }
   try {
     const rows = await sql`
-      INSERT INTO monetization_orders
-        (customer_id, order_type, title, amount_minor, currency, status, target_app_id)
-      VALUES (${user.id}, ${type}, ${product.title}, ${price}::bigint, 'AFN', 'awaiting_payment',
-        ${type === "featured_app" ? appId : null}::uuid)
-      RETURNING id, order_type, title, amount_minor::text, currency, status, created_at
+      WITH new_order AS (
+        INSERT INTO monetization_orders
+          (customer_id, order_type, title, amount_minor, currency, status, target_app_id)
+        VALUES (${user.id}, ${type}, ${product.title}, ${price}::bigint, 'AFN', 'awaiting_payment',
+          ${type === "featured_app" ? appId : null}::uuid)
+        RETURNING id, order_type, title, amount_minor, currency, status, created_at
+      ),
+      new_campaign AS (
+        INSERT INTO ad_campaigns
+          (order_id, advertiser_name, headline, destination_url, placement, status, starts_at, ends_at)
+        SELECT id, ${String(user.name || user.email).slice(0,160)}, ${headline}, ${destinationUrl},
+          'homepage', 'pending', now(), now() + interval '30 days'
+        FROM new_order WHERE order_type='business_ad'
+        RETURNING id
+      )
+      SELECT n.id, n.order_type, n.title, n.amount_minor::text, n.currency, n.status, n.created_at
+      FROM new_order n
     `;
-    return json(res, 201, { ok: true, order: rows[0], message: "سفارش ساخته شد. اکنون شماره پیگیری پرداخت را پس از پرداخت وارد کنید." });
+    return json(res, 201, { ok: true, order: rows[0], message: "سفارش ساخته شد. شماره پیگیری انتقال را پس از پرداخت ثبت کن." });
   } catch {
     return json(res, 500, { error: "ساخت سفارش انجام نشد." });
   }
