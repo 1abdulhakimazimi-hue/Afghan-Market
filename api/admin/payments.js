@@ -68,7 +68,29 @@ export default async function handler(req, res) {
         UPDATE monetization_orders o
         SET status='paid', paid_at=now(), reviewed_by=${admin.email}, reviewed_at=now()
         FROM verified v WHERE o.id=v.order_id
-        RETURNING o.id, o.order_type, o.title, o.amount_minor, o.currency
+        RETURNING o.id, o.customer_id, o.target_app_id, o.order_type, o.title, o.amount_minor, o.currency
+      ),
+      featured_activation AS (
+        UPDATE apps a
+        SET is_featured=true,
+          featured_until=GREATEST(COALESCE(a.featured_until, now()), now()) + interval '30 days',
+          promotion_note='جایگاه ویژه پس از تأیید پرداخت فعال شد.'
+        FROM paid_order o
+        WHERE o.order_type='featured_app' AND a.id=o.target_app_id
+        RETURNING a.id
+      ),
+      gold_activation AS (
+        UPDATE users u
+        SET account_tier='gold', gold_since=COALESCE(u.gold_since, now())
+        FROM paid_order o
+        WHERE o.order_type='gold_membership' AND u.id=o.customer_id
+        RETURNING u.id
+      ),
+      ad_activation AS (
+        UPDATE ad_campaigns a SET status='active'
+        FROM paid_order o
+        WHERE o.order_type='business_ad' AND a.order_id=o.id
+        RETURNING a.id
       ),
       recorded AS (
         INSERT INTO platform_revenue_ledger
