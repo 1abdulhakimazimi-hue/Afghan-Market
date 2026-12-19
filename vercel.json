@@ -1,4 +1,12 @@
 {
+  "rewrites": [
+    { "source": "/api/customer/login", "destination": "/api/customer/auth?action=login" },
+    { "source": "/api/customer/logout", "destination": "/api/customer/auth?action=logout" },
+    { "source": "/api/customer/session", "destination": "/api/customer/auth?action=session" },
+    { "source": "/api/admin/login", "destination": "/api/admin/auth?action=login" },
+    { "source": "/api/admin/logout", "destination": "/api/admin/auth?action=logout" },
+    { "source": "/api/admin/session", "destination": "/api/admin/auth?action=session" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
