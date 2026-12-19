@@ -46,6 +46,7 @@
 <button data-page="reports"><span class="ico">⚑</span>گزارش تخلف</button>
 <div class="navtitle">گزارش و تنظیمات</div>
 <button data-page="analytics"><span class="ico">▤</span>آمار و گزارش‌ها</button>
+<button data-page="revenue"><span class="ico">؋</span>درآمد و برداشت</button>
 <button data-page="settings"><span class="ico">⚙</span>تنظیمات فروشگاه</button>
 </nav>
 <div class="sidefoot">نسخه طراحی پنل ۱.۰<br>افغان استور © ۲۰۲۶</div>
@@ -72,6 +73,29 @@
 <section id="page-reports" class="hidden"><div class="heading"><div><h1>گزارش تخلف</h1><p>رسیدگی به برنامه‌های مشکوک، بدافزار و نقض حقوق نشر.</p></div></div><div class="card tablewrap"><table><thead><tr><th>موضوع گزارش</th><th>برنامه</th><th>دلیل</th><th>تاریخ</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="reportsBody"></tbody></table></div></section>
 <section id="page-analytics" class="hidden"><div class="heading"><div><h1>آمار و گزارش‌ها</h1><p>نمای کلی عملکرد فروشگاه؛ داده‌ها در این نسخه نمونه هستند.</p></div><button class="btn light" id="export">دریافت گزارش CSV</button></div><div class="grid stats"><div class="card stat"><div><label>مجموع دانلودها</label><strong>۱۸۶٬۴۲۰</strong><small>نمونه</small></div><div class="symbol">⇩</div></div><div class="card stat"><div><label>برنامه‌های فعال</label><strong>۱۲۸</strong><small>نمونه</small></div><div class="symbol">▣</div></div><div class="card stat"><div><label>درخواست‌های بررسی</label><strong id="analyticsPending">۲</strong><small>نمونه</small></div><div class="symbol">◷</div></div><div class="card stat"><div><label>گزارش‌های باز</label><strong>۳</strong><small>نمونه</small></div><div class="symbol">⚑</div></div></div><div class="card"><h2>شاخص‌های پیشنهادی برای گزارش واقعی</h2><p class="hint">دانلود روزانه و ماهانه، تعداد کاربران فعال، برنامه‌های پربازدید، نرخ تأیید درخواست‌ها، گزارش‌های امنیتی و درآمد تبلیغات؛ پس از اتصال دیتابیس به‌صورت زنده محاسبه خواهند شد.</p></div></section>
 <section id="page-settings" class="hidden"><div class="heading"><div><h1>تنظیمات فروشگاه</h1><p>پیکربندی عمومی و سیاست‌های انتشار افغان استور.</p></div></div><div class="card"><h2>تنظیمات عمومی</h2><div class="formgrid"><div class="fieldbox"><label>نام فروشگاه</label><input value="افغان استور"></div><div class="fieldbox"><label>زبان پیش‌فرض</label><select><option>فارسی دری</option><option>پشتو</option><option>English</option></select></div><div class="fieldbox"><label>ایمیل تماس پشتیبانی</label><input placeholder="ایمیل رسمی پشتیبانی"></div><div class="fieldbox"><label>حداکثر حجم APK (مگابایت)</label><input type="number" value="300"></div></div><div class="settingsrow"><span><b>انتشار فقط پس از تأیید مدیر</b><br><small class="hint">هیچ برنامه‌ای خودکار منتشر نشود.</small></span><input class="switch" type="checkbox" checked disabled></div><div class="settingsrow"><span><b>بررسی فایل‌های بارگذاری‌شده</b><br><small class="hint">اسکن بدافزار باید در سرور فعال شود.</small></span><input class="switch" type="checkbox" checked disabled></div><div class="settingsrow"><span><b>گزارش‌دادن برنامه توسط کاربران</b></span><input class="switch" type="checkbox" checked disabled></div><p class="hint">تنظیمات در این نمونه ذخیره نمی‌شوند. تغییرات واقعی پس از ساخت سرویس مدیریت و پایگاه‌داده فعال خواهد شد.</p></div></section>
+<section id="page-revenue" class="hidden">
+<div class="heading"><div><h1>درآمد و برداشت</h1><p>درآمد تأییدشده افغان مارکت، موجودی قابل برداشت و درخواست‌های برداشت شما.</p></div><button class="btn light" id="refreshRevenue">↻ تازه‌سازی</button></div>
+<div class="notice"><b>توجه:</b> فقط درآمدی که پرداخت آن تأیید و در دفتر درآمد ثبت شده باشد در موجودی نمایش داده می‌شود. ثبت درخواست برداشت به معنی انتقال پول نیست؛ پرداخت واقعی پس از بررسی و از راه حساب/روش پرداختی که مدیر تعیین می‌کند انجام می‌شود.</div>
+<div class="grid stats">
+<div class="card stat"><div><label>مجموع درآمد ثبت‌شده</label><strong id="revenueGross">—</strong><small>واحد خرد پول ثبت‌شده</small></div><div class="symbol">؋</div></div>
+<div class="card stat"><div><label>بازپرداخت‌ها</label><strong id="revenueRefunds">—</strong><small>کسرشده از درآمد</small></div><div class="symbol">↩</div></div>
+<div class="card stat"><div><label>برداشت‌های در جریان/انجام‌شده</label><strong id="revenueReserved">—</strong><small>مبلغ رزروشده</small></div><div class="symbol">⇧</div></div>
+<div class="card stat"><div><label>موجودی قابل برداشت</label><strong id="revenueAvailable">—</strong><small>پس از کسر برداشت‌ها</small></div><div class="symbol">✓</div></div>
+</div>
+<div class="grid two">
+<div class="card"><h2>ثبت درخواست برداشت</h2>
+<form id="payoutForm" class="formgrid">
+<div class="fieldbox"><label for="payoutAmount">مبلغ برداشت (واحد خرد پول)</label><input id="payoutAmount" inputmode="numeric" pattern="[0-9]+" placeholder="مثلاً 250000" required></div>
+<div class="fieldbox"><label for="payoutCurrency">واحد پول</label><select id="payoutCurrency"><option value="AFN">افغانی (AFN)</option><option value="IRR">ریال ایران (IRR)</option><option value="USD">دالر (USD)</option><option value="EUR">یورو (EUR)</option></select></div>
+<div class="fieldbox full"><label for="payoutDestination">روش دریافت پول</label><input id="payoutDestination" maxlength="160" placeholder="نام بانک، حواله یا روش دریافت" required></div>
+<div class="fieldbox full"><label for="payoutReference">شماره/شناسه دریافت (اختیاری؛ فقط اطلاعات غیرمحرمانه و پوشیده)</label><input id="payoutReference" maxlength="80" placeholder="مثلاً شماره پوشیده‌شده ****1234"></div>
+<div class="full"><button class="btn" id="payoutSubmit" type="submit">ثبت درخواست برداشت</button><p class="hint">رمز کارت، رمز بانکی، CVV یا اطلاعات کامل کارت را وارد نکنید.</p><div id="payoutMessage" class="hint" role="status"></div></div>
+</form></div>
+<div class="card"><h2>راهنمای موجودی</h2><p class="hint">درآمد از فروش تبلیغات، جایگاه ویژه و خدمات طلایی پس از تأیید پرداخت ثبت می‌شود. مبلغ‌ها به کوچک‌ترین واحد پول ذخیره می‌شوند؛ برای نمونه، در افغانی مبلغ را مطابق واحد خردی که در سیستم پرداخت تعریف خواهد شد وارد کنید.</p><p class="hint">فعلاً درگاه پرداخت و انتقال خودکار پول وصل نیست. درخواست برداشت در اینجا ثبت و برای رسیدگی مدیر نگهداری می‌شود.</p></div>
+</div>
+<div class="card tablewrap" style="margin-top:14px"><h2>تاریخچه درخواست‌های برداشت</h2><table><thead><tr><th>مبلغ</th><th>واحد</th><th>روش دریافت</th><th>وضعیت</th><th>تاریخ</th></tr></thead><tbody id="payoutRows"><tr><td colspan="5" class="empty">برای دیدن اطلاعات، تازه‌سازی کنید.</td></tr></tbody></table></div>
+<div class="card tablewrap" style="margin-top:14px"><h2>دفتر ثبت درآمد</h2><table><thead><tr><th>مبلغ ناخالص</th><th>سهم افغان مارکت</th><th>واحد</th><th>نوع ثبت</th><th>تاریخ</th></tr></thead><tbody id="revenueRows"><tr><td colspan="5" class="empty">هنوز رکوردی وجود ندارد.</td></tr></tbody></table></div>
+</section>
 </main></section></div>
 <script>
 const demoApps=[{name:'مدیریت فایل',cat:'ابزار',version:'1.2.0',downloads:'۸٬۲۱۰',status:'منتشرشده'},{name:'آموزش تکنولوژی',cat:'آموزشی',version:'2.0.1',downloads:'۶٬۴۰۰',status:'منتشرشده'},{name:'بازی ماجراجویی',cat:'بازی',version:'1.0.0',downloads:'۳٬۲۱۰',status:'منتشرشده'},{name:'پیام‌رسان نمونه',cat:'شبکه اجتماعی',version:'1.1.0',downloads:'۲٬۹۸۰',status:'غیرفعال'}];
@@ -83,12 +107,33 @@ function renderApps(){const q=$('appSearch')?.value.toLowerCase()||'',cat=$('app
 async function renderSubs(){ $('subBody').innerHTML='<tr><td colspan="6" class="empty">در حال دریافت درخواست‌ها...</td></tr>'; try{const r=await fetch('/api/admin/submissions',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'دریافت درخواست‌ها ناموفق بود.');submissions=d.submissions||[];$('subBody').innerHTML=submissions.length?submissions.map((s,i)=>'<tr><td><b>'+safe(s.name)+'</b></td><td>—</td><td>'+safe(s.category||'—')+'</td><td>'+(s.file_size?Math.round(s.file_size/1024/1024)+' MB':'ثبت نشده')+'</td><td><span class="pill">در انتظار</span></td><td><div class="actions"><button class="btn light" onclick="review('+i+',true)">تأیید</button><button class="btn danger" onclick="review('+i+',false)">رد</button></div></td></tr>').join(''):'<tr><td colspan="6" class="empty">درخواستی برای بررسی وجود ندارد.</td></tr>';}catch(e){$('subBody').innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';}const n=submissions.length;$('statPending').textContent=n;$('analyticsPending').textContent=n;$('pendingBadge').textContent=n}
 function safe(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function review(i,approved){const s=submissions[i];let reason='';if(!approved){reason=prompt('دلیل رد درخواست را بنویسید:')||'';if(!reason.trim())return;}else if(!confirm('آیا برنامه «'+s.name+'» را تأیید و منتشر می‌کنید؟'))return;try{const r=await fetch('/api/admin/submissions',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:s.id,decision:approved?'published':'rejected',reason})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره تصمیم ناموفق بود.');alert(approved?'برنامه تأیید و منتشر شد.':'درخواست رد شد.');await renderSubs();}catch(e){alert(e.message);}}
-function showPage(p){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('crumb').textContent=({overview:'داشبورد',apps:'مدیریت برنامه‌ها',submissions:'درخواست‌های نشر',users:'مدیریت کاربران',reports:'گزارش تخلف',analytics:'آمار و گزارش‌ها',settings:'تنظیمات فروشگاه'})[p];$('side').classList.remove('open');if(p==='apps')renderApps();if(p==='submissions')renderSubs()}
+function showPage(p){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('crumb').textContent=({overview:'داشبورد',apps:'مدیریت برنامه‌ها',submissions:'درخواست‌های نشر',users:'مدیریت کاربران',reports:'گزارش تخلف',analytics:'آمار و گزارش‌ها',settings:'تنظیمات فروشگاه',revenue:'درآمد و برداشت'})[p];$('side').classList.remove('open');if(p==='apps')renderApps();if(p==='submissions')renderSubs();if(p==='revenue')renderRevenue()}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showPage(b.dataset.goto));$('menu').onclick=()=>$('side').classList.toggle('open');$('appSearch').oninput=renderApps;$('appFilter').onchange=renderApps;$('newApp').onclick=()=>alert('فرم افزودن برنامه و بارگذاری APK پس از اتصال فضای ذخیره‌سازی امن فعال می‌شود.');
 $('usersBody').innerHTML=users.map(u=>'<tr>'+u.map((v,i)=>'<td>'+(i===4?'<span class="pill '+(v==='فعال'?'ok':'no')+'">'+v+'</span>':v)+'</td>').join('')+'<td><button class="btn light" onclick="alert(\'مدیریت حساب پس از اتصال سرور فعال می‌شود.\')">مدیریت</button></td></tr>').join('');
 $('reportsBody').innerHTML=reports.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===4?'<span class="pill">'+v+'</span>':v)+'</td>').join('')+'<td><button class="btn light" onclick="alert(\'رسیدگی واقعی پس از اتصال سرور فعال می‌شود.\')">رسیدگی</button></td></tr>').join('');
 $('export').onclick=()=>{const rows=[['نام','دسته','نسخه','دانلود'],...demoApps.map(a=>[a.name,a.cat,a.version,a.downloads])];const csv='\ufeff'+rows.map(r=>r.join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='afghan-store-report.csv';a.click();URL.revokeObjectURL(url)};
-renderApps();window.addEventListener('admin-authenticated',()=>renderSubs());
+
+function moneyMinor(v,c){const n=Number(v||0);return new Intl.NumberFormat('fa-IR').format(n)+' '+c;}
+function dateFa(v){try{return new Date(v).toLocaleString('fa-IR')}catch{return '—'}}
+async function renderRevenue(){
+ $('payoutRows').innerHTML='<tr><td colspan="5" class="empty">در حال دریافت اطلاعات...</td></tr>';
+ try{
+  const r=await fetch('/api/admin/revenue',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'خواندن درآمد ناموفق بود.');
+  $('revenueGross').textContent=moneyMinor(d.revenue_total_minor,'AFN');
+  $('revenueRefunds').textContent=moneyMinor(d.refunds_minor,'AFN');
+  $('revenueReserved').textContent=moneyMinor(d.reserved_payouts_minor,'AFN');
+  $('revenueAvailable').textContent=moneyMinor(d.available_minor,'AFN');
+  $('payoutRows').innerHTML=(d.payouts||[]).length?d.payouts.map(p=>'<tr><td>'+safe(p.amount_minor)+'</td><td>'+safe(p.currency)+'</td><td>'+safe(p.destination_label||'—')+'</td><td><span class="pill '+(p.status==='paid'?'ok':p.status==='failed'?'no':'')+'">'+safe(({pending:'در انتظار',processing:'در حال پرداخت',paid:'پرداخت‌شده',failed:'ناموفق',cancelled:'لغوشده'})[p.status]||p.status)+'</span></td><td>'+dateFa(p.created_at)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">هنوز درخواست برداشتی ثبت نشده است.</td></tr>';
+  $('revenueRows').innerHTML=(d.ledger||[]).length?d.ledger.map(x=>'<tr><td>'+safe(x.gross_amount_minor)+'</td><td>'+safe(x.platform_fee_minor)+'</td><td>'+safe(x.currency)+'</td><td>'+safe(x.entry_type==='sale'?'درآمد':'بازپرداخت')+'</td><td>'+dateFa(x.created_at)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">هنوز درآمد تأییدشده‌ای ثبت نشده است.</td></tr>';
+ }catch(e){$('payoutRows').innerHTML='<tr><td colspan="5" class="empty">'+safe(e.message)+'</td></tr>';$('revenueGross').textContent='—';$('revenueAvailable').textContent='—';}
+}
+$('refreshRevenue').onclick=renderRevenue;
+$('payoutForm').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('payoutSubmit');const message=$('payoutMessage');button.disabled=true;message.textContent='در حال ثبت درخواست...';
+ try{const r=await fetch('/api/admin/revenue',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount_minor:$('payoutAmount').value.trim(),currency:$('payoutCurrency').value,destination_label:$('payoutDestination').value.trim(),destination_reference_masked:$('payoutReference').value.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ثبت درخواست ناموفق بود.');message.textContent=d.message||'درخواست ثبت شد.';$('payoutForm').reset();await renderRevenue();}catch(err){message.textContent=err.message;}finally{button.disabled=false;}
+});
+
+renderApps();window.addEventListener('admin-authenticated',()=>{renderSubs();renderRevenue();});
 </script>
 <script>
 (async function(){
