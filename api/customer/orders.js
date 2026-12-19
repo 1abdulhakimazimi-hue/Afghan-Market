@@ -3,14 +3,21 @@ import { json, method, sameOrigin } from "../_lib/http.js";
 import { requireCustomer } from "../_lib/customer.js";
 
 const TYPES = {
-  featured_app: { title: "جایگاه ویژه برنامه", env: "PRICE_FEATURED_APP_AFN" },
-  business_ad: { title: "تبلیغ تجارتی", env: "PRICE_BUSINESS_AD_AFN" },
-  gold_membership: { title: "عضویت طلایی", env: "PRICE_GOLD_MEMBERSHIP_AFN" }
+  featured_app: { title: "جایگاه ویژه برنامه", key: "PRICE_FEATURED_APP_AFN" },
+  business_ad: { title: "تبلیغ تجارتی", key: "PRICE_BUSINESS_AD_AFN" },
+  gold_membership: { title: "عضویت طلایی", key: "PRICE_GOLD_MEMBERSHIP_AFN" }
 };
-function configuredPrice(envName) {
-  const raw = String(process.env[envName] || "");
-  if (!/^\d{1,12}$/.test(raw) || BigInt(raw) < 1n) return null;
-  return raw;
+const SETTINGS_KEYS = [...Object.values(TYPES).map(x => x.key), "PAYMENT_INSTRUCTIONS_AFN"];
+function settingText(value) {
+  if (value == null) return "";
+  return typeof value === "string" ? value : String(value);
+}
+async function readSettings(sql) {
+  const rows = await sql`SELECT setting_key, setting_value FROM platform_settings WHERE setting_key = ANY(${SETTINGS_KEYS}::varchar[])`;
+  return Object.fromEntries(rows.map(row => [row.setting_key, settingText(row.setting_value)]));
+}
+function validPrice(raw) {
+  return /^\d{1,12}$/.test(raw) && BigInt(raw) > 0n;
 }
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
@@ -22,25 +29,28 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     try {
-      const rows = await sql`
-        SELECT o.id, o.order_type, o.title, o.amount_minor::text, o.currency,
-          o.status, o.created_at, o.paid_at,
-          p.status AS payment_status, p.payer_reference, p.created_at AS payment_created_at
-        FROM monetization_orders o
-        LEFT JOIN LATERAL (
-          SELECT status, payer_reference, created_at FROM payment_records
-          WHERE order_id=o.id ORDER BY created_at DESC LIMIT 1
-        ) p ON true
-        WHERE o.customer_id=${user.id}
-        ORDER BY o.created_at DESC LIMIT 50
-      `;
+      const [rows, settings] = await Promise.all([
+        sql`
+          SELECT o.id, o.order_type, o.title, o.amount_minor::text, o.currency,
+            o.status, o.created_at, o.paid_at,
+            p.status AS payment_status, p.payer_reference, p.created_at AS payment_created_at
+          FROM monetization_orders o
+          LEFT JOIN LATERAL (
+            SELECT status, payer_reference, created_at FROM payment_records
+            WHERE order_id=o.id ORDER BY created_at DESC LIMIT 1
+          ) p ON true
+          WHERE o.customer_id=${user.id}
+          ORDER BY o.created_at DESC LIMIT 50
+        `,
+        readSettings(sql)
+      ]);
       const catalog = Object.entries(TYPES).map(([code, item]) => ({
-        code, title: item.title, currency: "AFN", amount: configuredPrice(item.env),
-        available: Boolean(configuredPrice(item.env) && process.env.PAYMENT_INSTRUCTIONS_AFN)
+        code, title: item.title, currency: "AFN", amount: settings[item.key] || null,
+        available: Boolean(settings[item.key] && settings.PAYMENT_INSTRUCTIONS_AFN)
       }));
-      return json(res, 200, { orders: rows, catalog, payment_instructions: process.env.PAYMENT_INSTRUCTIONS_AFN || "" });
+      return json(res, 200, { orders: rows, catalog, payment_instructions: settings.PAYMENT_INSTRUCTIONS_AFN || "" });
     } catch {
-      return json(res, 503, { error: "ساختار سفارش‌ها آماده نیست؛ migration درآمدزایی را اجرا کنید." });
+      return json(res, 503, { error: "تنظیمات یا جدول سفارش‌ها آماده نیست؛ migration ها را اجرا کنید." });
     }
   }
 
@@ -48,9 +58,13 @@ export default async function handler(req, res) {
   const type = String(req.body?.order_type || "");
   const product = TYPES[type];
   if (!product) return json(res, 400, { error: "نوع سفارش معتبر نیست." });
-  const price = configuredPrice(product.env);
-  if (!price) return json(res, 503, { error: "قیمت این خدمت هنوز توسط مدیر تنظیم نشده است." });
-  if (!String(process.env.PAYMENT_INSTRUCTIONS_AFN || "").trim()) return json(res, 503, { error: "روش دریافت پول هنوز توسط مدیر تنظیم نشده است؛ فعلاً سفارش پرداختی فعال نیست." });
+  let settings;
+  try { settings = await readSettings(sql); }
+  catch { return json(res, 503, { error: "جدول تنظیمات فروشگاه آماده نیست." }); }
+  const price = settings[product.key] || "";
+  if (!validPrice(price)) return json(res, 503, { error: "قیمت این خدمت هنوز توسط مدیر تنظیم نشده است." });
+  if (!settings.PAYMENT_INSTRUCTIONS_AFN) return json(res, 503, { error: "روش دریافت پول هنوز توسط مدیر تنظیم نشده است؛ فعلاً سفارش پرداختی فعال نیست." });
+
   const appId = String(req.body?.app_id || "");
   if (type === "featured_app") {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appId)) {
