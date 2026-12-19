@@ -37,12 +37,16 @@ export default async function handler(req, res) {
 
   if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
   const amount = String(req.body?.amount_minor || "");
-  const destination = String(req.body?.destination_label || "").trim().slice(0, 160);
-  const reference = String(req.body?.destination_reference_masked || "").trim().slice(0, 80);
-  const currency = String(req.body?.currency || "AFN").toUpperCase();
+  const country = String(req.body?.country || "").toUpperCase();
+  const card = String(req.body?.card_number || "").replace(/\D/g, "");
+  const countryNames = { AF: "افغانستان", IR: "ایران", TR: "ترکیه" };
+  const expectedCurrency = { AF: "AFN", IR: "IRR", TR: "TRY" };
+  const currency = String(req.body?.currency || "").toUpperCase();
+  const destination = countryNames[country] ? countryNames[country] + " - کارت بانکی" : "";
+  const reference = /^\d{16,19}$/.test(card) && (country !== "IR" || card.length === 16) && (country !== "TR" || card.length === 16) ? "****" + card.slice(-4) : "";
   if (!/^\d{1,15}$/.test(amount) || BigInt(amount) < 1n) return json(res, 400, { error: "مبلغ برداشت معتبر نیست." });
-  if (!destination || destination.length < 2) return json(res, 400, { error: "روش دریافت پول را بنویسید." });
-  if (!["AFN","IRR","USD","EUR"].includes(currency)) return json(res, 400, { error: "واحد پول پشتیبانی نمی‌شود." });
+  if (!destination || !reference) return json(res, 400, { error: "کشور یا شماره کارت معتبر نیست. شماره کارت را بررسی کنید." });
+  if (currency !== expectedCurrency[country]) return json(res, 400, { error: "واحد پول با کشور کارت مطابقت ندارد." });
   try {
     const rows = await sql`
       INSERT INTO owner_payout_records (amount_minor, currency, destination_label, destination_reference_masked, status, admin_note)
