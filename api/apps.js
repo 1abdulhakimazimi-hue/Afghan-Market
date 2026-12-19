@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       if (!found.length || !found[0].apk_object_key) return json(res, 404, { error: "فایل دانلود پیدا نشد." });
       const stored = found[0].apk_object_key;
       let destination = stored;
-      if (!/^https:\\/\\//i.test(stored)) {
+      if (!/^https:\/\//i.test(stored)) {
         const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY } = process.env;
         if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) {
           return json(res, 503, { error: "ذخیره‌سازی فایل هنوز وصل نشده است." });
