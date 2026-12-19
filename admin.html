@@ -138,7 +138,7 @@ async function renderUsers(){
   const r=await fetch('/api/admin/users',{credentials:'same-origin',cache:'no-store'}); const d=await r.json();
   if(!r.ok) throw new Error(d.error||'دریافت کاربران ناموفق بود');
   const q=$('userSearch').value.trim().toLowerCase();
-  const status=$('userStatusFilter').value;const rows=(d.users||[]).filter(u=>(u.display_name||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q)&&(status==='all'||u.status===status));
+  const status=$('userStatusFilter').value;const rows=(d.users||[]).filter(u=>((u.display_name||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q))&&(status==='all'||u.status===status));
   body.innerHTML=rows.length?rows.map(u=>'<tr><td>'+safe(u.display_name)+'</td><td>'+safe(u.email)+'</td><td>'+new Date(u.created_at).toLocaleDateString('fa-IR')+'</td><td>'+Number(u.app_count||0).toLocaleString('fa-IR')+'</td><td><span class="pill '+(u.status==='active'?'ok':'no')+'">'+(u.status==='active'?'فعال':'مسدود')+'</span></td><td><button class="btn '+(u.status==='active'?'danger':'light')+'" data-user="'+u.id+'" data-status="'+(u.status==='active'?'suspended':'active')+'">'+(u.status==='active'?'مسدودکردن':'فعال‌کردن')+'</button></td></tr>').join(''):'<tr><td colspan="6" class="empty">کاربری پیدا نشد.</td></tr>';
   body.querySelectorAll('[data-user]').forEach(b=>b.onclick=()=>changeUser(b.dataset.user,b.dataset.status));
  }catch(e){body.innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';}
