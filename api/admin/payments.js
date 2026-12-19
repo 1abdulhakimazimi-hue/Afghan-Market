@@ -81,7 +81,8 @@ export default async function handler(req, res) {
       ),
       gold_activation AS (
         UPDATE users u
-        SET account_tier='gold', gold_since=COALESCE(u.gold_since, now())
+        SET account_tier='gold', gold_since=COALESCE(u.gold_since, now()),
+          gold_until=GREATEST(COALESCE(u.gold_until, now()), now()) + interval '1 year'
         FROM paid_order o
         WHERE o.order_type='gold_membership' AND u.id=o.customer_id
         RETURNING u.id
