@@ -113,16 +113,18 @@ $('usersBody').innerHTML=users.map(u=>'<tr>'+u.map((v,i)=>'<td>'+(i===4?'<span c
 $('reportsBody').innerHTML=reports.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===4?'<span class="pill">'+v+'</span>':v)+'</td>').join('')+'<td><button class="btn light" onclick="alert(\'رسیدگی واقعی پس از اتصال سرور فعال می‌شود.\')">رسیدگی</button></td></tr>').join('');
 $('export').onclick=()=>{const rows=[['نام','دسته','نسخه','دانلود'],...demoApps.map(a=>[a.name,a.cat,a.version,a.downloads])];const csv='\ufeff'+rows.map(r=>r.join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='afghan-store-report.csv';a.click();URL.revokeObjectURL(url)};
 
-function moneyMinor(v,c){const n=Number(v||0);return new Intl.NumberFormat('fa-IR').format(n)+' '+c;}
+function moneyMinor(v,c){try{return BigInt(v||0).toLocaleString('fa-IR')+' '+c}catch{return '—'}}
+function currencyLines(rows,key){return (rows||[]).map(x=>moneyMinor(x[key],x.currency)).join(' / ')||'۰'}
 function dateFa(v){try{return new Date(v).toLocaleString('fa-IR')}catch{return '—'}}
 async function renderRevenue(){
  $('payoutRows').innerHTML='<tr><td colspan="5" class="empty">در حال دریافت اطلاعات...</td></tr>';
  try{
   const r=await fetch('/api/admin/revenue',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'خواندن درآمد ناموفق بود.');
-  $('revenueGross').textContent=moneyMinor(d.revenue_total_minor,'AFN');
-  $('revenueRefunds').textContent=moneyMinor(d.refunds_minor,'AFN');
-  $('revenueReserved').textContent=moneyMinor(d.reserved_payouts_minor,'AFN');
-  $('revenueAvailable').textContent=moneyMinor(d.available_minor,'AFN');
+  const balances=d.balances||[];
+  $('revenueGross').textContent=currencyLines(balances,'gross_minor');
+  $('revenueRefunds').textContent=currencyLines(balances,'refunds_minor');
+  $('revenueReserved').textContent=currencyLines(balances,'reserved_minor');
+  $('revenueAvailable').textContent=currencyLines(balances,'available_minor');
   $('payoutRows').innerHTML=(d.payouts||[]).length?d.payouts.map(p=>'<tr><td>'+safe(p.amount_minor)+'</td><td>'+safe(p.currency)+'</td><td>'+safe(p.destination_label||'—')+'</td><td><span class="pill '+(p.status==='paid'?'ok':p.status==='failed'?'no':'')+'">'+safe(({pending:'در انتظار',processing:'در حال پرداخت',paid:'پرداخت‌شده',failed:'ناموفق',cancelled:'لغوشده'})[p.status]||p.status)+'</span></td><td>'+dateFa(p.created_at)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">هنوز درخواست برداشتی ثبت نشده است.</td></tr>';
   $('revenueRows').innerHTML=(d.ledger||[]).length?d.ledger.map(x=>'<tr><td>'+safe(x.gross_amount_minor)+'</td><td>'+safe(x.platform_fee_minor)+'</td><td>'+safe(x.currency)+'</td><td>'+safe(x.entry_type==='sale'?'درآمد':'بازپرداخت')+'</td><td>'+dateFa(x.created_at)+'</td></tr>').join(''):'<tr><td colspan="5" class="empty">هنوز درآمد تأییدشده‌ای ثبت نشده است.</td></tr>';
  }catch(e){$('payoutRows').innerHTML='<tr><td colspan="5" class="empty">'+safe(e.message)+'</td></tr>';$('revenueGross').textContent='—';$('revenueAvailable').textContent='—';}
