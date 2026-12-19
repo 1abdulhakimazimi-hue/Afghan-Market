@@ -5,7 +5,7 @@ import { requireAdmin } from "../_lib/admin.js";
 const CURRENCIES = ["AFN", "IRR", "TRY"];
 
 export default async function handler(req, res) {
-  if (!method(req, res, ["GET", "POST"])) return;
+  if (!method(req, res, ["GET", "POST", "PATCH"])) return;
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "برای انجام این کار وارد حساب مدیر شوید." });
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -42,6 +42,41 @@ export default async function handler(req, res) {
   }
 
   if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+
+  if (req.method === "PATCH") {
+    const payoutId = String(req.body?.payout_id || "");
+    const status = String(req.body?.status || "");
+    const reference = String(req.body?.external_reference || "").trim().slice(0, 180);
+    const note = String(req.body?.admin_note || "").trim().slice(0, 500);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payoutId)) {
+      return json(res, 400, { error: "شناسه برداشت معتبر نیست." });
+    }
+    if (!["processing", "paid", "failed", "cancelled"].includes(status)) {
+      return json(res, 400, { error: "وضعیت برداشت معتبر نیست." });
+    }
+    if (status === "paid" && reference.length < 3) {
+      return json(res, 400, { error: "برای ثبت پرداخت‌شده، شماره رسید یا شناسه انتقال را وارد کنید." });
+    }
+    try {
+      const rows = await sql`
+        UPDATE owner_payout_records
+        SET status=${status},
+          external_reference=CASE WHEN ${reference}='' THEN external_reference ELSE ${reference} END,
+          admin_note=CASE WHEN ${note}='' THEN admin_note ELSE ${note} END,
+          processed_at=CASE WHEN ${status} IN ('paid','failed','cancelled') THEN now() ELSE processed_at END
+        WHERE id=${payoutId}::uuid AND status IN ('pending','processing')
+        RETURNING id, amount_minor::text, currency, status, external_reference, processed_at
+      `;
+      if (!rows.length) return json(res, 409, { error: "این درخواست وجود ندارد یا قبلاً نهایی شده است." });
+      await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+        VALUES (${admin.email}, 'owner_payout_status_changed', 'payout', ${payoutId},
+          ${JSON.stringify({ status, external_reference: reference || null, note: note || null })}::jsonb)`;
+      return json(res, 200, { ok: true, payout: rows[0], message: "وضعیت درخواست برداشت به‌روز شد. انتقال پول را جداگانه و خارج از سامانه انجام بده." });
+    } catch {
+      return json(res, 500, { error: "به‌روزرسانی وضعیت برداشت انجام نشد." });
+    }
+  }
+
   const amount = String(req.body?.amount_minor || "");
   const country = String(req.body?.country || "").toUpperCase();
   const card = String(req.body?.card_number || "").replace(/\D/g, "");
