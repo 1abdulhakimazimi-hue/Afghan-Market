@@ -12,8 +12,10 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     try {
-      const rows = await sql`SELECT id, name, category, version, package_name, file_size, created_at, status
-        FROM apps WHERE status = 'pending' ORDER BY created_at ASC LIMIT 100`;
+      const rows = await sql`SELECT a.id, a.name, a.category, a.version, a.package_name, a.file_size, a.created_at, a.status,
+        u.display_name AS owner_name, u.email AS owner_email, a.apk_object_key AS download_url
+        FROM apps a LEFT JOIN users u ON u.id = a.owner_id
+        WHERE a.status = 'pending' ORDER BY a.created_at ASC LIMIT 100`;
       return json(res, 200, { submissions: rows });
     } catch {
       return json(res, 500, { error: "خواندن درخواست‌ها ناموفق بود. ساختار دیتابیس را بررسی کنید." });
