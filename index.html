@@ -79,7 +79,7 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function renderLiveApps(items){
  grid.innerHTML=items.map(a=>{
   const href=/^https:\\/\\//i.test(a.download_url||'')?a.download_url:'#';
-  return '<article class="app" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">📦</div><div><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><br><a class="download" href="'+esc(href)+'" '+(href==='#'?'':'target="_blank" rel="noopener"')+'>دانلود برنامه ←</a><small style="display:block;color:#71809a">نسخه '+esc(a.version||'')+'</small></div></article>';
+  return '<article class="app" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">📦</div><div><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><br><a class="download" href="'+esc(href)+'" '+(href==='#'?'':'download')+'>دانلود برنامه ←</a><small style="display:block;color:#71809a">نسخه '+esc(a.version||'')+'</small></div></article>';
  }).join('');
  cards=[...grid.querySelectorAll('.app')];filter();
 }

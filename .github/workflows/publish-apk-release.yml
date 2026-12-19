@@ -1,0 +1,40 @@
+name: Publish APK to GitHub Releases
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Create GitHub Release and attach APK files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then
+            echo "Run this workflow by pushing a version tag such as v1.0.0."
+            exit 1
+          fi
+
+          gh release create "$tag" --title "Afghan Market $tag" --generate-notes
+
+          shopt -s nullglob
+          apks=(release-apks/*.apk)
+          if (( ${#apks[@]} )); then
+            gh release upload "$tag" "${apks[@]}" --clobber
+            echo "Uploaded ${#apks[@]} APK file(s)."
+          else
+            echo "Release created. No APK found in release-apks/; upload the APK to this release later."
+          fi
