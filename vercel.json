@@ -5,7 +5,9 @@
     { "source": "/api/customer/session", "destination": "/api/customer/auth?action=session" },
     { "source": "/api/admin/login", "destination": "/api/admin/auth?action=login" },
     { "source": "/api/admin/logout", "destination": "/api/admin/auth?action=logout" },
-    { "source": "/api/admin/session", "destination": "/api/admin/auth?action=session" }
+    { "source": "/api/admin/session", "destination": "/api/admin/auth?action=session" },
+    { "source": "/api/apps", "destination": "/api/store?action=apps" },
+    { "source": "/api/health", "destination": "/api/store?action=health" }
   ],
   "headers": [
     {
