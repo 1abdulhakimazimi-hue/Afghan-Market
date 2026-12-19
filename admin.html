@@ -86,10 +86,10 @@
 <div class="card"><h2>ثبت درخواست برداشت</h2>
 <form id="payoutForm" class="formgrid">
 <div class="fieldbox"><label for="payoutAmount">مبلغ برداشت (واحد خرد پول)</label><input id="payoutAmount" inputmode="numeric" pattern="[0-9]+" placeholder="مثلاً 250000" required></div>
-<div class="fieldbox"><label for="payoutCurrency">واحد پول</label><select id="payoutCurrency"><option value="AFN">افغانی (AFN)</option><option value="IRR">ریال ایران (IRR)</option><option value="USD">دالر (USD)</option><option value="EUR">یورو (EUR)</option></select></div>
-<div class="fieldbox full"><label for="payoutDestination">روش دریافت پول</label><input id="payoutDestination" maxlength="160" placeholder="نام بانک، حواله یا روش دریافت" required></div>
-<div class="fieldbox full"><label for="payoutReference">شماره/شناسه دریافت (اختیاری؛ فقط اطلاعات غیرمحرمانه و پوشیده)</label><input id="payoutReference" maxlength="80" placeholder="مثلاً شماره پوشیده‌شده ****1234"></div>
-<div class="full"><button class="btn" id="payoutSubmit" type="submit">ثبت درخواست برداشت</button><p class="hint">رمز کارت، رمز بانکی، CVV یا اطلاعات کامل کارت را وارد نکنید.</p><div id="payoutMessage" class="hint" role="status"></div></div>
+<div class="fieldbox"><label for="payoutCountry">کشور کارت</label><select id="payoutCountry"><option value="AF">افغانستان</option><option value="IR">ایران</option><option value="TR">ترکیه</option></select></div>
+<div class="fieldbox"><label for="payoutCurrency">واحد پول</label><select id="payoutCurrency"><option value="AFN">افغانی (AFN)</option><option value="IRR">ریال ایران (IRR)</option><option value="TRY">لیر ترکیه (TRY)</option></select></div>
+<div class="fieldbox full"><label for="payoutCard">شماره کارت بانکی</label><input id="payoutCard" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="شماره کارت را بدون فاصله وارد کنید" required></div>
+<div class="full"><button class="btn" id="payoutSubmit" type="submit">ثبت درخواست برداشت</button><p class="hint">شماره کارت در این نسخه فقط برای شناسایی کارت به‌صورت پوشیده ثبت می‌شود. رمز، CVV2، تاریخ انقضا و کد پیامکی را وارد نکنید. انتقال خودکار هنوز به درگاه پرداخت نیاز دارد.</p><div id="payoutMessage" class="hint" role="status"></div></div>
 </form></div>
 <div class="card"><h2>راهنمای موجودی</h2><p class="hint">درآمد از فروش تبلیغات، جایگاه ویژه و خدمات طلایی پس از تأیید پرداخت ثبت می‌شود. مبلغ‌ها به کوچک‌ترین واحد پول ذخیره می‌شوند؛ برای نمونه، در افغانی مبلغ را مطابق واحد خردی که در سیستم پرداخت تعریف خواهد شد وارد کنید.</p><p class="hint">فعلاً درگاه پرداخت و انتقال خودکار پول وصل نیست. درخواست برداشت در اینجا ثبت و برای رسیدگی مدیر نگهداری می‌شود.</p></div>
 </div>
@@ -130,7 +130,7 @@ async function renderRevenue(){
 $('refreshRevenue').onclick=renderRevenue;
 $('payoutForm').addEventListener('submit',async e=>{
  e.preventDefault();const button=$('payoutSubmit');const message=$('payoutMessage');button.disabled=true;message.textContent='در حال ثبت درخواست...';
- try{const r=await fetch('/api/admin/revenue',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount_minor:$('payoutAmount').value.trim(),currency:$('payoutCurrency').value,destination_label:$('payoutDestination').value.trim(),destination_reference_masked:$('payoutReference').value.trim()})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ثبت درخواست ناموفق بود.');message.textContent=d.message||'درخواست ثبت شد.';$('payoutForm').reset();await renderRevenue();}catch(err){message.textContent=err.message;}finally{button.disabled=false;}
+ try{const r=await fetch('/api/admin/revenue',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount_minor:$('payoutAmount').value.trim(),currency:$('payoutCurrency').value,country:$('payoutCountry').value,card_number:$('payoutCard').value.replace(/\\D/g,'')})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ثبت درخواست ناموفق بود.');message.textContent=d.message||'درخواست ثبت شد.';$('payoutForm').reset();await renderRevenue();}catch(err){message.textContent=err.message;}finally{button.disabled=false;}
 });
 
 renderApps();window.addEventListener('admin-authenticated',()=>{renderSubs();renderRevenue();});
