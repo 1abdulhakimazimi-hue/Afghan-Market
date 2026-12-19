@@ -85,7 +85,7 @@
 <div class="grid two">
 <div class="card"><h2>ثبت درخواست برداشت</h2>
 <form id="payoutForm" class="formgrid">
-<div class="fieldbox"><label for="payoutAmount">مبلغ برداشت (واحد خرد پول)</label><input id="payoutAmount" inputmode="numeric" pattern="[0-9]+" placeholder="مثلاً 250000" required></div>
+<div class="fieldbox"><label for="payoutAmount">مبلغ برداشت (عدد کامل واحد پول)</label><input id="payoutAmount" inputmode="numeric" pattern="[0-9]+" placeholder="مثلاً 250000" required></div>
 <div class="fieldbox"><label for="payoutCountry">کشور کارت</label><select id="payoutCountry"><option value="AF">افغانستان</option><option value="IR">ایران</option><option value="TR">ترکیه</option></select></div>
 <div class="fieldbox"><label for="payoutCurrency">واحد پول</label><select id="payoutCurrency"><option value="AFN">افغانی (AFN)</option><option value="IRR">ریال ایران (IRR)</option><option value="TRY">لیر ترکیه (TRY)</option></select></div>
 <div class="fieldbox full"><label for="payoutCard">شماره کارت بانکی</label><input id="payoutCard" inputmode="numeric" autocomplete="off" maxlength="30" placeholder="شماره کارت را بدون فاصله وارد کنید" required></div>
@@ -94,7 +94,7 @@
 <div class="card"><h2>راهنمای موجودی</h2><p class="hint">درآمد از فروش تبلیغات، جایگاه ویژه و خدمات طلایی پس از تأیید پرداخت ثبت می‌شود. مبلغ‌ها به کوچک‌ترین واحد پول ذخیره می‌شوند؛ برای نمونه، در افغانی مبلغ را مطابق واحد خردی که در سیستم پرداخت تعریف خواهد شد وارد کنید.</p><p class="hint">فعلاً درگاه پرداخت و انتقال خودکار پول وصل نیست. درخواست برداشت در اینجا ثبت و برای رسیدگی مدیر نگهداری می‌شود.</p></div>
 </div>
 <div class="card tablewrap" style="margin-top:14px"><h2>بررسی پرداخت‌های مشتریان</h2><p class="hint">فقط پس از دیدن رسید و اطمینان از دریافت واقعی پول، پرداخت را تأیید کن. شارژ اعتبار مشتری درآمد قابل برداشت نیست.</p><table><thead><tr><th>سفارش</th><th>نوع</th><th>مبلغ</th><th>روش</th><th>شناسه پرداخت‌کننده</th><th>تاریخ</th><th>اقدام</th></tr></thead><tbody id="pendingPaymentRows"><tr><td colspan="7" class="empty">در حال دریافت...</td></tr></tbody></table></div>
-<div class="card tablewrap" style="margin-top:14px"><h2>تاریخچه درخواست‌های برداشت</h2><table><thead><tr><th>مبلغ</th><th>واحد</th><th>روش دریافت</th><th>وضعیت</th><th>تاریخ</th><th>رسید/اقدام مدیر</th></tr></thead><tbody id="payoutRows"><tr><td colspan="5" class="empty">برای دیدن اطلاعات، تازه‌سازی کنید.</td></tr></tbody></table></div>
+<div class="card tablewrap" style="margin-top:14px"><h2>تاریخچه درخواست‌های برداشت</h2><table><thead><tr><th>مبلغ</th><th>واحد</th><th>روش دریافت</th><th>وضعیت</th><th>تاریخ</th><th>رسید/اقدام مدیر</th></tr></thead><tbody id="payoutRows"><tr><td colspan="6" class="empty">برای دیدن اطلاعات، تازه‌سازی کنید.</td></tr></tbody></table></div>
 <div class="card tablewrap" style="margin-top:14px"><h2>دفتر ثبت درآمد</h2><table><thead><tr><th>مبلغ ناخالص</th><th>سهم افغان مارکت</th><th>واحد</th><th>نوع ثبت</th><th>تاریخ</th></tr></thead><tbody id="revenueRows"><tr><td colspan="5" class="empty">هنوز رکوردی وجود ندارد.</td></tr></tbody></table></div>
 </section>
 </main></section></div>
