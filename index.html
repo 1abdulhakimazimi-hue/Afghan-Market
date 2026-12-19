@@ -21,6 +21,8 @@ main{padding:26px 0 48px}.trust-row{display:grid;grid-template-columns:repeat(3,
 footer{background:#102b22;color:#d3e6dc;padding:25px 0;font-size:11px}.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:12px}.footer-muted{color:#9db7a9}
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding-top:20px}.hero-art{display:none}.navlinks{display:none}.hero h1{max-width:100%}.trust-row{grid-template-columns:1fr 1fr}.trust:last-child{display:none}.categories{grid-template-columns:repeat(3,1fr)}.app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.wrap{width:min(100% - 28px,1120px)}header{padding-bottom:32px}.nav{height:66px}.brand{font-size:18px}.brandmark{width:40px;height:40px}.nav-action{font-size:10px;padding:7px 10px}.hero{padding-top:15px}.hero h1{font-size:29px}.hero p{font-size:12px}.searchbox button{padding:8px 13px;font-size:11px}.trust{padding:10px;gap:8px}.trust-icon{width:32px;height:32px}.section{margin-top:27px}.section-head h2{font-size:17px}.categories{gap:7px}.category{padding:11px 5px}.category .emoji{width:37px;height:37px}.app-grid{grid-template-columns:1fr}.app{padding:13px}.banner{padding:17px}.banner h2{font-size:16px}.banner-mark{font-size:36px}.footer-inner{flex-direction:column;text-align:center}}
+
+.update-center{margin-top:30px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}.update-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.update-head h2{margin:0;font-size:19px}.update-head p{margin:3px 0 0;color:var(--muted);font-size:11px}.update-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.update-item{border:1px solid var(--line);border-radius:15px;padding:13px;display:flex;align-items:center;gap:12px}.update-item .appicon{width:48px;height:48px;flex-basis:48px}.update-item h3{margin:0;font-size:13px}.update-item p{margin:2px 0;color:var(--muted);font-size:10px}.update-btn{display:inline-block;margin-top:5px;border:0;border-radius:9px;background:var(--green);color:white;padding:7px 12px;font-size:11px;font-weight:bold;cursor:pointer}.update-note{margin:13px 0 0;padding:10px 12px;background:#f1f8f3;border-radius:11px;color:#527161;font-size:10px}@media(max-width:560px){.update-list{grid-template-columns:1fr}.update-center{padding:15px}.update-head h2{font-size:17px}}
 </style>
 </head>
 <body>
@@ -70,6 +72,15 @@ footer{background:#102b22;color:#d3e6dc;padding:25px 0;font-size:11px}.footer-in
   </div>
   <div class="empty" id="empty">موردی پیدا نشد؛ نام دیگری جستجو کن.</div>
  </section>
+
+ <section class="update-center" id="updates">
+  <div class="update-head"><div><h2>🔄 مرکز به‌روزرسانی</h2><p>بررسی نسخه‌های تازهٔ برنامه‌ها از داخل افغان مارکت</p></div><span class="tag">نسخه‌های رسمی</span></div>
+  <div class="update-list">
+   <article class="update-item"><div class="appicon" aria-hidden="true">🟢</div><div><h3>واتساپ (WhatsApp)</h3><p>بررسی نسخهٔ تازه در فروشگاه رسمی گوگل</p><button class="update-btn" type="button" data-update-url="https://play.google.com/store/apps/details?id=com.whatsapp">بررسی به‌روزرسانی ←</button></div></article>
+   <article class="update-item"><div class="appicon" aria-hidden="true">💬</div><div><h3>ایمو (imo)</h3><p>بررسی نسخهٔ تازه در فروشگاه رسمی گوگل</p><button class="update-btn" type="button" data-update-url="https://play.google.com/store/apps/details?id=com.imo.android.imoim">بررسی به‌روزرسانی ←</button></div></article>
+  </div>
+  <p class="update-note">اگر نسخهٔ جدید موجود باشد، گوگل‌پلی گزینهٔ «به‌روزرسانی» را نشان می‌دهد. برای به‌روزرسانی مستقیم از سرور افغان مارکت، باید فایل APK و شمارهٔ نسخهٔ هر برنامه در مارکت ثبت شود.</p>
+ </section>
  <section class="section" id="publishing-policy">
   <div class="section-head"><div><h2>نشر برنامه در افغان مارکت</h2><p>برای شروع، نشر عادی برنامه‌ها رایگان است.</p></div></div>
   <div class="trust-row">
@@ -112,6 +123,8 @@ document.addEventListener('click',async e=>{
   link.removeAttribute('aria-busy');
  }
 }); 
+
+document.querySelectorAll('[data-update-url]').forEach(button=>button.addEventListener('click',()=>{window.location.href=button.dataset.updateUrl}));
 </script>
 </body>
 </html>
