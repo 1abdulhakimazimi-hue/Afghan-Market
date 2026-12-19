@@ -37,13 +37,14 @@ export default async function handler(req, res) {
   if (instructions.length > 2000) return json(res, 400, { error: "دستور پرداخت بیش از حد طولانی است." });
 
   try {
-    await sql`DELETE FROM platform_settings WHERE setting_key = ANY(${KEYS}::varchar[])`;
-    for (const [key, value] of Object.entries(prices)) {
-      if (value) await sql`INSERT INTO platform_settings (setting_key, setting_value, updated_by)
-        VALUES (${key}, ${JSON.stringify(value)}::jsonb, ${admin.email})`;
-    }
-    if (instructions) await sql`INSERT INTO platform_settings (setting_key, setting_value, updated_by)
-      VALUES ('PAYMENT_INSTRUCTIONS_AFN', ${JSON.stringify(instructions)}::jsonb, ${admin.email})`;
+    const values = { ...prices, PAYMENT_INSTRUCTIONS_AFN: instructions };
+    await sql`
+      INSERT INTO platform_settings (setting_key, setting_value, updated_by)
+      SELECT key, value, ${admin.email}
+      FROM jsonb_each(${JSON.stringify(values)}::jsonb)
+      ON CONFLICT (setting_key) DO UPDATE
+        SET setting_value=EXCLUDED.setting_value, updated_by=EXCLUDED.updated_by, updated_at=now()
+    `;
     await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'monetization_settings_updated', 'platform_settings', 'checkout',
         ${JSON.stringify({ configured_prices: Object.keys(prices).filter(k => prices[k]), payment_instructions_set: Boolean(instructions) })}::jsonb)`;
