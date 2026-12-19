@@ -36,7 +36,7 @@ export default async function handler(req, res) {
       `;
       const catalog = Object.entries(TYPES).map(([code, item]) => ({
         code, title: item.title, currency: "AFN", amount: configuredPrice(item.env),
-        available: Boolean(configuredPrice(item.env))
+        available: Boolean(configuredPrice(item.env) && process.env.PAYMENT_INSTRUCTIONS_AFN)
       }));
       return json(res, 200, { orders: rows, catalog, payment_instructions: process.env.PAYMENT_INSTRUCTIONS_AFN || "" });
     } catch {
@@ -50,6 +50,7 @@ export default async function handler(req, res) {
   if (!product) return json(res, 400, { error: "نوع سفارش معتبر نیست." });
   const price = configuredPrice(product.env);
   if (!price) return json(res, 503, { error: "قیمت این خدمت هنوز توسط مدیر تنظیم نشده است." });
+  if (!String(process.env.PAYMENT_INSTRUCTIONS_AFN || "").trim()) return json(res, 503, { error: "روش دریافت پول هنوز توسط مدیر تنظیم نشده است؛ فعلاً سفارش پرداختی فعال نیست." });
   const appId = String(req.body?.app_id || "");
   if (type === "featured_app") {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appId)) {
