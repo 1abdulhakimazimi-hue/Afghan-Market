@@ -93,6 +93,7 @@
 </form></div>
 <div class="card"><h2>راهنمای موجودی</h2><p class="hint">درآمد از فروش تبلیغات، جایگاه ویژه و خدمات طلایی پس از تأیید پرداخت ثبت می‌شود. مبلغ‌ها به کوچک‌ترین واحد پول ذخیره می‌شوند؛ برای نمونه، در افغانی مبلغ را مطابق واحد خردی که در سیستم پرداخت تعریف خواهد شد وارد کنید.</p><p class="hint">فعلاً درگاه پرداخت و انتقال خودکار پول وصل نیست. درخواست برداشت در اینجا ثبت و برای رسیدگی مدیر نگهداری می‌شود.</p></div>
 </div>
+<div class="card tablewrap" style="margin-top:14px"><h2>بررسی پرداخت‌های مشتریان</h2><p class="hint">فقط پس از دیدن رسید و اطمینان از دریافت واقعی پول، پرداخت را تأیید کن. شارژ اعتبار مشتری درآمد قابل برداشت نیست.</p><table><thead><tr><th>سفارش</th><th>نوع</th><th>مبلغ</th><th>روش</th><th>شناسه پرداخت‌کننده</th><th>تاریخ</th><th>اقدام</th></tr></thead><tbody id="pendingPaymentRows"><tr><td colspan="7" class="empty">در حال دریافت...</td></tr></tbody></table></div>
 <div class="card tablewrap" style="margin-top:14px"><h2>تاریخچه درخواست‌های برداشت</h2><table><thead><tr><th>مبلغ</th><th>واحد</th><th>روش دریافت</th><th>وضعیت</th><th>تاریخ</th></tr></thead><tbody id="payoutRows"><tr><td colspan="5" class="empty">برای دیدن اطلاعات، تازه‌سازی کنید.</td></tr></tbody></table></div>
 <div class="card tablewrap" style="margin-top:14px"><h2>دفتر ثبت درآمد</h2><table><thead><tr><th>مبلغ ناخالص</th><th>سهم افغان مارکت</th><th>واحد</th><th>نوع ثبت</th><th>تاریخ</th></tr></thead><tbody id="revenueRows"><tr><td colspan="5" class="empty">هنوز رکوردی وجود ندارد.</td></tr></tbody></table></div>
 </section>
@@ -116,6 +117,14 @@ $('export').onclick=()=>{const rows=[['نام','دسته','نسخه','دانلو
 function moneyMinor(v,c){try{return BigInt(v||0).toLocaleString('fa-IR')+' '+c}catch{return '—'}}
 function currencyLines(rows,key){return (rows||[]).map(x=>moneyMinor(x[key],x.currency)).join(' / ')||'۰'}
 function dateFa(v){try{return new Date(v).toLocaleString('fa-IR')}catch{return '—'}}
+async function renderPendingPayments(){
+ const body=$('pendingPaymentRows');if(!body)return;
+ try{
+  const r=await fetch('/api/admin/payments',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'خواندن پرداخت‌ها ناموفق بود.');
+  const rows=d.payments||[];
+  body.innerHTML=rows.length?rows.map(p=>'<tr><td>'+safe(p.title)+'</td><td>'+safe(({featured_app:'جایگاه ویژه',business_ad:'تبلیغ',gold_membership:'حساب طلایی',credit_topup:'شارژ اعتبار'})[p.order_type]||p.order_type)+'</td><td>'+safe(p.amount_minor)+' '+safe(p.currency)+'</td><td>'+safe(p.provider)+'</td><td>'+safe(p.payer_reference||'—')+'</td><td>'+dateFa(p.created_at)+'</td><td><div class="actions"><button class="btn" data-payment-action="verify" data-payment-id="'+safe(p.id)+'">تأیید</button><button class="btn danger" data-payment-action="reject" data-payment-id="'+safe(p.id)+'">رد</button></div></td></tr>').join(''):'<tr><td colspan="7" class="empty">پرداخت در انتظار بررسی وجود ندارد.</td></tr>';
+ }catch(e){body.innerHTML='<tr><td colspan="7" class="empty">'+safe(e.message)+'</td></tr>';}
+}
 async function renderRevenue(){
  $('payoutRows').innerHTML='<tr><td colspan="5" class="empty">در حال دریافت اطلاعات...</td></tr>';
  try{
@@ -135,7 +144,16 @@ $('payoutForm').addEventListener('submit',async e=>{
  try{const r=await fetch('/api/admin/revenue',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount_minor:$('payoutAmount').value.trim(),currency:$('payoutCurrency').value,country:$('payoutCountry').value,card_number:$('payoutCard').value.replace(/\\D/g,'')})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ثبت درخواست ناموفق بود.');message.textContent=d.message||'درخواست ثبت شد.';$('payoutForm').reset();await renderRevenue();}catch(err){message.textContent=err.message;}finally{button.disabled=false;}
 });
 
-renderApps();window.addEventListener('admin-authenticated',()=>{renderSubs();renderRevenue();});
+$('pendingPaymentRows').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-payment-action]');if(!button)return;
+ const action=button.dataset.paymentAction;const payment_id=button.dataset.paymentId;
+ if(action==='verify'&&!confirm('رسید را بررسی کردی و پول واقعاً دریافت شده؟ فقط در این صورت تأیید کن.'))return;
+ if(action==='reject'&&!confirm('این پرداخت رد شود؟'))return;
+ button.disabled=true;
+ try{const r=await fetch('/api/admin/payments',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({payment_id,action})});const d=await r.json();if(!r.ok)throw new Error(d.error||'عملیات ناموفق بود.');alert(d.message||'انجام شد.');await renderRevenue();await renderPendingPayments();}
+ catch(err){alert(err.message);button.disabled=false;}
+});
+renderApps();window.addEventListener('admin-authenticated',()=>{renderSubs();renderRevenue();renderPendingPayments();});
 </script>
 <script>
 (async function(){
