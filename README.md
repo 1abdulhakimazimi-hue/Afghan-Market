@@ -48,7 +48,7 @@
 
 ## تکمیل سفارش و پرداخت دستی مشتریان
 برای فعال‌کردن فرم خدمات ویژه و ثبت شماره پیگیری مشتری:
-1. در Neon ابتدا `schema.sql` (اگر قبلاً اجرا نشده) و سپس `migrations/2026-12-19-monetization-foundation.sql` و در پایان `migrations/2026-12-19-revenue-ledger-fix.sql` را اجرا کنید.
+1. در Neon ابتدا `schema.sql` (اگر قبلاً اجرا نشده) و سپس `migrations/2026-12-19-monetization-foundation.sql`، `migrations/2026-12-19-revenue-ledger-fix.sql` و `migrations/2026-12-19-platform-settings.sql` را اجرا کنید.
 2. در Vercel این متغیرها را تنظیم کنید:
    - `PRICE_FEATURED_APP_AFN`: قیمت جایگاه ویژه به افغانی کامل (عدد صحیح).
    - `PRICE_BUSINESS_AD_AFN`: قیمت تبلیغ تجارتی به افغانی کامل.
