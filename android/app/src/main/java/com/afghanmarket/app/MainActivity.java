@@ -9,12 +9,14 @@ import android.view.*;
 import android.widget.*;
 import android.text.*;
 import android.content.*;
-import android.content.pm.*;\nimport android.app.DownloadManager;\nimport android.net.Uri;\nimport android.database.Cursor;\nimport java.io.InputStream;\nimport java.io.OutputStream;
+import android.content.pm.*;
+import android.app.DownloadManager;\nimport android.net.Uri;\nimport android.database.Cursor;\nimport java.io.InputStream;\nimport java.io.OutputStream;
 import java.util.*;
 
 public class MainActivity extends Activity {
   final int bg=Color.rgb(5,16,29), panel=Color.rgb(12,29,46), panel2=Color.rgb(18,39,58), gold=Color.rgb(205,166,91), blue=Color.rgb(0,112,235), muted=Color.rgb(154,174,191), white=Color.WHITE;
-  LinearLayout root,content,nav; EditText search; String tab="خانه", sub="";\n  long pendingDownload=-1; DownloadManager dm; BroadcastReceiver downloadReceiver;
+  LinearLayout root,content,nav; EditText search; String tab="خانه", sub="";
+  long pendingDownload=-1; DownloadManager dm; BroadcastReceiver downloadReceiver;
   SharedPreferences prefs;
   String[][] apps={
     {"آریانا نیوز","خبرهای افغانستان و جهان","خبر","📰","4.8",""},
@@ -107,5 +109,6 @@ public class MainActivity extends Activity {
     }catch(Exception e){Toast.makeText(this,"نصب انجام نشد: "+e.getMessage(),Toast.LENGTH_LONG).show();}
   }
   @Override protected void onDestroy(){if(downloadReceiver!=null)try{unregisterReceiver(downloadReceiver);}catch(Exception ignored){}super.onDestroy();}
-\n  @Override public void onBackPressed(){if(!sub.isEmpty())backPage();else super.onBackPressed();}
+
+  @Override public void onBackPressed(){if(!sub.isEmpty())backPage();else super.onBackPressed();}
 }
