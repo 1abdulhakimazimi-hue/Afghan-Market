@@ -9,26 +9,26 @@ import android.view.*;
 import android.widget.*;
 import android.text.*;
 import android.content.*;
-import android.content.pm.*;
+import android.content.pm.*;\nimport android.app.DownloadManager;\nimport android.net.Uri;\nimport android.database.Cursor;\nimport java.io.InputStream;\nimport java.io.OutputStream;
 import java.util.*;
 
 public class MainActivity extends Activity {
   final int bg=Color.rgb(5,16,29), panel=Color.rgb(12,29,46), panel2=Color.rgb(18,39,58), gold=Color.rgb(205,166,91), blue=Color.rgb(0,112,235), muted=Color.rgb(154,174,191), white=Color.WHITE;
-  LinearLayout root,content,nav; EditText search; String tab="خانه", sub="";
+  LinearLayout root,content,nav; EditText search; String tab="خانه", sub="";\n  long pendingDownload=-1; DownloadManager dm; BroadcastReceiver downloadReceiver;
   SharedPreferences prefs;
   String[][] apps={
-    {"آریانا نیوز","خبرهای افغانستان و جهان","خبر","📰","4.8"},
-    {"کابل مپس","نقشه و مسیریابی افغانستان","ابزار","🗺️","4.6"},
-    {"لِرن دری","آموزش زبان دری","آموزشی","📚","4.9"},
-    {"مای‌افغان","خدمات و اطلاعات افغانستان","ابزار","🇦🇫","4.7"},
-    {"واتساپ","پیام‌رسانی و تماس","اجتماعی","💬","4.7"},
-    {"تلگرام","پیام‌رسانی سریع","اجتماعی","✈️","4.8"},
-    {"اینشات","ویرایش عکس و ویدیو","ابزار","🎬","4.6"},
-    {"کپ‌کات","ساخت ویدیو","ابزار","✂️","4.5"},
-    {"پابجی موبایل","بازی اکشن آنلاین","بازی","🎮","4.6"},
-    {"فری فایر","بازی بتل رویال","بازی","🔥","4.5"}
+    {"آریانا نیوز","خبرهای افغانستان و جهان","خبر","📰","4.8",""},
+    {"کابل مپس","نقشه و مسیریابی افغانستان","ابزار","🗺️","4.6",""},
+    {"لِرن دری","آموزش زبان دری","آموزشی","📚","4.9",""},
+    {"مای‌افغان","خدمات و اطلاعات افغانستان","ابزار","🇦🇫","4.7",""},
+    {"واتساپ","پیام‌رسانی و تماس","اجتماعی","💬","4.7",""},
+    {"تلگرام","پیام‌رسانی سریع","اجتماعی","✈️","4.8",""},
+    {"اینشات","ویرایش عکس و ویدیو","ابزار","🎬","4.6",""},
+    {"کپ‌کات","ساخت ویدیو","ابزار","✂️","4.5",""},
+    {"پابجی موبایل","بازی اکشن آنلاین","بازی","🎮","4.6",""},
+    {"فری فایر","بازی بتل رویال","بازی","🔥","4.5",""}
   };
-  public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("afghan_market",0);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);showStore();}
+  public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("afghan_market",0);dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);downloadReceiver=new BroadcastReceiver(){public void onReceive(Context ctx,Intent in){if(DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(in.getAction())&&in.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)==pendingDownload)finishDownload();}};registerReceiver(downloadReceiver,new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE));getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(bg);showStore();}
   GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(r);return d;}
   TextView txt(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(bold)t.setTypeface(null,Typeface.BOLD);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
   LinearLayout line(){LinearLayout l=new LinearLayout(this);l.setOrientation(0);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
   void details(String[] a){
     LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setPadding(4,4,4,4);TextView icon=txt(a[3],42,white,true);icon.setGravity(Gravity.CENTER);box.addView(icon,new LinearLayout.LayoutParams(-1,72));
     box.addView(txt("نام برنامه: "+a[0],14,white,true));box.addView(txt("توضیحات: "+a[1],12,muted,false));box.addView(txt("دسته‌بندی: "+a[2]+"    امتیاز: ★ "+a[4],12,gold,false));box.addView(txt("نسخه: در انتظار اطلاعات ناشر",11,muted,false));box.addView(txt("حجم فایل: پس از بارگذاری APK مشخص می‌شود",11,muted,false));
-    new AlertDialog.Builder(this).setTitle("مشخصات برنامه").setView(box).setPositiveButton("نصب", (d,w)->new AlertDialog.Builder(this).setMessage("فایل نصب این برنامه هنوز توسط ناشر در افغان مارکت بارگذاری نشده است.").setPositiveButton("باشه",null).show()).setNegativeButton("بستن",null).show();
+    new AlertDialog.Builder(this).setTitle("مشخصات برنامه").setView(box).setPositiveButton("نصب", (d,w)->installApp(a)).setNegativeButton("بستن",null).show();
   }
   void addMenu(String title,String desc,String target){LinearLayout item=line();item.setPadding(12,4,12,4);item.setBackground(shape(panel,13));LinearLayout info=new LinearLayout(this);info.setOrientation(1);info.addView(txt(title,14,white,true));info.addView(txt(desc,10,muted,false));item.addView(info,new LinearLayout.LayoutParams(0,50,1));item.addView(txt("›",24,gold,true));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,60);p.setMargins(0,4,0,4);content.addView(item,p);item.setOnClickListener(v->openPage(target));}
   void profile(){TextView title=txt("حساب کاربری",20,white,true);title.setGravity(Gravity.CENTER);content.addView(title,new LinearLayout.LayoutParams(-1,48));TextView avatar=txt("👤",40,white,true);avatar.setGravity(Gravity.CENTER);content.addView(avatar,new LinearLayout.LayoutParams(-1,54));TextView name=txt("مهمان افغان مارکت\nبرای استفاده از امکانات حساب وارد شو",12,muted,false);name.setGravity(Gravity.CENTER);content.addView(name,new LinearLayout.LayoutParams(-1,52));addMenu("برنامه‌ها و بازی‌های نصب‌شده","فهرست برنامه‌های موجود در گوشی","برنامه‌های نصب‌شده");addMenu("دانلودها","فایل‌ها و وضعیت دانلود","دانلودها");addMenu("اعلان‌ها","خبرها و اطلاعیه‌های فروشگاه","اعلان‌ها");addMenu("روش‌های پرداخت","مدیریت روش‌های پرداخت","روش‌های پرداخت");addMenu("کیف پول افغان مارکت","موجودی و تراکنش‌ها","کیف پول");addMenu("مرکز توسعه‌دهندگان","ثبت و نشر برنامه جدید","مرکز توسعه‌دهندگان");addMenu("تنظیمات پیشرفته","زبان، ظاهر، امنیت و دانلود","تنظیمات");addMenu("راهنما و پشتیبانی","پرسش‌های متداول","راهنما");}
@@ -86,5 +86,26 @@ public class MainActivity extends Activity {
   void settingChoice(String title,String value){LinearLayout r=line();r.setPadding(12,5,12,5);r.setBackground(shape(panel,13));r.addView(txt(title,13,white,true),new LinearLayout.LayoutParams(0,50,1));r.addView(txt(value+"  ›",10,muted,false));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,56);p.setMargins(0,4,0,4);content.addView(r,p);r.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(title).setMessage("این گزینه با اتصال به حساب و سرور قابل تنظیم خواهد بود.").setPositiveButton("باشه",null).show());}
   void settingToggle(String title,String key,boolean def){Switch sw=new Switch(this);sw.setText(title);sw.setTextColor(white);sw.setTextSize(13);sw.setPadding(12,4,12,4);sw.setChecked(prefs.getBoolean(key,def));sw.setBackground(shape(panel,13));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,54);p.setMargins(0,4,0,4);content.addView(sw,p);sw.setOnCheckedChangeListener((b,on)->prefs.edit().putBoolean(key,on).apply());}
   void installedApps(){try{PackageManager pm=getPackageManager();List<ApplicationInfo> list=pm.getInstalledApplications(0);int count=0;for(ApplicationInfo ai:list){if((ai.flags&ApplicationInfo.FLAG_SYSTEM)!=0)continue;String label=pm.getApplicationLabel(ai).toString();LinearLayout r=line();r.setPadding(10,5,10,5);r.setBackground(shape(panel,12));TextView ico=txt("📱",22,white,true);r.addView(ico,new LinearLayout.LayoutParams(42,46));r.addView(txt(label,13,white,true),new LinearLayout.LayoutParams(0,46,1));TextView open=txt("بازکردن",10,gold,true);r.addView(open);open.setOnClickListener(v->{Intent launch=pm.getLaunchIntentForPackage(ai.packageName);if(launch!=null)startActivity(launch);else Toast.makeText(this,"این برنامه قابل اجرا نیست",Toast.LENGTH_SHORT).show();});LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,52);p.setMargins(0,3,0,3);content.addView(r,p);count++;if(count>=80)break;}if(count==0)content.addView(txt("برنامه کاربری نصب‌شده‌ای پیدا نشد.",12,muted,false));}catch(Exception e){content.addView(txt("فهرست برنامه‌ها در دسترس نیست.",12,muted,false));}}
-  @Override public void onBackPressed(){if(!sub.isEmpty())backPage();else super.onBackPressed();}
+
+  void installApp(String[] a){
+    String url=a.length>5?a[5]:"";
+    if(url==null||url.trim().isEmpty()){new AlertDialog.Builder(this).setTitle("فایل نصب موجود نیست").setMessage("برای نصب واقعی، مدیر باید فایل APK این برنامه را در سرور افغان مارکت بارگذاری کند. پس از ثبت لینک APK، دکمه نصب دانلود و نصب را آغاز می‌کند.").setPositiveButton("باشه",null).show();return;}
+    if(android.os.Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+      new AlertDialog.Builder(this).setTitle("اجازه نصب برنامه").setMessage("اجازه نصب برنامه‌های دریافت‌شده از افغان مارکت را فعال کن.").setPositiveButton("تنظیمات",(d,w)->startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())))).setNegativeButton("لغو",null).show();return;
+    }
+    try{DownloadManager.Request req=new DownloadManager.Request(Uri.parse(url));req.setTitle("دانلود "+a[0]);req.setDescription("افغان مارکت");req.setMimeType("application/vnd.android.package-archive");req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);req.setAllowedOverMetered(!prefs.getBoolean("wifi",false));req.setAllowedOverRoaming(false);pendingDownload=dm.enqueue(req);Toast.makeText(this,"دانلود فایل نصب آغاز شد",Toast.LENGTH_LONG).show();}catch(Exception e){Toast.makeText(this,"لینک دانلود معتبر نیست",Toast.LENGTH_LONG).show();}
+  }
+  void finishDownload(){
+    DownloadManager.Query q=new DownloadManager.Query().setFilterById(pendingDownload);Cursor cur=dm.query(q);if(cur==null)return;
+    try{if(cur.moveToFirst()){int status=cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));if(status!=DownloadManager.STATUS_SUCCESSFUL){Toast.makeText(this,"دانلود ناموفق بود؛ دوباره تلاش کن",Toast.LENGTH_LONG).show();return;}Uri uri=dm.getUriForDownloadedFile(pendingDownload);if(uri!=null)installApk(uri);}}finally{cur.close();}
+  }
+  void installApk(Uri uri){
+    try{PackageInstaller installer=getPackageManager().getPackageInstaller();PackageInstaller.SessionParams params=new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);int id=installer.createSession(params);PackageInstaller.Session session=installer.openSession(id);
+      try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=session.openWrite("base.apk",0,-1)){byte[] buf=new byte[65536];int n;while((n=in.read(buf))>0)out.write(buf,0,n);session.fsync(out);}
+      Intent callback=new Intent(this,InstallStatusReceiver.class);callback.setAction("com.afghanmarket.app.INSTALL_STATUS");PendingIntent pi=PendingIntent.getBroadcast(this,id,callback,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_MUTABLE);session.commit(pi.getIntentSender());session.close();
+      Toast.makeText(this,"درخواست نصب به اندروید فرستاده شد",Toast.LENGTH_LONG).show();
+    }catch(Exception e){Toast.makeText(this,"نصب انجام نشد: "+e.getMessage(),Toast.LENGTH_LONG).show();}
+  }
+  @Override protected void onDestroy(){if(downloadReceiver!=null)try{unregisterReceiver(downloadReceiver);}catch(Exception ignored){}super.onDestroy();}
+\n  @Override public void onBackPressed(){if(!sub.isEmpty())backPage();else super.onBackPressed();}
 }
