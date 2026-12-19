@@ -24,6 +24,37 @@ footer{background:#102b22;color:#d3e6dc;padding:25px 0;font-size:11px}.footer-in
 
 .update-center{margin-top:30px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}.update-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.update-head h2{margin:0;font-size:19px}.update-head p{margin:3px 0 0;color:var(--muted);font-size:11px}.update-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.update-item{border:1px solid var(--line);border-radius:15px;padding:13px;display:flex;align-items:center;gap:12px}.update-item .appicon{width:48px;height:48px;flex-basis:48px}.update-item h3{margin:0;font-size:13px}.update-item p{margin:2px 0;color:var(--muted);font-size:10px}.update-btn{display:inline-block;margin-top:5px;border:0;border-radius:9px;background:var(--green);color:white;padding:7px 12px;font-size:11px;font-weight:bold;cursor:pointer}.update-note{margin:13px 0 0;padding:10px 12px;background:#f1f8f3;border-radius:11px;color:#527161;font-size:10px}@media(max-width:560px){.update-list{grid-template-columns:1fr}.update-center{padding:15px}.update-head h2{font-size:17px}}
 </style>
+
+<style id="afghan-market-premium-refresh">
+:root{--green:#071b2c;--green2:#0876c9;--mint:#132b40;--gold:#d5b16b;--ink:#f3f6fa;--muted:#a9b9c9;--bg:#071522;--line:#20384b;--white:#10283b;--shadow:0 12px 35px rgba(0,0,0,.24)}
+body{background:#071522;color:#f3f6fa}
+header{background:radial-gradient(circle at 78% 12%,#1d4560 0,transparent 35%),linear-gradient(125deg,#061321,#0b263c 65%,#102f47);padding-bottom:30px}
+.brandmark{background:#d5b16b;color:#071522}
+.navlinks{color:#d5e0e9}.nav-action{border-color:#536b7d;background:#142d42;color:#f5f7fa}
+.hero h1{color:#fff}.hero p{color:#b9c9d6}
+.searchbox{background:#f6f8fa}.searchbox button{background:#d5b16b;color:#102234}
+.art-circle{background:linear-gradient(145deg,#24445a,#10283b);border-color:#476276}
+.phone{background:#0b1c2b;color:#e8c77d;border-color:#9bb0c0}
+.phone-icon{background:#d5b16b;color:#0b1c2b}
+.phone-line{background:#345168}
+.float-icon{background:#19364c;color:#e7c77f}
+main{background:transparent}
+.trust,.category,.app,.update-center,.update-item{background:#10283b;border-color:#254156;color:#f2f5f8;box-shadow:none}
+.trust-icon,.category .emoji,.appicon{background:#18394e;color:#e1c17b}
+.trust small,.section-head p,.app p,.update-item p{color:#a9b9c9}
+.category:hover,.category.active{background:#18394e;border-color:#d5b16b}
+.app-grid{grid-template-columns:1fr;gap:9px}
+.app{align-items:center;border-radius:15px;padding:12px 15px}
+.app:hover{transform:translateY(-1px);background:#153149;border-color:#54718a}
+.app h3{color:#fff;font-size:14px}.appicon{border-radius:14px}
+.tag{background:#193c50;color:#d9bd83}
+.download{display:inline-flex;margin-top:8px;background:#d5b16b;color:#0a1c2b;padding:6px 13px;border-radius:9px;font-weight:800}
+.banner{background:linear-gradient(110deg,#102c43,#174666);border:1px solid #38566c}
+.update-btn{background:#d5b16b;color:#0a1c2b}
+.update-note{background:#173449;color:#bdcbd5}
+footer{background:#040d16;color:#d3e0e8}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero-art{display:none}.app-grid{grid-template-columns:1fr}.trust-row{grid-template-columns:1fr 1fr}.trust:last-child{display:flex}}
+</style>
 </head>
 <body>
 <header>
@@ -589,31 +620,21 @@ const cards=[...document.querySelectorAll('.app')],search=document.getElementByI
 function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(c=>{const okCat=category==='همه'||c.dataset.cat===category;const okText=(c.dataset.name+' '+c.innerText).toLocaleLowerCase().includes(q);const visible=okCat&&okText;c.style.display=visible?'flex':'none';if(visible)shown++});empty.style.display=shown?'none':'block'}
 document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-cat]').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.cat;filter();document.getElementById('apps').scrollIntoView({behavior:'smooth',block:'start'})}));
 search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
-document.addEventListener('click',async e=>{
+document.addEventListener('click',e=>{
  const link=e.target.closest('a.download');
  if(!link)return;
  e.preventDefault();
- link.setAttribute('aria-busy','true');
- try{
-  const response=await fetch('/api/customer/session',{credentials:'same-origin',headers:{'Accept':'application/json'}});
-  const session=response.ok?await response.json():{authenticated:false};
-  if(!session.authenticated){
-   alert('برای دانلود برنامه، اول ثبت‌نام کن یا وارد حساب کاربری شو.');
-   window.location.href='customer.html';
+ if(link.hasAttribute('data-demo')){
+   alert('فایل APK این برنامه هنوز در سرور افغان مارکت بارگذاری نشده است. به‌محض بارگذاری، دانلود مستقیم و بدون ثبت‌نام فعال می‌شود.');
    return;
-  }
-  if(link.hasAttribute('data-demo')){
-   alert('این برنامه هنوز لینک دانلود ندارد؛ پس از آماده‌شدن قابل دریافت خواهد بود.');
-   return;
-  }
-  const target=link.getAttribute('href');
-  if(target&&target!=='#')window.location.href=target;
- }catch{
-  alert('بررسی حساب کاربری ممکن نشد. لطفاً دوباره تلاش کن.');
- }finally{
-  link.removeAttribute('aria-busy');
  }
-}); 
+ const target=link.getAttribute('href')||'';
+ if(!/\\.apk(?:$|[?#])/i.test(target)){
+   alert('برای دانلود مستقیم، فایل APK باید در سرور افغان مارکت ثبت شود. لینک فروشگاه‌های بیرونی باز نخواهد شد.');
+   return;
+ }
+ window.location.href=target;
+});
 
 document.querySelectorAll('[data-update-url]').forEach(button=>button.addEventListener('click',()=>{window.location.href=button.dataset.updateUrl}));
 </script>
