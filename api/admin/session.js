@@ -1,24 +1,45 @@
-import { jwtVerify } from "jose";
+import bcrypt from "bcryptjs";
+import { SignJWT, jwtVerify } from "jose";
 import { cookie, json, method, sameOrigin } from "../_lib/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
+  const secret = process.env.AUTH_SECRET || "";
+
   if (req.method === "POST") {
     if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+    if (req.body?.action === "login") {
+      const email = String(req.body?.email || "").trim().toLowerCase();
+      const password = String(req.body?.password || "");
+      const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+      const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
+      if (!adminEmail || !passwordHash || secret.length < 32)
+        return json(res, 503, { error: "تنظیمات امن مدیر در سرور تکمیل نشده است." });
+      if (!email || !password || email.length > 254 || password.length > 200)
+        return json(res, 400, { error: "ایمیل و رمز عبور را درست وارد کنید." });
+      let passwordOk = false;
+      try { passwordOk = await bcrypt.compare(password, passwordHash); } catch {}
+      if (email !== adminEmail || !passwordOk)
+        return json(res, 401, { error: "ایمیل یا رمز عبور نادرست است." });
+      const token = await new SignJWT({ role: "admin", email: adminEmail })
+        .setProtectedHeader({ alg: "HS256" }).setIssuedAt()
+        .setExpirationTime("8h").setIssuer("afghan-store")
+        .setAudience("afghan-store-admin").sign(new TextEncoder().encode(secret));
+      res.setHeader("Set-Cookie", `afghan_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
+      return json(res, 200, { ok: true, email: adminEmail, message: "ورود مدیر موفق بود." });
+    }
     res.setHeader("Set-Cookie", "afghan_admin=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
     return json(res, 200, { ok: true });
   }
-  const secret = process.env.AUTH_SECRET || "";
+
   const token = cookie(req, "afghan_admin");
-  if (!secret || secret.length < 32 || !token) return json(res, 401, { authenticated: false });
+  if (secret.length < 32 || !token) return json(res, 401, { authenticated: false });
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
-      issuer: "afghan-store",
-      audience: "afghan-store-admin"
+      issuer: "afghan-store", audience: "afghan-store-admin"
     });
-    if (payload.role !== "admin" || payload.email !== String(process.env.ADMIN_EMAIL || "").toLowerCase()) {
+    if (payload.role !== "admin" || payload.email !== String(process.env.ADMIN_EMAIL || "").trim().toLowerCase())
       return json(res, 401, { authenticated: false });
-    }
     return json(res, 200, { authenticated: true, email: payload.email });
   } catch {
     return json(res, 401, { authenticated: false });
