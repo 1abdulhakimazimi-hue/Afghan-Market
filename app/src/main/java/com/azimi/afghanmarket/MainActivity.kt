@@ -19,6 +19,7 @@ import android.webkit.WebViewClient
 import android.widget.*
 import android.graphics.drawable.GradientDrawable
 
+// Account entry points use the live storefront authentication modal.
 class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var root: LinearLayout
