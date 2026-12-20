@@ -36,6 +36,42 @@ footer{background:#07152f;color:#dbe7ff;padding:25px 0;font-size:11px}.footer-in
 #accountMessage{font-size:11px;min-height:20px;margin-top:10px;color:#b44848}
 #accountMessage.good{color:#087b4b}
 @media(max-width:480px){.account-box{padding:21px}.nav-action{font-size:10px;padding:7px 9px}}
+
+.hidden{display:none!important}
+.developer-hub{margin-top:34px;border:1px solid #dce6f6;border-radius:25px;overflow:hidden;background:#fff;box-shadow:0 18px 48px #102e6012}
+.dev-hero{position:relative;overflow:hidden;padding:26px;background:radial-gradient(circle at 8% 10%,#ffffff25,transparent 28%),linear-gradient(125deg,#07152f,#123c7b 68%,#1769ed);color:#fff}
+.dev-hero:after{content:"";position:absolute;width:210px;height:210px;border:1px solid #ffffff20;border-radius:50%;left:-55px;top:-105px;box-shadow:0 0 0 22px #ffffff08,0 0 0 48px #ffffff05}
+.dev-kicker{display:inline-flex;gap:7px;align-items:center;padding:5px 11px;border:1px solid #ffffff38;background:#ffffff16;border-radius:30px;font-size:10px;color:#e5efff}
+.dev-hero h2{font-size:clamp(20px,3vw,27px);margin:12px 0 4px;position:relative;z-index:1}
+.dev-hero p{font-size:12px;color:#d9e7ff;margin:0;max-width:620px;position:relative;z-index:1}
+.dev-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:17px 20px;background:#f7f9fe;border-bottom:1px solid #e8edf6}
+.dev-step{display:flex;align-items:center;gap:9px;min-width:0}
+.dev-step i{width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#e8f0ff;color:#1769ed;display:grid;place-items:center;font-style:normal;font-weight:900}
+.dev-step b{display:block;font-size:11px;color:#19345d}.dev-step small{display:block;color:#71809a;font-size:9px}
+.dev-content{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(220px,.65fr);gap:18px;padding:20px}
+.dev-form-card{border:1px solid #e4eaf4;border-radius:18px;padding:18px;background:#fff}
+.dev-form-title{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.dev-form-title span{width:40px;height:40px;display:grid;place-items:center;background:#edf3ff;border-radius:13px;font-size:20px}
+.dev-form-title h3{margin:0;font-size:15px;color:#132c53}.dev-form-title p{margin:1px 0 0;color:#7a89a1;font-size:10px}
+.dev-fields{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.dev-field{display:block;color:#304767;font-size:11px;font-weight:700}
+.dev-field.full{grid-column:1/-1}
+.dev-field input,.dev-field select,.dev-field textarea{width:100%;margin-top:5px;border:1px solid #dce5f1;border-radius:11px;padding:11px 12px;background:#fbfcff;color:#172c4c;outline:none;font:inherit;font-size:12px;transition:.18s}
+.dev-field input:focus,.dev-field select:focus,.dev-field textarea:focus{border-color:#6b9cf0;box-shadow:0 0 0 3px #1769ed13;background:white}
+.dev-field textarea{min-height:88px;resize:vertical}
+.dev-submit{width:100%;border:0;border-radius:12px;background:linear-gradient(110deg,#1769ed,#0d4fba);color:#fff;padding:13px;font-size:12px;font-weight:900;cursor:pointer;margin-top:13px;box-shadow:0 8px 18px #1769ed30}
+.dev-submit:disabled{opacity:.6;cursor:wait}
+.dev-message{font-size:11px;min-height:20px;margin-top:9px;color:#b34848}
+.dev-message.good{color:#087b4b}
+.dev-aside{display:flex;flex-direction:column;gap:11px}
+.dev-info{border:1px solid #e2eaf7;background:linear-gradient(145deg,#f6f9ff,#edf4ff);border-radius:17px;padding:15px}
+.dev-info h4{margin:0 0 8px;font-size:13px;color:#123365}.dev-info p{margin:0;color:#627590;font-size:10px}
+.dev-info ul{margin:9px 0 0;padding-right:17px;color:#526987;font-size:10px}
+.dev-info li{margin:5px 0}
+.dev-note{border:1px solid #f0dfb6;background:#fffaf0;border-radius:15px;padding:13px;color:#72551e;font-size:10px}
+.dev-note b{display:block;margin-bottom:4px;font-size:11px}
+.dev-status{display:none;margin-top:12px;padding:12px;border-radius:12px;background:#eaf8f1;color:#087b4b;font-size:11px}
+@media(max-width:680px){.dev-content{grid-template-columns:1fr;padding:13px}.dev-steps{padding:13px 10px;gap:6px}.dev-step{align-items:flex-start;gap:6px}.dev-step i{width:28px;height:28px;flex-basis:28px;font-size:10px}.dev-step b{font-size:9px}.dev-step small{font-size:8px}.dev-form-card{padding:13px}.dev-hero{padding:21px}.dev-fields{grid-template-columns:1fr}.dev-field.full{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -85,7 +121,34 @@ footer{background:#07152f;color:#dbe7ff;padding:25px 0;font-size:11px}.footer-in
   <div class="app-grid" id="grid" aria-live="polite"></div>
   <div class="empty" id="empty" role="status">در حال دریافت فهرست برنامه‌ها...</div>
  </section>
- <section class="section"><div class="section-head"><div><h2>ویژه و پیشنهادی</h2><p>جایگاه برنامه‌های برگزیده افغان مارکت</p></div></div><div class="banner"><div><h2>AFGHAN MARKET 🇦🇫</h2><p>A brighter digital future, built with hope.</p><p>دانش آزاد، خلاقیت و دسترسی آسان برای همه.</p></div><div class="banner-mark">✦</div></div></section><section class="section" id="about"><div class="section-head"><div><h2>درباره سازنده و تیم برنامه‌نویسی</h2><p>افغان مارکت؛ ساخته‌شده با اندیشه، تلاش و استعداد جوانان افغانستان 🇦🇫</p></div></div><div class="about-panel"><h3>تیم برنامه‌نویسی عظیمی و جوانان مزار شریف</h3><p>افغان مارکت به ابتکار عبدالحکیم عظیمی و با هدف ایجاد یک بازار دیجیتالی مدرن و کاربردی برای مردم افغانستان راه‌اندازی شده است. ما باور داریم جوانان بااستعداد مزار شریف و سراسر افغانستان می‌توانند در دنیای تکنولوژی، نوآوری و ساختن آینده‌ای بهتر نقش مهمی داشته باشند.</p><p>هدف ما حمایت از استعدادهای جوان، گسترش دانش تکنولوژی و فراهم‌کردن بستری برای معرفی و دسترسی آسان به برنامه‌ها و ابزارهای دیجیتال است.</p><div class="about-points"><div class="about-point">🇦🇫 فناوری با هویت افغانستان</div><div class="about-point">💡 حمایت از استعدادهای جوان</div><div class="about-point">🚀 نوآوری و پیشرفت دیجیتال</div></div><div class="team-sign">بنیان‌گذار: عبدالحکیم عظیمی</div></div><div class="section" id="contact"><div class="section-head"><div><h2>راه‌های ارتباطی رسمی</h2><p>برای ارتباط و دنبال‌کردن تازه‌ترین خبرهای افغان مارکت</p></div></div><div class="contact-grid"><a class="contact-card" href="mailto:1AbdulHakimAzimi@gmail.com"><span class="contact-icon">✉️</span><span><strong>ایمیل</strong><small>1AbdulHakimAzimi@gmail.com</small></span></a><a class="contact-card" href="https://www.facebook.com/profile.php?id=61585484556537" target="_blank" rel="noopener noreferrer"><span class="contact-icon">f</span><span><strong>فیسبوک</strong><small>صفحه رسمی ما</small></span></a><a class="contact-card" href="https://whatsapp.com/channel/0029Vb7C3699mrGbMQs06F2p" target="_blank" rel="noopener noreferrer"><span class="contact-icon">☏</span><span><strong>کانال واتساپ</strong><small>دنبال‌کردن کانال رسمی</small></span></a></div></div><div class="section"><div class="section-head"><div><h2>مرکز توسعه‌دهندگان</h2><p>برنامه‌ات را برای بررسی و انتشار ارسال کن.</p></div></div><div class="trust-row"><a class="trust" href="admin.html"><span class="trust-icon">🧑‍💻</span><span><strong>پنل توسعه‌دهنده</strong><small>مدیریت برنامه‌های ارسالی</small></span></a><a class="trust" href="admin.html"><span class="trust-icon">🛡️</span><span><strong>بررسی و تأیید</strong><small>انتشار پس از بررسی</small></span></a><a class="trust" href="admin.html"><span class="trust-icon">📊</span><span><strong>آمار و گزارش</strong><small>نمایش آمار برنامه‌ها</small></span></a></div></div></section>
+ <section class="section"><div class="section-head"><div><h2>ویژه و پیشنهادی</h2><p>جایگاه برنامه‌های برگزیده افغان مارکت</p></div></div><div class="banner"><div><h2>AFGHAN MARKET 🇦🇫</h2><p>A brighter digital future, built with hope.</p><p>دانش آزاد، خلاقیت و دسترسی آسان برای همه.</p></div><div class="banner-mark">✦</div></div></section><section class="section" id="about"><div class="section-head"><div><h2>درباره سازنده و تیم برنامه‌نویسی</h2><p>افغان مارکت؛ ساخته‌شده با اندیشه، تلاش و استعداد جوانان افغانستان 🇦🇫</p></div></div><div class="about-panel"><h3>تیم برنامه‌نویسی عظیمی و جوانان مزار شریف</h3><p>افغان مارکت به ابتکار عبدالحکیم عظیمی و با هدف ایجاد یک بازار دیجیتالی مدرن و کاربردی برای مردم افغانستان راه‌اندازی شده است. ما باور داریم جوانان بااستعداد مزار شریف و سراسر افغانستان می‌توانند در دنیای تکنولوژی، نوآوری و ساختن آینده‌ای بهتر نقش مهمی داشته باشند.</p><p>هدف ما حمایت از استعدادهای جوان، گسترش دانش تکنولوژی و فراهم‌کردن بستری برای معرفی و دسترسی آسان به برنامه‌ها و ابزارهای دیجیتال است.</p><div class="about-points"><div class="about-point">🇦🇫 فناوری با هویت افغانستان</div><div class="about-point">💡 حمایت از استعدادهای جوان</div><div class="about-point">🚀 نوآوری و پیشرفت دیجیتال</div></div><div class="team-sign">بنیان‌گذار: عبدالحکیم عظیمی</div></div><div class="section" id="contact"><div class="section-head"><div><h2>راه‌های ارتباطی رسمی</h2><p>برای ارتباط و دنبال‌کردن تازه‌ترین خبرهای افغان مارکت</p></div></div><div class="contact-grid"><a class="contact-card" href="mailto:1AbdulHakimAzimi@gmail.com"><span class="contact-icon">✉️</span><span><strong>ایمیل</strong><small>1AbdulHakimAzimi@gmail.com</small></span></a><a class="contact-card" href="https://www.facebook.com/profile.php?id=61585484556537" target="_blank" rel="noopener noreferrer"><span class="contact-icon">f</span><span><strong>فیسبوک</strong><small>صفحه رسمی ما</small></span></a><a class="contact-card" href="https://whatsapp.com/channel/0029Vb7C3699mrGbMQs06F2p" target="_blank" rel="noopener noreferrer"><span class="contact-icon">☏</span><span><strong>کانال واتساپ</strong><small>دنبال‌کردن کانال رسمی</small></span></a></div></div><section class="developer-hub" id="share-app">
+ <div class="dev-hero"><span class="dev-kicker">🇦🇫 فضای سازندگان افغانستان</span><h2>برنامه‌ات را با افغانستان شریک بساز</h2><p>اپلیکیشن یا بازی خود را معرفی کن؛ تیم افغان مارکت آن را بررسی می‌کند و پس از تأیید، در فروشگاه برای همه قابل مشاهده می‌شود.</p></div>
+ <div class="dev-steps">
+  <div class="dev-step"><i>۱</i><span><b>مشخصات برنامه</b><small>نام، نسخه و دسته‌بندی</small></span></div>
+  <div class="dev-step"><i>۲</i><span><b>ارسال برای بررسی</b><small>ثبت درخواست با حساب کاربری</small></span></div>
+  <div class="dev-step"><i>۳</i><span><b>انتشار در فروشگاه</b><small>پس از تأیید مدیر</small></span></div>
+ </div>
+ <div class="dev-content">
+  <form class="dev-form-card" id="developerSubmitForm">
+   <div class="dev-form-title"><span>🚀</span><div><h3>ثبت برنامه جدید</h3><p>فرم معرفی اپلیکیشن یا بازی شما</p></div></div>
+   <div class="dev-fields">
+    <label class="dev-field">نام برنامه *<input name="name" required maxlength="120" placeholder="مثلاً: برنامه آموزشی من"></label>
+    <label class="dev-field">نسخه برنامه *<input name="version" required maxlength="40" placeholder="مثلاً: 1.0.0" dir="ltr"></label>
+    <label class="dev-field">دسته‌بندی *<select name="category" required><option value="">انتخاب دسته</option><option>شبکه اجتماعی</option><option>ابزار</option><option>بازی</option><option>آموزشی</option><option>سرگرمی</option><option>عکاسی</option><option>هوش مصنوعی</option><option>موسیقی</option><option>امنیت</option><option>کسب‌وکار</option><option>سایر</option></select></label>
+    <label class="dev-field">لینک مستقیم فایل APK *<input name="download_url" type="url" required placeholder="https://github.com/.../releases/download/..." dir="ltr"></label>
+    <label class="dev-field full">درباره برنامه *<textarea name="description" required minlength="10" maxlength="2000" placeholder="کاربردها، امکانات و ویژگی‌های برنامه خود را کوتاه و روشن توضیح دهید…"></textarea></label>
+   </div>
+   <button class="dev-submit" id="developerSubmitButton" type="submit">ارسال برنامه برای بررسی ←</button>
+   <div class="dev-message" id="developerSubmitMessage" role="status" aria-live="polite"></div>
+   <div class="dev-status" id="developerSubmitStatus"></div>
+  </form>
+  <aside class="dev-aside">
+   <div class="dev-info"><h4>✨ چرا در افغان مارکت نشر کنیم؟</h4><p>برنامه‌ات را به کاربران بیشتری معرفی کن و در رشد فضای تکنولوژی افغانستان سهم بگیر.</p><ul><li>معرفی برنامه با نام سازنده</li><li>بررسی پیش از انتشار</li><li>نمایش در دسته‌بندی مرتبط</li><li>دانلود برای کاربران فروشگاه</li></ul></div>
+   <div class="dev-note"><b>📌 نکته مهم درباره فایل APK</b>فعلاً فایل باید از بخش GitHub Releases بارگذاری شده باشد و لینک مستقیم آن را در این فرم وارد کنی. بارگذاری مستقیم فایل در افغان مارکت تا فعال‌شدن فضای ذخیره‌سازی سرور در دسترس نیست.</div>
+   <div class="dev-info"><h4>🛡️ اصول پذیرش</h4><p>فقط برنامه‌های قانونی، سالم و دارای توضیحات روشن پذیرفته می‌شوند. هر درخواست پیش از نمایش عمومی توسط مدیر بررسی خواهد شد.</p></div>
+  </aside>
+ </div>
+</section></section>
 </main>
 <div id="accountModal" class="account-modal" aria-hidden="true">
  <div class="account-box" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
@@ -160,6 +223,26 @@ accountForm.addEventListener('submit',async e=>{
 document.getElementById('accountLogout').addEventListener('click',async()=>{
  const r=await fetch('/api/auth/session',{method:'DELETE',credentials:'same-origin'});if(r.ok){await refreshAccount();document.getElementById('accountMessage').textContent='از حساب خارج شدید.'}
 });
+
+const developerForm=document.getElementById('developerSubmitForm');
+if(developerForm){
+ developerForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const msg=document.getElementById('developerSubmitMessage'),btn=document.getElementById('developerSubmitButton'),status=document.getElementById('developerSubmitStatus');
+  const session=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'}).then(r=>r.json()).catch(()=>({authenticated:false}));
+  if(!session.authenticated){msg.textContent='برای ارسال برنامه، ابتدا وارد حساب کاربری شوید.';accountModal.classList.add('open');accountModal.setAttribute('aria-hidden','false');setAuthMode('login');return;}
+  const data=Object.fromEntries(new FormData(developerForm).entries());
+  msg.className='';msg.textContent='در حال ارسال درخواست…';btn.disabled=true;status.style.display='none';
+  try{
+   const r=await fetch('/api/submissions',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||'ارسال درخواست ناموفق بود.');
+   msg.className='good';msg.textContent=d.message||'درخواست شما ثبت شد.';
+   status.textContent='درخواست ثبت شد و اکنون در انتظار بررسی مدیر است. تا تأیید نهایی، برنامه در فهرست عمومی نمایش داده نمی‌شود.';
+   status.style.display='block';developerForm.reset();
+  }catch(err){msg.textContent=err.message||'اتصال برقرار نشد؛ دوباره تلاش کنید.';}
+  finally{btn.disabled=false;}
+ });
+}
 </script>
 </body>
 </html>
