@@ -1,89 +1,218 @@
 package com.azimi.afghanmarket
 
+import android.app.Activity
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.view.Gravity
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
-import android.app.Activity
+import android.widget.*
+import android.graphics.drawable.GradientDrawable
 
 class MainActivity : Activity() {
     private lateinit var webView: WebView
+    private lateinit var root: LinearLayout
+    private lateinit var content: FrameLayout
+    private lateinit var topBar: LinearLayout
+    private val prefs by lazy { getSharedPreferences("afghan_market_settings", Context.MODE_PRIVATE) }
     private val homeUrl = "https://afghan-market-qwap.vercel.app/"
+    private var settingsOpen = false
+    private var darkMode = true
+
+    private val navy = Color.rgb(7, 20, 38)
+    private val panel = Color.rgb(15, 35, 59)
+    private val blue = Color.rgb(42, 133, 255)
+    private val gold = Color.rgb(226, 180, 83)
+    private val white = Color.rgb(241, 246, 255)
+    private val muted = Color.rgb(159, 177, 201)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(7, 20, 38)
-        window.navigationBarColor = android.graphics.Color.rgb(7, 20, 38)
+        darkMode = prefs.getBoolean("dark_mode", true)
+        window.statusBarColor = if (darkMode) navy else Color.rgb(238, 243, 250)
+        window.navigationBarColor = if (darkMode) navy else Color.rgb(238, 243, 250)
+        buildApp()
+        if (savedInstanceState == null) webView.loadUrl(homeUrl) else webView.restoreState(savedInstanceState)
+    }
 
-        webView = WebView(this)
-        webView.setBackgroundColor(android.graphics.Color.rgb(7, 20, 38))
-        webView.settings.javaScriptEnabled = true
-        webView.settings.domStorageEnabled = true
-        webView.settings.allowFileAccess = false
-        webView.settings.allowContentAccess = false
-        webView.settings.javaScriptCanOpenWindowsAutomatically = false
-        webView.settings.setSupportMultipleWindows(false)
-        CookieManager.getInstance().setAcceptCookie(true)
+    private fun buildApp() {
+        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(pageBg()) }
+        topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setBackgroundColor(if (darkMode) navy else Color.WHITE)
+        }
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        brand.addView(label("افغان مارکت", 19f, textColor(), true))
+        brand.addView(label("بازار هوشمند افغانستان", 10f, muted, false))
+        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(52), 1f))
+        val settings = TextView(this).apply {
+            text = "⚙  تنظیمات"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            background = rounded(blue, 14)
+            setOnClickListener { showSettings() }
+        }
+        topBar.addView(settings)
+        content = FrameLayout(this)
+        root.addView(topBar)
+        root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
-                val uri = Uri.parse(url)
-                return if (uri.scheme == "https" && (uri.host == "afghan-market-qwap.vercel.app" || uri.host?.endsWith(".vercel.app") == true)) {
-                    false
-                } else {
-                    try {
-                        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri))
-                    } catch (_: Exception) {
-                        Toast.makeText(this@MainActivity, "این پیوند باز نمی‌شود", Toast.LENGTH_SHORT).show()
-                    }
-                    true
+        webView = WebView(this).apply {
+            setBackgroundColor(pageBg())
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
+            settings.textZoom = prefs.getInt("text_zoom", 100)
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                    val uri = Uri.parse(url)
+                    return if (uri.scheme == "https" && (uri.host == "afghan-market-qwap.vercel.app" || uri.host?.endsWith(".vercel.app") == true)) false
+                    else { try { startActivity(Intent(Intent.ACTION_VIEW, uri)) } catch (_: Exception) { toast("این پیوند باز نمی‌شود") }; true }
                 }
             }
+            webChromeClient = WebChromeClient()
+            setDownloadListener(DownloadListener { url, userAgent, _, mimeType, _ ->
+                try {
+                    val request = DownloadManager.Request(Uri.parse(url)).setMimeType(mimeType)
+                        .addRequestHeader("User-Agent", userAgent)
+                        .setNotificationVisibility(if (prefs.getBoolean("download_notice", true)) DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED else DownloadManager.Request.VISIBILITY_VISIBLE)
+                        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "AfghanMarket-" + System.currentTimeMillis() + ".apk")
+                    CookieManager.getInstance().getCookie(url)?.takeIf { it.isNotEmpty() }?.let { request.addRequestHeader("Cookie", it) }
+                    (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+                    toast("دانلود آغاز شد")
+                } catch (_: Exception) { toast("دانلود انجام نشد") }
+            })
         }
-        webView.webChromeClient = WebChromeClient()
-        webView.setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-            try {
-                val request = DownloadManager.Request(Uri.parse(url))
-                    .setMimeType(mimeType)
-                    .addRequestHeader("User-Agent", userAgent)
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "AfghanMarket-" + System.currentTimeMillis() + ".apk")
-                val cookies = CookieManager.getInstance().getCookie(url)
-                if (!cookies.isNullOrEmpty()) request.addRequestHeader("Cookie", cookies)
-                val manager = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                manager.enqueue(request)
-                Toast.makeText(this, "دانلود آغاز شد", Toast.LENGTH_SHORT).show()
-            } catch (_: Exception) {
-                Toast.makeText(this, "دانلود انجام نشد", Toast.LENGTH_LONG).show()
-            }
-        })
-
-        setContentView(webView)
-        if (savedInstanceState == null) webView.loadUrl(homeUrl)
-        else webView.restoreState(savedInstanceState)
-
-
+        content.addView(webView)
+        setContentView(root)
     }
+
+    private fun showSettings() {
+        settingsOpen = true
+        topBar.removeAllViews()
+        val back = TextView(this).apply {
+            text = "‹  برگشت"; textSize = 15f; setTextColor(blue); gravity = Gravity.CENTER
+            setPadding(0, dp(12), dp(16), dp(12)); setOnClickListener { closeSettings() }
+        }
+        topBar.addView(back)
+        topBar.addView(label("تنظیمات برنامه", 18f, textColor(), true), LinearLayout.LayoutParams(0, dp(52), 1f))
+        content.removeAllViews()
+        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(pageBg()) }
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(18), dp(16), dp(28)) }
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(20))
+            background = rounded(if (darkMode) Color.rgb(18, 54, 91) else Color.rgb(224, 238, 255), 22)
+        }
+        hero.addView(label("⚙", 28f, gold, true))
+        hero.addView(label("مرکز تنظیمات افغان مارکت", 20f, textColor(), true))
+        hero.addView(label("برنامه را مطابق سلیقه خود تنظیم کنید.", 12f, muted, false))
+        body.addView(hero, matchWrap())
+        body.addView(sectionTitle("ظاهر و نمایش"))
+        val themeRow = settingRow("حالت نمایش", "تغییر میان حالت تاریک و روشن", "◐")
+        val themeSwitch = Switch(this).apply { isChecked = darkMode; buttonTintList = android.content.res.ColorStateList.valueOf(blue) }
+        themeRow.addView(themeSwitch)
+        themeSwitch.setOnCheckedChangeListener { _, checked ->
+            darkMode = checked; prefs.edit().putBoolean("dark_mode", checked).apply()
+            window.statusBarColor = pageBg(); window.navigationBarColor = pageBg()
+            toast(if (checked) "حالت تاریک فعال شد" else "حالت روشن فعال شد")
+            showSettings()
+        }
+        body.addView(themeRow, matchWrap())
+        val zoomLabel = label("اندازه نوشته‌ها", 14f, textColor(), true)
+        zoomLabel.setPadding(dp(4), dp(16), dp(4), dp(4)); body.addView(zoomLabel)
+        val zoomCard = card()
+        val currentZoom = prefs.getInt("text_zoom", 100)
+        val zoomValue = label("$currentZoom٪", 13f, blue, true)
+        val zoomLine = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        zoomLine.addView(label("کوچک", 11f, muted, false))
+        val seek = SeekBar(this).apply { max = 60; progress = (currentZoom - 80).coerceIn(0, 60); progressTintList = android.content.res.ColorStateList.valueOf(blue); thumbTintList = android.content.res.ColorStateList.valueOf(blue) }
+        zoomLine.addView(seek, LinearLayout.LayoutParams(0, dp(42), 1f))
+        zoomLine.addView(label("بزرگ", 11f, muted, false))
+        zoomValue.setPadding(0, dp(8), 0, 0)
+        zoomCard.addView(zoomValue); zoomCard.addView(zoomLine)
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar?, p: Int, user: Boolean) { val z=80+p; zoomValue.text="$z٪"; if(user) { prefs.edit().putInt("text_zoom", z).apply(); webView.settings.textZoom=z } }
+            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStopTrackingTouch(s: SeekBar?) {}
+        })
+        body.addView(zoomCard, matchWrap())
+
+        body.addView(sectionTitle("دانلودها"))
+        val noticeRow = settingRow("اعلان پایان دانلود", "نمایش اعلان هنگام تکمیل دانلود APK", "↓")
+        val notice = Switch(this).apply { isChecked = prefs.getBoolean("download_notice", true) }
+        noticeRow.addView(notice); notice.setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("download_notice", checked).apply() }
+        body.addView(noticeRow, matchWrap())
+
+        body.addView(sectionTitle("مدیریت برنامه"))
+        body.addView(actionRow("بارگذاری دوباره فروشگاه", "تازه‌سازی محتوای افغان مارکت", "↻") { closeSettings(); webView.reload() }, matchWrap())
+        body.addView(actionRow("پاک‌سازی حافظه موقت", "حذف فایل‌های موقت مرورگر برنامه", "⌫") {
+            webView.clearCache(true); webView.clearFormData(); toast("حافظه موقت پاک شد")
+        }, matchWrap())
+        body.addView(actionRow("حریم خصوصی", "باز کردن صفحه فروشگاه برای بررسی اطلاعات", "◇") {
+            closeSettings(); webView.loadUrl(homeUrl)
+        }, matchWrap())
+
+        body.addView(sectionTitle("درباره برنامه"))
+        val about = card()
+        about.addView(label("افغان مارکت 🇦🇫", 17f, textColor(), true))
+        about.addView(label("نسخه ۱.۰.۱  •  ساخته‌شده برای کاربران افغانستان", 12f, muted, false))
+        about.addView(label("تیم توسعه: عظیمی و جوانان مزار شریف", 12f, muted, false))
+        body.addView(about, matchWrap())
+        body.addView(label("تنظیمات این صفحه روی همین دستگاه ذخیره می‌شود.", 11f, muted, false).apply { gravity = Gravity.CENTER; setPadding(0, dp(18), 0, 0) })
+        scroll.addView(body); content.addView(scroll)
+    }
+
+    private fun closeSettings() {
+        settingsOpen = false
+        topBar.removeAllViews()
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        brand.addView(label("افغان مارکت", 19f, textColor(), true)); brand.addView(label("بازار هوشمند افغانستان", 10f, muted, false))
+        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(52), 1f))
+        val settings = TextView(this).apply { text="⚙  تنظیمات"; textSize=14f; setTextColor(Color.WHITE); gravity=Gravity.CENTER; setPadding(dp(14),dp(11),dp(14),dp(11)); background=rounded(blue,14); setOnClickListener { showSettings() } }
+        topBar.addView(settings)
+        content.removeAllViews(); content.addView(webView)
+    }
+
+    private fun sectionTitle(s: String) { val v=label(s,15f,gold,true); v.setPadding(dp(4),dp(22),dp(4),dp(9)); (v.parent as? LinearLayout)?.addView(v) }
+    private fun settingRow(title:String, sub:String, symbol:String): LinearLayout {
+        val row=card(); val icon=TextView(this).apply { text=symbol; textSize=20f; setTextColor(blue); gravity=Gravity.CENTER; background=rounded(if(darkMode) Color.rgb(24,52,82) else Color.rgb(230,240,252),14) }
+        row.addView(icon, LinearLayout.LayoutParams(dp(42),dp(42)))
+        val texts=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(12),0,dp(8),0); gravity=Gravity.CENTER_VERTICAL }
+        texts.addView(label(title,14f,textColor(),true)); texts.addView(label(sub,11f,muted,false))
+        row.addView(texts,LinearLayout.LayoutParams(0,-2,1f)); row.gravity=Gravity.CENTER_VERTICAL; return row
+    }
+    private fun actionRow(title:String,sub:String,symbol:String,action:()->Unit): LinearLayout {
+        val row=settingRow(title,sub,symbol); val arrow=label("‹",25f,muted,true); row.addView(arrow); row.isClickable=true; row.setOnClickListener { action() }; return row
+    }
+    private fun card(): LinearLayout = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(15),dp(13),dp(15),dp(13)); background=rounded(cardBg(),18) }
+    private fun label(s:String,size:Float,color:Int,bold:Boolean)=TextView(this).apply { text=s; textSize=size; setTextColor(color); if(bold) setTypeface(typeface,Typeface.BOLD); gravity=Gravity.CENTER_VERTICAL }
+    private fun rounded(color:Int,radius:Int)=GradientDrawable().apply { setColor(color); cornerRadius=dp(radius).toFloat(); setStroke(dp(1),if(darkMode) Color.rgb(34,58,83) else Color.rgb(220,229,240)) }
+    private fun pageBg()=if(darkMode) navy else Color.rgb(241,245,250)
+    private fun cardBg()=if(darkMode) panel else Color.WHITE
+    private fun textColor()=if(darkMode) white else Color.rgb(20,35,55)
+    private fun matchWrap()=LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(9) }
+    private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
+    private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_SHORT).show()
 
     @Deprecated("Deprecated in Android API; retained for broad device compatibility")
-    override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        webView.saveState(outState)
-        super.onSaveInstanceState(outState)
-    }
-
-    override fun onDestroy() {
-        webView.destroy()
-        super.onDestroy()
-    }
+    override fun onBackPressed() { if(settingsOpen) closeSettings() else if(webView.canGoBack()) webView.goBack() else super.onBackPressed() }
+    override fun onSaveInstanceState(outState:Bundle) { webView.saveState(outState); super.onSaveInstanceState(outState) }
+    override fun onDestroy() { webView.destroy(); super.onDestroy() }
 }
