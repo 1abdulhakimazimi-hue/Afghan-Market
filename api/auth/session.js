@@ -1,0 +1,24 @@
+import { neon } from "@neondatabase/serverless";
+import { jwtVerify } from "jose";
+import { json, method, cookie } from "../_lib/http.js";
+
+export default async function handler(req, res) {
+  if (!method(req, res, ["GET", "DELETE"])) return;
+  if (req.method === "DELETE") {
+    res.setHeader("Set-Cookie", "afghan_user=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
+    return json(res, 200, { ok: true });
+  }
+  const token = cookie(req, "afghan_user");
+  const secret = process.env.AUTH_SECRET || "";
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!token || secret.length < 32 || !databaseUrl) return json(res, 200, { authenticated: false });
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), { issuer: "afghan-store", audience: "afghan-store-user" });
+    const sql = neon(databaseUrl);
+    const rows = await sql`SELECT id, display_name, email, role FROM users WHERE id = ${payload.sub} AND status = 'active' LIMIT 1`;
+    if (!rows.length) return json(res, 200, { authenticated: false });
+    return json(res, 200, { authenticated: true, user: { name: rows[0].display_name, email: rows[0].email, role: rows[0].role } });
+  } catch {
+    return json(res, 200, { authenticated: false });
+  }
+}
