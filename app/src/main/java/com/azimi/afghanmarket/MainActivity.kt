@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("afghan_market_settings", Context.MODE_PRIVATE) }
     private val homeUrl = "https://afghan-market-qwap.vercel.app/"
     private var settingsOpen = false
+    private var accountOpen = false
     private var darkMode = true
 
     private val navy = Color.rgb(7, 20, 38)
@@ -66,6 +67,7 @@ class MainActivity : Activity() {
             background = rounded(blue, 14)
             setOnClickListener { showSettings() }
         }
+        topBar.addView(accountButton())
         topBar.addView(settings)
         content = FrameLayout(this)
         root.addView(topBar)
@@ -104,6 +106,49 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+    private fun accountButton(): TextView = TextView(this).apply {
+        text = "👤 حساب"; textSize = 13f
+        setTextColor(if (darkMode) white else Color.rgb(20,35,55))
+        gravity = Gravity.CENTER; setPadding(dp(10), dp(10), dp(10), dp(10))
+        setOnClickListener { showAccount() }
+    }
+
+    private fun showAccount() {
+        accountOpen = true
+        topBar.removeAllViews()
+        val back = TextView(this).apply {
+            text = "‹  برگشت"; textSize = 15f; setTextColor(blue); gravity = Gravity.CENTER
+            setPadding(0, dp(12), dp(16), dp(12)); setOnClickListener { closeAccount() }
+        }
+        topBar.addView(back)
+        topBar.addView(label("حساب کاربری", 18f, textColor(), true), LinearLayout.LayoutParams(0, dp(52), 1f))
+        content.removeAllViews()
+        val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(pageBg()) }
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(24), dp(18), dp(30)) }
+        val hero = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(22), dp(28), dp(22), dp(28)); background = rounded(if (darkMode) Color.rgb(18,54,91) else Color.rgb(224,238,255), 22) }
+        hero.addView(label("👤", 42f, gold, true).apply { gravity = Gravity.CENTER })
+        hero.addView(label("به افغان مارکت خوش آمدید", 20f, textColor(), true).apply { gravity = Gravity.CENTER })
+        hero.addView(label("برای مدیریت حساب و دسترسی به امکانات بیشتر، وارد شوید یا حساب تازه بسازید.", 12f, muted, false).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER })
+        body.addView(hero, matchWrap())
+        body.addView(sectionTitle("حساب کاربری"))
+        body.addView(actionRow("ورود به حساب", "برای کاربران دارای حساب", "↪") { toast("سامانه ورود کاربران هنوز در سرور فعال نشده است") }, matchWrap())
+        body.addView(actionRow("ثبت‌نام حساب جدید", "ساخت حساب کاربری تازه", "＋") { toast("سامانه ثبت‌نام کاربران هنوز در سرور فعال نشده است") }, matchWrap())
+        val note = card()
+        note.addView(label("اطلاعیه", 14f, gold, true))
+        note.addView(label("این بخش فعلاً جایگاه ورود و ثبت‌نام را در برنامه آماده کرده است؛ برای فعال‌شدن واقعی حساب‌ها، باید سرویس امن ثبت‌نام، ورود و پایگاه داده کاربران به سرور افغان مارکت اضافه شود. اطلاعات ورود خود را در این نسخه وارد نکنید.", 12f, muted, false))
+        body.addView(note, matchWrap())
+        scroll.addView(body); content.addView(scroll)
+    }
+
+    private fun closeAccount() {
+        accountOpen = false; topBar.removeAllViews()
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        brand.addView(label("افغان مارکت", 19f, textColor(), true)); brand.addView(label("بازار هوشمند افغانستان", 10f, muted, false))
+        topBar.addView(brand, LinearLayout.LayoutParams(0, dp(52), 1f))
+        topBar.addView(accountButton())
+        val settings = TextView(this).apply { text = "⚙  تنظیمات"; textSize = 14f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(dp(14), dp(11), dp(14), dp(11)); background = rounded(blue, 14); setOnClickListener { showSettings() } }
+        topBar.addView(settings); content.removeAllViews(); content.addView(webView)
+    }
     private fun showSettings() {
         settingsOpen = true
         topBar.removeAllViews()
@@ -186,6 +231,7 @@ class MainActivity : Activity() {
         brand.addView(label("افغان مارکت", 19f, textColor(), true)); brand.addView(label("بازار هوشمند افغانستان", 10f, muted, false))
         topBar.addView(brand, LinearLayout.LayoutParams(0, dp(52), 1f))
         val settings = TextView(this).apply { text="⚙  تنظیمات"; textSize=14f; setTextColor(Color.WHITE); gravity=Gravity.CENTER; setPadding(dp(14),dp(11),dp(14),dp(11)); background=rounded(blue,14); setOnClickListener { showSettings() } }
+        topBar.addView(accountButton())
         topBar.addView(settings)
         content.removeAllViews(); content.addView(webView)
     }
@@ -212,7 +258,7 @@ class MainActivity : Activity() {
     private fun toast(s:String)=Toast.makeText(this,s,Toast.LENGTH_SHORT).show()
 
     @Deprecated("Deprecated in Android API; retained for broad device compatibility")
-    override fun onBackPressed() { if(settingsOpen) closeSettings() else if(webView.canGoBack()) webView.goBack() else super.onBackPressed() }
+    override fun onBackPressed() { if(accountOpen) closeAccount() else if(settingsOpen) closeSettings() else if(webView.canGoBack()) webView.goBack() else super.onBackPressed() }
     override fun onSaveInstanceState(outState:Bundle) { webView.saveState(outState); super.onSaveInstanceState(outState) }
     override fun onDestroy() { webView.destroy(); super.onDestroy() }
 }
