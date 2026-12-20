@@ -84,6 +84,22 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
 @media(max-width:950px){.premium-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.premium-main{grid-template-columns:1fr 1fr}}
 @media(max-width:650px){.welcome{align-items:flex-start;flex-direction:column;margin-bottom:16px}.welcome h1{font-size:21px}.welcome-tag{font-size:10px}.premium-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{min-height:128px;padding:13px;border-radius:16px}.metric-icon{width:36px;height:36px;border-radius:12px;font-size:18px}.metric-label{font-size:10px}.metric strong{font-size:24px;margin-top:6px}.metric small{font-size:9px}.premium-main{grid-template-columns:1fr;gap:11px}.chart-card,.health-card{padding:15px}.popular-item{grid-template-columns:minmax(80px,1fr) 1.3fr auto;gap:8px}.quick-row{grid-template-columns:1fr;gap:9px}.quick-card{padding:12px}.quick-card .btn{font-size:10px;padding:9px 10px}}
 
+
+/* Mobile full-width fix: authenticated shell must not retain desktop grid track */
+@media(max-width:850px){
+  .shell.authenticated{display:block!important;width:100%;min-width:0}
+  .shell.authenticated .main{width:100%;min-width:0;max-width:100%}
+  .shell.authenticated .content{width:100%;max-width:100%;margin:0 auto}
+  .shell.authenticated .topbar{width:100%;max-width:100%}
+  .shell.authenticated .side{position:fixed;right:-280px;top:0;width:min(280px,86vw);height:100dvh;z-index:100}
+  .shell.authenticated .side.open{right:0}
+}
+@media(max-width:480px){
+  .shell.authenticated .content{padding-left:12px;padding-right:12px}
+  .shell.authenticated .premium-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .shell.authenticated .premium-main{grid-template-columns:minmax(0,1fr)}
+}
+
 </style></head>
 <body>
 <div class="auth-gate" id="authGate">
