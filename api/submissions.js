@@ -32,16 +32,19 @@ export default async function handler(req, res) {
   const category = String(req.body?.category || "").trim().slice(0, 40);
   const version = String(req.body?.version || "").trim().slice(0, 40);
   const downloadUrl = String(req.body?.download_url || "").trim();
-  const allowed = ["شبکه اجتماعی","ابزار","بازی","آموزشی","سرگرمی","عکاسی","هوش مصنوعی","موسیقی","امنیت","کسب‌وکار","سایر"];
-  if (name.length < 2 || !allowed.includes(category) || !version || !validReleaseUrl(downloadUrl)) {
+  const iconUrl = String(req.body?.icon_url || "").trim().slice(0, 1000);
+  let validIcon = !iconUrl;
+  try { const icon = new URL(iconUrl); validIcon = icon.protocol === "https:"; } catch { if (iconUrl) validIcon = false; }
+  const allowed = ["شبکه اجتماعی","ابزار","بازی","آموزشی","سرگرمی","عکاسی","هوش مصنوعی","موسیقی","امنیت","کسب‌وکار","برنامه‌های افغانی","سایر"];
+  if (name.length < 2 || !allowed.includes(category) || !version || !validReleaseUrl(downloadUrl) || !validIcon) {
     return json(res, 400, { error: "نام، دسته‌بندی، نسخه و لینک مستقیم APK معتبر از GitHub Releases الزامی است." });
   }
   if (description.length < 10) return json(res, 400, { error: "لطفاً توضیح کوتاهی درباره برنامه بنویسید." });
 
   try {
     const sql = neon(databaseUrl);
-    const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, owner_id, status)
-      VALUES (${name}, ${description}, ${category}, ${version}, ${downloadUrl}, ${userId}, 'pending')
+    const rows = await sql`INSERT INTO apps (name, description, category, version, icon_url, apk_object_key, owner_id, status)
+      VALUES (${name}, ${description}, ${category}, ${version}, ${iconUrl || null}, ${downloadUrl}, ${userId}, 'pending')
       RETURNING id, name, category, version, status, created_at`;
     return json(res, 201, { ok: true, submission: rows[0], message: "برنامه شما با موفقیت برای بررسی مدیر ارسال شد." });
   } catch {
