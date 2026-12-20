@@ -75,13 +75,13 @@ class MainActivity : Activity() {
 
         webView = WebView(this).apply {
             setBackgroundColor(pageBg())
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            settings.javaScriptCanOpenWindowsAutomatically = false
-            settings.setSupportMultipleWindows(false)
-            settings.textZoom = prefs.getInt("text_zoom", 100)
+            this.settings.javaScriptEnabled = true
+            this.settings.domStorageEnabled = true
+            this.settings.allowFileAccess = false
+            this.settings.allowContentAccess = false
+            this.settings.javaScriptCanOpenWindowsAutomatically = false
+            this.settings.setSupportMultipleWindows(false)
+            this.settings.textZoom = prefs.getInt("text_zoom", 100)
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                     val uri = Uri.parse(url)
