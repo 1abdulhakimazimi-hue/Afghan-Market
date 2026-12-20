@@ -21,6 +21,21 @@ main{padding:26px 0 48px}.trust-row{display:grid;grid-template-columns:repeat(3,
 footer{background:#07152f;color:#dbe7ff;padding:25px 0;font-size:11px}.footer-inner{display:flex;justify-content:space-between;align-items:center;gap:12px}.footer-muted{color:#9eb3d8}.about-panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 8px 24px #173a700b}.about-panel h3{margin:0 0 7px;font-size:16px;color:#0b285b}.about-panel p{margin:0 0 12px;color:#5e6f8b;font-size:12px}.about-points{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}.about-point{background:#f4f7fd;border-radius:12px;padding:11px;font-size:11px;color:#28436b}.contact-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}.contact-card{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}.contact-card:hover{border-color:#9dbcf5;box-shadow:var(--shadow)}.contact-icon{width:39px;height:39px;flex:0 0 39px;border-radius:12px;background:var(--mint);display:grid;place-items:center;font-size:19px}.contact-card strong{display:block;font-size:11px}.contact-card small{display:block;color:var(--muted);font-size:10px;overflow-wrap:anywhere}.team-sign{margin-top:13px;color:#9b741e;font-size:11px;font-weight:bold}
 @media(max-width:760px){.symbol-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero{grid-template-columns:1fr;padding-top:20px}.hero-art{display:none}.navlinks{display:none}.hero h1{max-width:100%}.trust-row{grid-template-columns:1fr 1fr}.trust:last-child{display:none}.categories{grid-template-columns:repeat(3,1fr)}.app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.symbol-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.symbol-card{padding:6px}.symbol-card strong{font-size:9px}.freedom{padding:16px}.freedom h2{font-size:15px}.freedom-symbol{font-size:34px}.wrap{width:min(100% - 28px,1120px)}header{padding-bottom:32px}.nav{height:66px}.brand{font-size:18px}.brandmark{width:40px;height:40px}.nav-action{font-size:10px;padding:7px 10px}.hero{padding-top:15px}.hero h1{font-size:29px}.hero p{font-size:12px}.searchbox button{padding:8px 13px;font-size:11px}.trust{padding:10px;gap:8px}.trust-icon{width:32px;height:32px}.section{margin-top:27px}.section-head h2{font-size:17px}.categories{gap:7px}.category{padding:11px 5px}.category .emoji{width:37px;height:37px}.app-grid{grid-template-columns:1fr}.app{padding:13px}.banner{padding:17px}.banner h2{font-size:16px}.banner-mark{font-size:36px}.footer-inner{flex-direction:column;text-align:center}.about-points,.contact-grid{grid-template-columns:1fr}}
+
+.account-modal{display:none;position:fixed;inset:0;z-index:1000;background:#06152dcc;backdrop-filter:blur(6px);padding:18px;align-items:center;justify-content:center}
+.account-modal.open{display:flex}.account-box{position:relative;width:min(420px,100%);background:#fff;color:#10203a;border-radius:22px;padding:25px;box-shadow:0 25px 80px #00102d66}
+.account-close{position:absolute;left:15px;top:10px;border:0;background:#edf2fa;border-radius:10px;width:34px;height:34px;font-size:23px;color:#29476d;cursor:pointer}
+.account-mark{width:53px;height:53px;border-radius:17px;background:#eaf1ff;display:grid;place-items:center;font-size:27px}
+.account-box h2{font-size:19px;margin:12px 0 3px}.account-box>p{font-size:11px;color:#71809a;margin:0 0 15px}
+.account-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;background:#f0f4fb;padding:5px;border-radius:12px;margin:14px 0}
+.account-tabs button{border:0;background:transparent;padding:9px;border-radius:9px;color:#526987;font-weight:bold;cursor:pointer}
+.account-tabs button.selected{background:#1769ed;color:white}
+.account-box label{display:block;font-size:11px;color:#334a68;margin:10px 0}
+.account-box input{display:block;width:100%;margin-top:5px;border:1px solid #dce5f2;border-radius:10px;padding:12px;font:inherit;font-size:13px;direction:ltr;text-align:left;outline-color:#1769ed}
+.account-submit{width:100%;border:0;border-radius:11px;background:#1769ed;color:white;padding:12px;font-weight:bold;cursor:pointer;margin-top:12px}
+#accountMessage{font-size:11px;min-height:20px;margin-top:10px;color:#b44848}
+#accountMessage.good{color:#087b4b}
+@media(max-width:480px){.account-box{padding:21px}.nav-action{font-size:10px;padding:7px 9px}}
 </style>
 </head>
 <body>
@@ -28,7 +43,7 @@ footer{background:#07152f;color:#dbe7ff;padding:25px 0;font-size:11px}.footer-in
  <div class="wrap nav">
   <a class="brand" href="#"><span class="brandmark">ا</span><span>افغان مارکت</span></a><span class="flag-wrap"><span class="afghan-flag" role="img" aria-label="پرچم سه‌رنگ افغانستان"><i></i><i></i><i></i></span><span>افغانستان</span></span>
   <nav class="navlinks"><a href="#apps">برنامه‌ها</a><a href="#categories">دسته‌بندی‌ها</a><a href="#about">درباره ما</a><a href="#contact">تماس با ما</a></nav>
-  <a class="nav-action" href="admin.html">پنل مدیریت ←</a>
+  <button class="nav-action" id="accountOpen" type="button">👤 ورود / ثبت‌نام</button>
  </div>
  <div class="wrap hero">
   <div>
@@ -72,6 +87,23 @@ footer{background:#07152f;color:#dbe7ff;padding:25px 0;font-size:11px}.footer-in
  </section>
  <section class="section"><div class="section-head"><div><h2>ویژه و پیشنهادی</h2><p>جایگاه برنامه‌های برگزیده افغان مارکت</p></div></div><div class="banner"><div><h2>AFGHAN MARKET 🇦🇫</h2><p>A brighter digital future, built with hope.</p><p>دانش آزاد، خلاقیت و دسترسی آسان برای همه.</p></div><div class="banner-mark">✦</div></div></section><section class="section" id="about"><div class="section-head"><div><h2>درباره سازنده و تیم برنامه‌نویسی</h2><p>افغان مارکت؛ ساخته‌شده با اندیشه، تلاش و استعداد جوانان افغانستان 🇦🇫</p></div></div><div class="about-panel"><h3>تیم برنامه‌نویسی عظیمی و جوانان مزار شریف</h3><p>افغان مارکت به ابتکار عبدالحکیم عظیمی و با هدف ایجاد یک بازار دیجیتالی مدرن و کاربردی برای مردم افغانستان راه‌اندازی شده است. ما باور داریم جوانان بااستعداد مزار شریف و سراسر افغانستان می‌توانند در دنیای تکنولوژی، نوآوری و ساختن آینده‌ای بهتر نقش مهمی داشته باشند.</p><p>هدف ما حمایت از استعدادهای جوان، گسترش دانش تکنولوژی و فراهم‌کردن بستری برای معرفی و دسترسی آسان به برنامه‌ها و ابزارهای دیجیتال است.</p><div class="about-points"><div class="about-point">🇦🇫 فناوری با هویت افغانستان</div><div class="about-point">💡 حمایت از استعدادهای جوان</div><div class="about-point">🚀 نوآوری و پیشرفت دیجیتال</div></div><div class="team-sign">بنیان‌گذار: عبدالحکیم عظیمی</div></div><div class="section" id="contact"><div class="section-head"><div><h2>راه‌های ارتباطی رسمی</h2><p>برای ارتباط و دنبال‌کردن تازه‌ترین خبرهای افغان مارکت</p></div></div><div class="contact-grid"><a class="contact-card" href="mailto:1AbdulHakimAzimi@gmail.com"><span class="contact-icon">✉️</span><span><strong>ایمیل</strong><small>1AbdulHakimAzimi@gmail.com</small></span></a><a class="contact-card" href="https://www.facebook.com/profile.php?id=61585484556537" target="_blank" rel="noopener noreferrer"><span class="contact-icon">f</span><span><strong>فیسبوک</strong><small>صفحه رسمی ما</small></span></a><a class="contact-card" href="https://whatsapp.com/channel/0029Vb7C3699mrGbMQs06F2p" target="_blank" rel="noopener noreferrer"><span class="contact-icon">☏</span><span><strong>کانال واتساپ</strong><small>دنبال‌کردن کانال رسمی</small></span></a></div></div><div class="section"><div class="section-head"><div><h2>مرکز توسعه‌دهندگان</h2><p>برنامه‌ات را برای بررسی و انتشار ارسال کن.</p></div></div><div class="trust-row"><a class="trust" href="admin.html"><span class="trust-icon">🧑‍💻</span><span><strong>پنل توسعه‌دهنده</strong><small>مدیریت برنامه‌های ارسالی</small></span></a><a class="trust" href="admin.html"><span class="trust-icon">🛡️</span><span><strong>بررسی و تأیید</strong><small>انتشار پس از بررسی</small></span></a><a class="trust" href="admin.html"><span class="trust-icon">📊</span><span><strong>آمار و گزارش</strong><small>نمایش آمار برنامه‌ها</small></span></a></div></div></section>
 </main>
+<div id="accountModal" class="account-modal" aria-hidden="true">
+ <div class="account-box" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+  <button class="account-close" id="accountClose" type="button" aria-label="بستن">×</button>
+  <div class="account-mark">👤</div>
+  <h2 id="accountTitle">حساب کاربری افغان مارکت</h2>
+  <p id="accountHint">برای ورود یا ساخت حساب، اطلاعات خود را وارد کنید.</p>
+  <div class="account-tabs"><button type="button" class="selected" data-auth-tab="login">ورود</button><button type="button" data-auth-tab="register">ثبت‌نام</button></div>
+  <form id="accountForm">
+   <label id="accountNameLabel" class="hidden">نام شما<input id="accountName" maxlength="80" autocomplete="name" placeholder="نام و نام خانوادگی"></label>
+   <label>ایمیل<input id="accountEmail" type="email" maxlength="254" autocomplete="email" required placeholder="name@example.com"></label>
+   <label>رمز عبور<input id="accountPassword" type="password" minlength="8" maxlength="200" required autocomplete="current-password" placeholder="حداقل ۸ حرف"></label>
+   <button id="accountSubmit" class="account-submit" type="submit">ورود به حساب</button>
+   <div id="accountMessage" role="status" aria-live="polite"></div>
+  </form>
+  <div id="accountSigned" class="hidden"><p id="accountUserText"></p><button id="accountLogout" class="account-submit" type="button">خروج از حساب</button></div>
+ </div>
+</div>
 <footer><div class="wrap footer-inner"><strong>AFGHAN MARKET 🇦🇫 © ۲۰۲۶</strong><span class="footer-muted">The digital home of Afghanistan.</span></div></footer>
 <script>
 const grid=document.getElementById('grid'),search=document.getElementById('search'),empty=document.getElementById('empty');let cards=[...document.querySelectorAll('.app')],category='همه';
@@ -88,6 +120,46 @@ function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;ca
 document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-cat]').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.cat;filter();document.getElementById('apps').scrollIntoView({behavior:'smooth',block:'start'})}));
 search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
 document.querySelectorAll('[data-demo]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();alert('این بخش هنوز نمایشی است؛ لینک دریافت برنامه‌ها بعداً اضافه می‌شود.')})); 
+
+const accountModal=document.getElementById('accountModal');
+const accountForm=document.getElementById('accountForm');
+let accountMode='login';
+function setAuthMode(mode){
+ accountMode=mode;
+ document.querySelectorAll('[data-auth-tab]').forEach(b=>b.classList.toggle('selected',b.dataset.authTab===mode));
+ document.getElementById('accountNameLabel').classList.toggle('hidden',mode!=='register');
+ document.getElementById('accountPassword').autocomplete=mode==='login'?'current-password':'new-password';
+ document.getElementById('accountSubmit').textContent=mode==='login'?'ورود به حساب':'ساخت حساب کاربری';
+ document.getElementById('accountMessage').textContent='';
+}
+async function refreshAccount(){
+ try{
+  const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
+  document.getElementById('accountForm').classList.toggle('hidden',!!d.authenticated);
+  document.getElementById('accountSigned').classList.toggle('hidden',!d.authenticated);
+  if(d.authenticated)document.getElementById('accountUserText').textContent='شما وارد شده‌اید: '+d.user.name+' — '+d.user.email;
+ }catch{}
+}
+document.getElementById('accountOpen').addEventListener('click',async()=>{accountModal.classList.add('open');accountModal.setAttribute('aria-hidden','false');setAuthMode('login');await refreshAccount()});
+document.getElementById('accountClose').addEventListener('click',()=>{accountModal.classList.remove('open');accountModal.setAttribute('aria-hidden','true')});
+accountModal.addEventListener('click',e=>{if(e.target===accountModal)document.getElementById('accountClose').click()});
+document.querySelectorAll('[data-auth-tab]').forEach(b=>b.addEventListener('click',()=>setAuthMode(b.dataset.authTab)));
+accountForm.addEventListener('submit',async e=>{
+ e.preventDefault();const msg=document.getElementById('accountMessage'),btn=document.getElementById('accountSubmit');
+ msg.className='';msg.textContent='لطفاً صبر کنید…';btn.disabled=true;
+ const payload={email:document.getElementById('accountEmail').value.trim(),password:document.getElementById('accountPassword').value};
+ if(accountMode==='register')payload.name=document.getElementById('accountName').value.trim();
+ try{
+  const r=await fetch(accountMode==='register'?'/api/auth/register':'/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'درخواست انجام نشد');
+  msg.className='good';msg.textContent=d.message||'موفق';
+  await refreshAccount();accountForm.reset();
+ }catch(err){msg.textContent=err.message}
+ finally{btn.disabled=false}
+});
+document.getElementById('accountLogout').addEventListener('click',async()=>{
+ const r=await fetch('/api/auth/session',{method:'DELETE',credentials:'same-origin'});if(r.ok){await refreshAccount();document.getElementById('accountMessage').textContent='از حساب خارج شدید.'}
+});
 </script>
 </body>
 </html>
