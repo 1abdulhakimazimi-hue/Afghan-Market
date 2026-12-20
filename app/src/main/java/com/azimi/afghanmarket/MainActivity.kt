@@ -190,7 +190,7 @@ class MainActivity : Activity() {
         content.removeAllViews(); content.addView(webView)
     }
 
-    private fun sectionTitle(s: String) { val v=label(s,15f,gold,true); v.setPadding(dp(4),dp(22),dp(4),dp(9)); (v.parent as? LinearLayout)?.addView(v) }
+    private fun sectionTitle(s: String): TextView = label(s,15f,gold,true).apply { setPadding(dp(4),dp(22),dp(4),dp(9)) }
     private fun settingRow(title:String, sub:String, symbol:String): LinearLayout {
         val row=card(); val icon=TextView(this).apply { text=symbol; textSize=20f; setTextColor(blue); gravity=Gravity.CENTER; background=rounded(if(darkMode) Color.rgb(24,52,82) else Color.rgb(230,240,252),14) }
         row.addView(icon, LinearLayout.LayoutParams(dp(42),dp(42)))
