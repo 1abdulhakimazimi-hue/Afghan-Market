@@ -5,6 +5,12 @@ import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
@@ -163,12 +169,16 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply { isFillViewport = true; setBackgroundColor(pageBg()) }
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(18), dp(16), dp(28)) }
         val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(20))
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(18), dp(16), dp(18))
             background = rounded(if (darkMode) Color.rgb(18, 54, 91) else Color.rgb(224, 238, 255), 22)
         }
-        hero.addView(label("⚙", 28f, gold, true))
-        hero.addView(label("مرکز تنظیمات افغان مارکت", 20f, textColor(), true))
-        hero.addView(label("برنامه را مطابق سلیقه خود تنظیم کنید.", 12f, muted, false))
+        hero.addView(afghanistanMark(), LinearLayout.LayoutParams(dp(94), dp(106)))
+        val heroText = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(14), 0, 0, 0) }
+        heroText.addView(label("مرکز تنظیمات", 19f, textColor(), true))
+        heroText.addView(label("افغان مارکت", 16f, gold, true))
+        heroText.addView(label("هویت افغانستان؛ تجربه‌ای مدرن و هوشمند.", 11f, muted, false))
+        hero.addView(heroText, LinearLayout.LayoutParams(0, -2, 1f))
         body.addView(hero, matchWrap())
         body.addView(sectionTitle("ظاهر و نمایش"))
         val themeRow = settingRow("حالت نمایش", "تغییر میان حالت تاریک و روشن", "◐")
@@ -236,6 +246,55 @@ class MainActivity : Activity() {
         topBar.addView(settings)
         content.removeAllViews(); content.addView(webView)
     }
+
+
+    // Premium Afghan identity crest: tricolour shield, golden frame and mosque motif.
+    private fun afghanistanMark(): View = object : View(this) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val scale = minOf(width / 112f, height / 124f)
+            canvas.save()
+            canvas.translate(cx - 56f * scale, (height - 124f * scale) / 2f)
+            canvas.scale(scale, scale)
+            p.style = Paint.Style.FILL
+            p.shader = LinearGradient(12f, 4f, 100f, 116f, intArrayOf(Color.rgb(27,65,112), Color.rgb(7,22,42)), null, Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(RectF(3f,3f,109f,121f),28f,28f,p)
+            p.shader = null
+            p.style = Paint.Style.STROKE; p.strokeWidth = 2.2f; p.color = gold
+            canvas.drawRoundRect(RectF(7f,7f,105f,117f),25f,25f,p)
+            val shield = Path().apply {
+                moveTo(20f,23f); lineTo(92f,23f); lineTo(88f,78f)
+                quadTo(56f,111f,24f,78f); close()
+            }
+            canvas.save(); canvas.clipPath(shield)
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb(20,25,31); canvas.drawRect(16f,20f,40f,105f,p)
+            p.color = Color.rgb(183,48,54); canvas.drawRect(40f,20f,64f,105f,p)
+            p.color = Color.rgb(28,125,75); canvas.drawRect(64f,20f,98f,105f,p)
+            canvas.restore()
+            p.style = Paint.Style.STROKE; p.strokeWidth = 2.4f; p.color = gold
+            canvas.drawPath(shield,p)
+            p.style = Paint.Style.FILL; p.color = Color.WHITE
+            // Mosque arch and dome.
+            canvas.drawArc(RectF(39f,43f,73f,77f),180f,180f,false,p)
+            canvas.drawRect(39f,60f,73f,79f,p)
+            canvas.drawRect(34f,77f,78f,81f,p)
+            canvas.drawRect(45f,53f,49f,78f,p); canvas.drawRect(63f,53f,67f,78f,p)
+            canvas.drawRect(53f,63f,59f,80f,p)
+            canvas.drawCircle(56f,39f,5f,p)
+            canvas.drawRect(54.5f,31f,57.5f,36f,p)
+            // Minarets.
+            canvas.drawRect(28f,54f,34f,80f,p); canvas.drawRect(78f,54f,84f,80f,p)
+            canvas.drawRect(26f,51f,36f,55f,p); canvas.drawRect(76f,51f,86f,55f,p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = 1.4f; p.color = gold
+            canvas.drawLine(56f,14f,56f,19f,p)
+            p.style = Paint.Style.FILL; p.color = gold
+            canvas.drawCircle(56f,13f,2.4f,p)
+            canvas.restore()
+        }
+    }.apply { contentDescription = "نماد هنری افغانستان" }
 
     private fun sectionTitle(s: String): TextView = label(s,15f,gold,true).apply { setPadding(dp(4),dp(22),dp(4),dp(9)) }
     private fun settingRow(title:String, sub:String, symbol:String): LinearLayout {
