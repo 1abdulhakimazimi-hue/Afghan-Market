@@ -232,7 +232,7 @@ const grid=document.getElementById('grid'),search=document.getElementById('searc
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderLiveApps(items){
  grid.innerHTML=items.map(a=>{
-  const rawHref=String(a.download_url||'').trim();const href=/^https:\\/\\//i.test(rawHref)||/^\\/api\\/apps\\?download_id=[0-9a-f-]{36}$/i.test(rawHref)?rawHref:'#';
+  const rawHref=String(a.download_url||'').trim();const href=/^https:\/\//i.test(rawHref)||/^\/api\/apps\?download_id=[0-9a-f-]{36}$/i.test(rawHref)?rawHref:'#';
   const icon=String(a.icon_url||'').trim();const safeIcon=/^https:\/\//i.test(icon)||/^\/assets\/[a-zA-Z0-9_./-]+$/.test(icon)?icon:'';const iconHtml=safeIcon?'<img src="'+esc(safeIcon)+'" alt="آیکون '+esc(a.name||'برنامه')+'" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📦\'}))">':'📦';return '<article class="app" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">'+iconHtml+'</div><div><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><br><a class="download" href="'+esc(href)+'" '+(href==='#'?'':'')+'>دریافت و نصب ←</a><small style="display:block;color:#71809a">نسخه '+esc(a.version||'')+'</small></div></article>';
  }).join('');
  cards=[...grid.querySelectorAll('.app')];filter();
@@ -243,7 +243,8 @@ document.querySelectorAll('[data-cat]').forEach(b=>b.addEventListener('click',()
 search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
 document.querySelectorAll('[data-demo]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();alert('این بخش هنوز نمایشی است؛ لینک دریافت برنامه‌ها بعداً اضافه می‌شود.')})); 
 
-const accountModal=document.getElementById('accountModal');\ndocument.getElementById('dockAccount')?.addEventListener('click',()=>document.getElementById('accountOpen').click());
+const accountModal=document.getElementById('accountModal');
+document.getElementById('dockAccount')?.addEventListener('click',()=>document.getElementById('accountOpen').click());
 const accountForm=document.getElementById('accountForm');
 let accountMode='login';
 function setAuthMode(mode){
