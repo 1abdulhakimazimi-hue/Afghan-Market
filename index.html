@@ -189,8 +189,9 @@ footer{background:#030d29;color:#dce8ff;border-top:1px solid #254b8b}
    <div class="dev-fields">
     <label class="dev-field">نام برنامه *<input name="name" required maxlength="120" placeholder="مثلاً: برنامه آموزشی من"></label>
     <label class="dev-field">نسخه برنامه *<input name="version" required maxlength="40" placeholder="مثلاً: 1.0.0" dir="ltr"></label>
-    <label class="dev-field">دسته‌بندی *<select name="category" required><option value="">انتخاب دسته</option><option>شبکه اجتماعی</option><option>ابزار</option><option>بازی</option><option>آموزشی</option><option>سرگرمی</option><option>عکاسی</option><option>هوش مصنوعی</option><option>موسیقی</option><option>امنیت</option><option>کسب‌وکار</option><option>سایر</option></select></label>
+    <label class="dev-field">دسته‌بندی *<select name="category" required><option value="">انتخاب دسته</option><option>شبکه اجتماعی</option><option>ابزار</option><option>بازی</option><option>آموزشی</option><option>سرگرمی</option><option>عکاسی</option><option>هوش مصنوعی</option><option>موسیقی</option><option>امنیت</option><option>کسب‌وکار</option><option>برنامه‌های افغانی</option><option>سایر</option></select></label>
     <label class="dev-field">لینک مستقیم فایل APK *<input name="download_url" type="url" required placeholder="https://github.com/.../releases/download/..." dir="ltr"></label>
+    <label class="dev-field">لینک آیکون برنامه (اختیاری)<input name="icon_url" type="url" placeholder="https://.../icon.png" dir="ltr"></label>
     <label class="dev-field full">درباره برنامه *<textarea name="description" required minlength="10" maxlength="2000" placeholder="کاربردها، امکانات و ویژگی‌های برنامه خود را کوتاه و روشن توضیح دهید…"></textarea></label>
    </div>
    <button class="dev-submit" id="developerSubmitButton" type="submit">ارسال برنامه برای بررسی ←</button>
@@ -230,7 +231,7 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function renderLiveApps(items){
  grid.innerHTML=items.map(a=>{
   const href=/^https:\\/\\//i.test(a.download_url||'')?a.download_url:'#';
-  const icon=String(a.icon_url||'').trim();const safeIcon=/^https:\/\//i.test(icon)||/^\/assets\/[a-zA-Z0-9_./-]+$/.test(icon)?icon:'';const iconHtml=safeIcon?'<img src="'+esc(safeIcon)+'" alt="آیکون '+esc(a.name||'برنامه')+'" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📦\'}))">':'📦';return '<article class="app" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">'+iconHtml+'</div><div><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><br><a class="download" href="'+esc(href)+'" '+(href==='#'?'':'target="_blank" rel="noopener"')+'>دانلود برنامه ←</a><small style="display:block;color:#71809a">نسخه '+esc(a.version||'')+'</small></div></article>';
+  const icon=String(a.icon_url||'').trim();const safeIcon=/^https:\/\//i.test(icon)||/^\/assets\/[a-zA-Z0-9_./-]+$/.test(icon)?icon:'';const iconHtml=safeIcon?'<img src="'+esc(safeIcon)+'" alt="آیکون '+esc(a.name||'برنامه')+'" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📦\'}))">':'📦';return '<article class="app" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">'+iconHtml+'</div><div><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><br><a class="download" href="'+esc(href)+'" '+(href==='#'?'':'target="_blank" rel="noopener"')+'>دریافت و نصب ←</a><small style="display:block;color:#71809a">نسخه '+esc(a.version||'')+'</small></div></article>';
  }).join('');
  cards=[...grid.querySelectorAll('.app')];filter();
 }
