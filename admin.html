@@ -49,6 +49,30 @@
 .auth-error{color:#b44848;font-size:11px;min-height:18px;margin-top:10px}
 .shell{display:none}.shell.authenticated{display:grid}
 
+
+/* Afghan Market premium dashboard refresh */
+:root{--deep:#071f3d;--green:#079b59;--mint:#e8f8ef;--bg:#f3f6fb;--ink:#13243a;--muted:#75849a;--line:#e4eaf2;--white:#fff;--gold:#efa928;--red:#d65353;--shadow:0 12px 32px rgba(19,45,77,.07)}
+body{background:linear-gradient(135deg,#f6f9fd 0%,#edf4f5 100%);color:var(--ink);font-family:Tahoma,"Segoe UI",Arial,sans-serif}
+.shell{grid-template-columns:270px minmax(0,1fr)}
+.side{background:linear-gradient(165deg,#09284c 0%,#071c36 65%,#0a3b45 100%);padding:24px 17px;box-shadow:8px 0 30px #102e4c12}
+.brand{padding:5px 8px 25px;border-bottom:1px solid #ffffff20}.mark{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#fff,#e3f7ed);color:#078b52;box-shadow:0 6px 20px #0002}.brand b{font-size:18px;letter-spacing:-.3px}.brand small{font-size:10px;color:#b9d5e9}
+.navtitle{font-size:10px;color:#9eb8d0;padding:23px 12px 8px}.nav button{padding:12px 13px;border-radius:13px;margin:4px 0;color:#d7e5f4;font-size:12px;transition:.18s}.nav button.active{background:linear-gradient(100deg,#079b59,#12b76a);box-shadow:0 8px 20px #079b5940;color:#fff}.nav button:hover:not(.active){background:#ffffff12}.nav .ico{font-size:18px}
+.sidefoot{margin-top:28px;color:#a8bfd5;line-height:2}
+.topbar{height:76px;padding:0 34px;background:#ffffffed;backdrop-filter:blur(14px);border-bottom:1px solid #e7edf4}
+.crumb{font-size:12px;color:#8794a5}.profile{gap:12px}.avatar{width:40px;height:40px;background:linear-gradient(145deg,#dff8e9,#bcebd0);color:#078b52;border:2px solid #fff;box-shadow:0 2px 8px #0a6b3b20}
+.content{max-width:1550px;padding:30px 34px 56px}
+.notice{border:1px solid #f1dfaa;background:linear-gradient(110deg,#fff9e8,#fffdf7);color:#755b20;border-radius:15px;padding:14px 18px;box-shadow:0 6px 18px #7a5a1410;margin-bottom:24px;font-size:11px}
+.heading{align-items:center;margin-bottom:22px}.heading h1{font-size:25px;font-weight:800;letter-spacing:-.5px}.heading p{font-size:12px;color:#8592a4}.btn{border-radius:11px;padding:11px 17px;background:linear-gradient(110deg,#078a50,#0bb76b);box-shadow:0 6px 15px #079b5920}.btn.light{background:#e8f7ef;color:#07834b;box-shadow:none}.btn.warn{box-shadow:none}.btn.danger{box-shadow:none}
+.stats{gap:16px;margin-bottom:18px}.card{border:1px solid #e6ecf4;border-radius:19px;padding:20px;box-shadow:0 8px 28px rgba(22,51,83,.055);transition:transform .18s,box-shadow .18s}.card:hover{box-shadow:0 14px 34px rgba(22,51,83,.09)}
+.stat{min-height:130px;position:relative;overflow:hidden}.stat:after{content:"";position:absolute;width:100px;height:100px;border-radius:50%;background:#079b5908;left:-32px;bottom:-48px}.stat label{font-size:11px;color:#8290a1}.stat strong{font-size:30px;color:#102b48;line-height:1.35}.stat .symbol{width:48px;height:48px;border-radius:16px;background:linear-gradient(145deg,#e7f8ef,#d4f1e1);color:#078b52;font-size:21px}
+.two{gap:17px}.card h2{font-size:16px;font-weight:800;color:#173451;margin-bottom:16px}.bars{height:190px;border:0;background:repeating-linear-gradient(to top,transparent 0,transparent 39px,#edf1f6 40px);border-bottom:1px solid #dfe7ef;border-radius:8px}.bar{background:linear-gradient(180deg,#42d58b,#079b59);box-shadow:0 4px 10px #079b5920}
+.toolbar{gap:10px}.field{border:1px solid #dfe7f0;border-radius:11px;padding:11px 14px;background:#fff}.field:focus,.fieldbox input:focus,.fieldbox select:focus{outline:2px solid #bcebd0;border-color:#079b59}
+table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{padding:15px 12px}tbody tr:hover{background:#fbfdfc}.pill{font-weight:700}.formgrid{gap:15px}.fieldbox label{font-weight:700;color:#66788e}.fieldbox input,.fieldbox select,.fieldbox textarea{border:1px solid #dfe7f0;border-radius:11px;padding:12px}.settingsrow{padding:16px 0}
+.auth-gate{background:radial-gradient(circle at 15% 15%,#d9f6e6,transparent 30%),radial-gradient(circle at 85% 85%,#dceaff,transparent 35%),#f3f6fb}.auth-card{border:1px solid #e3eaf2;border-radius:24px;box-shadow:0 24px 80px #102e4c18;padding:32px}.auth-logo{background:linear-gradient(145deg,#e5f9ed,#c7efd8);border:1px solid #d3f0df;color:#078b52}
+@media(max-width:950px){.shell{grid-template-columns:225px 1fr}.content{padding:22px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:850px){.side{right:-280px;width:260px}.side.open{right:0}.topbar{padding:0 18px}.content{padding:22px 18px 42px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}}
+@media(max-width:650px){.topbar{height:64px;padding:0 13px}.content{padding:18px 12px 34px}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:21px}.heading .btn{width:auto}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:14px;border-radius:15px}.stat{min-height:112px}.stat strong{font-size:23px}.stat .symbol{width:39px;height:39px}.notice{font-size:10px}.field{width:auto;min-width:0;flex:1}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}.profile span{display:none}}
+
 </style></head>
 <body>
 <div class="auth-gate" id="authGate">
