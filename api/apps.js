@@ -1,7 +1,8 @@
 import { neon } from "@neondatabase/serverless";
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { json, method } from "./_lib/http.js";
+import { jwtVerify } from "jose";
+import { json, method, sameOrigin, cookie } from "./_lib/http.js";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function storageClient(){
@@ -10,11 +11,32 @@ function storageClient(){
   ?new S3Client({region:"auto",endpoint:S3_ENDPOINT,credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}}):null;
 }
 export default async function handler(req,res){
- if(!method(req,res,["GET"]))return;
+ if(!method(req,res,["GET","POST"]))return;
  const databaseUrl=process.env.DATABASE_URL||process.env.POSTGRES_URL;
  if(!databaseUrl)return json(res,503,{error:"فروشگاه هنوز به دیتابیس وصل نشده است.",apps:[]});
  try{
-  const sql=neon(databaseUrl),downloadId=String(req.query?.download_id||"").trim(),appId=String(req.query?.app_id||"").trim();
+  const sql=neon(databaseUrl),downloadId=String(req.query?.download_id||"").trim(),appId=String(req.query?.app_id||req.body?.app_id||"").trim();
+  if(req.method==="POST"){
+   if(!sameOrigin(req))return json(res,403,{error:"درخواست از مبدأ مجاز نیست."});
+   if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
+   const token=cookie(req,"afghan_user"),secret=process.env.AUTH_SECRET||"";
+   if(!token||secret.length<32)return json(res,401,{error:"برای ثبت نظر، ابتدا وارد حساب کاربری شوید."});
+   let userId;try{const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{issuer:"afghan-store",audience:"afghan-store-user"});userId=payload.sub;if(!userId)throw new Error("no user");}catch{return json(res,401,{error:"نشست شما معتبر نیست؛ دوباره وارد شوید."});}
+   const rating=Number(req.body?.rating),review=String(req.body?.review_text||"").trim().slice(0,1200);
+   if(!Number.isInteger(rating)||rating<1||rating>5)return json(res,400,{error:"امتیاز باید بین ۱ تا ۵ باشد."});
+   const exists=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
+   if(!exists.length)return json(res,404,{error:"برنامه پیدا نشد."});
+   const saved=await sql`INSERT INTO app_reviews(app_id,user_id,rating,review_text) VALUES(${appId},${userId},${rating},${review})
+    ON CONFLICT(app_id,user_id) DO UPDATE SET rating=EXCLUDED.rating,review_text=EXCLUDED.review_text,updated_at=now()
+    RETURNING id,rating,review_text,created_at`;
+   return json(res,200,{ok:true,review:saved[0],message:"نظر شما ثبت شد."});
+  }
+  if(String(req.query?.reviews||"")==="1"){
+   if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
+   const rows=await sql`SELECT r.id,r.rating,r.review_text,r.created_at,u.display_name AS user_name
+    FROM app_reviews r JOIN users u ON u.id=r.user_id WHERE r.app_id=${appId} ORDER BY r.created_at DESC LIMIT 100`;
+   return json(res,200,{reviews:rows});
+  }
   if(downloadId){
    if(!UUID.test(downloadId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
    const found=await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
