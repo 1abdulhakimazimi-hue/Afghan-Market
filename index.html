@@ -300,7 +300,7 @@ accountForm.addEventListener('submit',async e=>{
 async function refreshBusinessProfile(){
  const gate=document.getElementById('businessRequired'),form=document.getElementById('developerSubmitForm');
  try{
-  const r=await fetch('/api/business/profile',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
+  const r=await fetch('/api/submissions?business_profile=1',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
   if(!r.ok)throw new Error(d.error||'دریافت حساب تجاری ناموفق بود.');
   const b=d.business;
   gate.style.display=b&&b.status==='active'?'none':'block';form.classList.toggle('hidden',!(b&&b.status==='active'));
@@ -310,7 +310,7 @@ async function refreshBusinessProfile(){
 document.getElementById('businessProfileForm').addEventListener('submit',async e=>{
  e.preventDefault();const msg=document.getElementById('businessMessage'),btn=document.getElementById('businessSave');btn.disabled=true;msg.textContent='در حال ذخیره حساب تجاری…';msg.style.color='#ffdc57';
  const payload={business_name:document.getElementById('businessName').value.trim(),developer_name:document.getElementById('developerName').value.trim(),contact_email:document.getElementById('businessEmail').value.trim(),website_url:document.getElementById('businessWebsite').value.trim(),description:document.getElementById('businessDescription').value.trim()};
- try{const r=await fetch('/api/business/profile',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره نشد');msg.textContent=d.message;msg.style.color='#8de0b7';await refreshBusinessProfile();}
+ try{const r=await fetch('/api/submissions?business_profile=1',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره نشد');msg.textContent=d.message;msg.style.color='#8de0b7';await refreshBusinessProfile();}
  catch(err){msg.textContent=err.message;msg.style.color='#ff9b9b';}finally{btn.disabled=false;}
 });
 \ndocument.getElementById('accountLogout').addEventListener('click',async()=>{
