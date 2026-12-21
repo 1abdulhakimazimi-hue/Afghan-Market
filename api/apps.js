@@ -51,7 +51,7 @@ export default async function handler(req,res){
   }
   if(appId){
    if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
-   const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,
+   const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,
     COALESCE(bp.developer_name,bp.business_name,u.display_name,'تیم افغان مارکت') AS developer_name,
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
     (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count,
