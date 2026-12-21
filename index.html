@@ -186,7 +186,8 @@ footer{background:#030d29;color:#dce8ff;border-top:1px solid #254b8b}
   <div class="dev-step"><i>۳</i><span><b>انتشار در فروشگاه</b><small>پس از تأیید مدیر</small></span></div>
  </div>
  <div class="dev-content">
-  <div id="businessRequired" class="dev-note">🔐 برای انتشار برنامه، ابتدا وارد حساب شوید و حساب تجاری خود را با نام سازنده ثبت کنید.</div>\n   <form class="dev-form-card hidden" id="developerSubmitForm">
+  <div id="businessRequired" class="dev-note">🔐 برای انتشار برنامه، ابتدا وارد حساب شوید و حساب تجاری خود را با نام سازنده ثبت کنید.</div>
+   <form class="dev-form-card hidden" id="developerSubmitForm">
    <div class="dev-form-title"><span>🚀</span><div><h3>ثبت برنامه جدید</h3><p>فرم معرفی اپلیکیشن یا بازی شما</p></div></div>
    <div class="dev-fields">
     <label class="dev-field">نام برنامه *<input name="name" required maxlength="120" placeholder="مثلاً: برنامه آموزشی من"></label>
@@ -223,7 +224,8 @@ footer{background:#030d29;color:#dce8ff;border-top:1px solid #254b8b}
    <div id="accountMessage" role="status" aria-live="polite"></div>
   </form>
   <div id="accountSigned" class="hidden">
-    <p id="accountUserText"></p>\n    <a href="/dashboard.html" style="display:block;text-align:center;margin:10px 0;padding:10px;border-radius:10px;background:#1769ed;color:#fff;font-size:12px;font-weight:bold">ورود به صفحه شخصی و برنامه‌های من</a>
+    <p id="accountUserText"></p>
+    <a href="/dashboard.html" style="display:block;text-align:center;margin:10px 0;padding:10px;border-radius:10px;background:#1769ed;color:#fff;font-size:12px;font-weight:bold">ورود به صفحه شخصی و برنامه‌های من</a>
     <div style="border-top:1px solid #ffffff25;margin-top:14px;padding-top:12px">
      <h3 style="font-size:15px;color:#ffdc57;margin:0 0 5px">حساب تجاری / توسعه‌دهنده</h3>
      <p style="font-size:10px;color:#c4d7fa">برای انتشار برنامه، نام فروشگاه یا تیم خود را ثبت کنید.</p>
@@ -274,7 +276,9 @@ function setAuthMode(mode){
 async function refreshAccount(){
  try{
   const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
-  document.getElementById('accountForm').classList.toggle('hidden',!!d.authenticated);\n  document.getElementById('accountTabs').classList.toggle('hidden',!!d.authenticated);\n  document.getElementById('accountOpen').textContent=d.authenticated?'حساب من':'ورود / ثبت‌نام';
+  document.getElementById('accountForm').classList.toggle('hidden',!!d.authenticated);
+  document.getElementById('accountTabs').classList.toggle('hidden',!!d.authenticated);
+  document.getElementById('accountOpen').textContent=d.authenticated?'حساب من':'ورود / ثبت‌نام';
   document.getElementById('accountSigned').classList.toggle('hidden',!d.authenticated);
   if(d.authenticated){document.getElementById('accountUserText').textContent='شما وارد شده‌اید: '+d.user.name+' — '+d.user.email;await refreshBusinessProfile();}else{document.getElementById('developerSubmitForm').classList.add('hidden');document.getElementById('businessRequired').style.display='block';}
  }catch{}
@@ -313,7 +317,8 @@ document.getElementById('businessProfileForm').addEventListener('submit',async e
  try{const r=await fetch('/api/submissions?business_profile=1',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره نشد');msg.textContent=d.message;msg.style.color='#8de0b7';await refreshBusinessProfile();}
  catch(err){msg.textContent=err.message;msg.style.color='#ff9b9b';}finally{btn.disabled=false;}
 });
-\ndocument.getElementById('accountLogout').addEventListener('click',async()=>{
+
+document.getElementById('accountLogout').addEventListener('click',async()=>{
  const r=await fetch('/api/auth/session',{method:'DELETE',credentials:'same-origin'});if(r.ok){await refreshAccount();document.getElementById('accountMessage').textContent='از حساب خارج شدید.'}
 });
 
