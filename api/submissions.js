@@ -5,7 +5,7 @@ import { json, method, sameOrigin, cookie } from "./_lib/http.js";
 function validReleaseUrl(value) {
   try {
     const u = new URL(value);
-    return u.protocol === "https:" && u.hostname === "github.com" &&
+    return u.protocol === "https:" && u.hostname === "github.com" && u.pathname.split("/").length === 7 && u.pathname.includes("/releases/download/") && u.pathname.toLowerCase().endsWith(".apk") && !u.pathname.includes("..");
       /^\\/[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+\\/releases\\/download\\/[A-Za-z0-9_.-]+\\/[^/]+\\.apk$/i.test(u.pathname);
   } catch { return false; }
 }
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       const website = String(req.body?.website_url || "").trim().slice(0, 500);
       const description = String(req.body?.description || "").trim().slice(0, 1000);
       if (businessName.length < 2 || developerName.length < 2) return json(res, 400, { error: "نام حساب تجاری و نام سازنده باید حداقل ۲ حرف باشد." });
-      if (!/^[^@ ]+@[^@ ]+\\.[^@ ]+$/.test(contactEmail)) return json(res, 400, { error: "ایمیل تماس معتبر وارد کنید." });
+      if (!contactEmail.includes("@") || contactEmail.lastIndexOf(".") <= contactEmail.indexOf("@") + 1) return json(res, 400, { error: "ایمیل تماس معتبر وارد کنید." });
       let validWebsite = null;
       if (website) { try { const u = new URL(website); if (u.protocol !== "https:") throw new Error(); validWebsite = u.toString(); } catch { return json(res, 400, { error: "نشانی وب‌سایت باید با https آغاز شود." }); } }
       const rows = await sql`INSERT INTO business_profiles(user_id,business_name,developer_name,contact_email,website_url,description)
