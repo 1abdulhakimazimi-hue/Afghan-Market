@@ -84,3 +84,7 @@ CREATE INDEX IF NOT EXISTS credit_transactions_status_idx
 
 -- این ساختار فقط پرداخت‌های تأییدشده را برای شارژ حساب نگه می‌دارد.
 -- فعال‌سازی خودکار اعتبار و عضویت طلایی باید پس از اتصال درگاه پرداخت و تأیید امن وب‌هوک انجام شود.
+
+
+-- حداکثر شش تصویر معرفی برای هر برنامه
+ALTER TABLE apps ADD COLUMN IF NOT EXISTS screenshots JSONB NOT NULL DEFAULT '[]'::jsonb;
