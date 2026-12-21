@@ -6,17 +6,17 @@ function validReleaseUrl(value) {
   try {
     const u = new URL(value);
     return u.protocol === "https:" && u.hostname === "github.com" &&
-      /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[^/]+\.apk$/i.test(u.pathname);
+      /^\\/[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+\\/releases\\/download\\/[A-Za-z0-9_.-]+\\/[^/]+\\.apk$/i.test(u.pathname);
   } catch { return false; }
 }
 
 export default async function handler(req, res) {
-  if (!method(req, res, ["POST"])) return;
-  if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+  if (!method(req, res, ["GET", "POST"])) return;
+  if (req.method === "POST" && !sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
   const token = cookie(req, "afghan_user");
   const secret = process.env.AUTH_SECRET || "";
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!token || secret.length < 32) return json(res, 401, { error: "برای ارسال برنامه، ابتدا وارد حساب کاربری شوید." });
+  if (!token || secret.length < 32) return json(res, 401, { error: "ابتدا وارد حساب کاربری شوید." });
   if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده در دسترس نیست." });
   let userId;
   try {
@@ -27,6 +27,33 @@ export default async function handler(req, res) {
     return json(res, 401, { error: "نشست شما معتبر نیست؛ دوباره وارد حساب شوید." });
   }
 
+  const sql = neon(databaseUrl);
+  if (String(req.query?.business_profile || "") === "1") {
+    try {
+      if (req.method === "GET") {
+        const rows = await sql`SELECT business_name,developer_name,contact_email,website_url,description,status,created_at FROM business_profiles WHERE user_id=${userId} LIMIT 1`;
+        return json(res, 200, { business: rows[0] || null });
+      }
+      const businessName = String(req.body?.business_name || "").trim().slice(0, 120);
+      const developerName = String(req.body?.developer_name || "").trim().slice(0, 120);
+      const contactEmail = String(req.body?.contact_email || "").trim().toLowerCase().slice(0, 254);
+      const website = String(req.body?.website_url || "").trim().slice(0, 500);
+      const description = String(req.body?.description || "").trim().slice(0, 1000);
+      if (businessName.length < 2 || developerName.length < 2) return json(res, 400, { error: "نام حساب تجاری و نام سازنده باید حداقل ۲ حرف باشد." });
+      if (!/^[^@ ]+@[^@ ]+\\.[^@ ]+$/.test(contactEmail)) return json(res, 400, { error: "ایمیل تماس معتبر وارد کنید." });
+      let validWebsite = null;
+      if (website) { try { const u = new URL(website); if (u.protocol !== "https:") throw new Error(); validWebsite = u.toString(); } catch { return json(res, 400, { error: "نشانی وب‌سایت باید با https آغاز شود." }); } }
+      const rows = await sql`INSERT INTO business_profiles(user_id,business_name,developer_name,contact_email,website_url,description)
+        VALUES(${userId},${businessName},${developerName},${contactEmail},${validWebsite},${description})
+        ON CONFLICT(user_id) DO UPDATE SET business_name=EXCLUDED.business_name,developer_name=EXCLUDED.developer_name,contact_email=EXCLUDED.contact_email,website_url=EXCLUDED.website_url,description=EXCLUDED.description,updated_at=now()
+        RETURNING business_name,developer_name,contact_email,website_url,description,status,created_at`;
+      return json(res, 200, { ok: true, business: rows[0], message: "حساب تجاری شما ساخته شد. اکنون می‌توانید برنامه ارسال کنید." });
+    } catch {
+      return json(res, 500, { error: "ساخت یا دریافت حساب تجاری انجام نشد." });
+    }
+  }
+  if (req.method !== "POST") return json(res, 400, { error: "درخواست معتبر نیست." });
+
   const name = String(req.body?.name || "").trim().slice(0, 120);
   const description = String(req.body?.description || "").trim().slice(0, 2000);
   const category = String(req.body?.category || "").trim().slice(0, 40);
@@ -36,13 +63,11 @@ export default async function handler(req, res) {
   let validIcon = !iconUrl;
   try { const icon = new URL(iconUrl); validIcon = icon.protocol === "https:"; } catch { if (iconUrl) validIcon = false; }
   const allowed = ["شبکه اجتماعی","ابزار","بازی","آموزشی","سرگرمی","عکاسی","هوش مصنوعی","موسیقی","امنیت","کسب‌وکار","برنامه‌های افغانی","سایر"];
-  if (name.length < 2 || !allowed.includes(category) || !version || !validReleaseUrl(downloadUrl) || !validIcon) {
+  if (name.length < 2 || !allowed.includes(category) || !version || !validReleaseUrl(downloadUrl) || !validIcon)
     return json(res, 400, { error: "نام، دسته‌بندی، نسخه و لینک مستقیم APK معتبر از GitHub Releases الزامی است." });
-  }
   if (description.length < 10) return json(res, 400, { error: "لطفاً توضیح کوتاهی درباره برنامه بنویسید." });
 
   try {
-    const sql = neon(databaseUrl);
     const business = await sql`SELECT id FROM business_profiles WHERE user_id = ${userId} AND status = 'active' LIMIT 1`;
     if (!business.length) return json(res, 403, { error: "برای انتشار برنامه، ابتدا حساب تجاری خود را بسازید." });
     const rows = await sql`INSERT INTO apps (name, description, category, version, icon_url, apk_object_key, owner_id, status)
@@ -50,6 +75,6 @@ export default async function handler(req, res) {
       RETURNING id, name, category, version, status, created_at`;
     return json(res, 201, { ok: true, submission: rows[0], message: "برنامه شما با موفقیت برای بررسی مدیر ارسال شد." });
   } catch {
-    return json(res, 500, { error: "ارسال برنامه انجام نشد؛ لطفاً بعداً دوباره تلاش کنید." });
+    return json(res, 500, { error: "ارسال برنامه انجام نشد؛ لطفاً دوباره تلاش کنید." });
   }
 }
