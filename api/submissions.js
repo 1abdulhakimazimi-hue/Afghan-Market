@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   }
 
   const sql = neon(databaseUrl);
-  if (String(req.query?.business_profile || "") === "1") {
+  if (String(req.query?.my_apps || "") === "1") {\n    if (req.method !== "GET") return json(res, 405, { error: "روش درخواست پشتیبانی نمی‌شود." });\n    try {\n      const rows = await sql`SELECT a.id,a.name,a.category,a.version,a.status,a.downloads,a.created_at,a.reviewed_at,COALESCE(bp.business_name,'') AS business_name,COALESCE(bp.developer_name,'') AS developer_name FROM apps a LEFT JOIN business_profiles bp ON bp.user_id=a.owner_id WHERE a.owner_id=${userId} ORDER BY a.created_at DESC LIMIT 200`;\n      return json(res, 200, { apps: rows });\n    } catch { return json(res, 500, { error: "خواندن برنامه‌های شما ناموفق بود." }); }\n  }\n  if (String(req.query?.business_profile || "") === "1") {
     try {
       if (req.method === "GET") {
         const rows = await sql`SELECT business_name,developer_name,contact_email,website_url,description,status,created_at FROM business_profiles WHERE user_id=${userId} LIMIT 1`;
