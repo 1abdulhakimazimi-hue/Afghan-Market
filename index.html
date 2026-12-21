@@ -214,7 +214,7 @@ footer{background:#030d29;color:#dce8ff;border-top:1px solid #254b8b}
   <div class="account-mark">👤</div>
   <h2 id="accountTitle">حساب کاربری افغان مارکت</h2>
   <p id="accountHint">برای ورود یا ساخت حساب، اطلاعات خود را وارد کنید.</p>
-  <div class="account-tabs"><button type="button" class="selected" data-auth-tab="login">ورود</button><button type="button" data-auth-tab="register">ثبت‌نام</button></div>
+  <div class="account-tabs" id="accountTabs"><button type="button" class="selected" data-auth-tab="login">ورود</button><button type="button" data-auth-tab="register">ثبت‌نام</button></div>
   <form id="accountForm">
    <label id="accountNameLabel" class="hidden">نام شما<input id="accountName" maxlength="80" autocomplete="name" placeholder="نام و نام خانوادگی"></label>
    <label>ایمیل<input id="accountEmail" type="email" maxlength="254" autocomplete="email" required placeholder="name@example.com"></label>
@@ -274,7 +274,7 @@ function setAuthMode(mode){
 async function refreshAccount(){
  try{
   const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
-  document.getElementById('accountForm').classList.toggle('hidden',!!d.authenticated);
+  document.getElementById('accountForm').classList.toggle('hidden',!!d.authenticated);\n  document.getElementById('accountTabs').classList.toggle('hidden',!!d.authenticated);\n  document.getElementById('accountOpen').textContent=d.authenticated?'حساب من':'ورود / ثبت‌نام';
   document.getElementById('accountSigned').classList.toggle('hidden',!d.authenticated);
   if(d.authenticated){document.getElementById('accountUserText').textContent='شما وارد شده‌اید: '+d.user.name+' — '+d.user.email;await refreshBusinessProfile();}else{document.getElementById('developerSubmitForm').classList.add('hidden');document.getElementById('businessRequired').style.display='block';}
  }catch{}
