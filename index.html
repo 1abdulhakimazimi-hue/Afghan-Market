@@ -186,7 +186,7 @@ footer{background:#030d29;color:#dce8ff;border-top:1px solid #254b8b}
   <div class="dev-step"><i>۳</i><span><b>انتشار در فروشگاه</b><small>پس از تأیید مدیر</small></span></div>
  </div>
  <div class="dev-content">
-  <form class="dev-form-card" id="developerSubmitForm">
+  <div id="businessRequired" class="dev-note">🔐 برای انتشار برنامه، ابتدا وارد حساب شوید و حساب تجاری خود را با نام سازنده ثبت کنید.</div>\n   <form class="dev-form-card hidden" id="developerSubmitForm">
    <div class="dev-form-title"><span>🚀</span><div><h3>ثبت برنامه جدید</h3><p>فرم معرفی اپلیکیشن یا بازی شما</p></div></div>
    <div class="dev-fields">
     <label class="dev-field">نام برنامه *<input name="name" required maxlength="120" placeholder="مثلاً: برنامه آموزشی من"></label>
@@ -222,7 +222,23 @@ footer{background:#030d29;color:#dce8ff;border-top:1px solid #254b8b}
    <button id="accountSubmit" class="account-submit" type="submit">ورود به حساب</button>
    <div id="accountMessage" role="status" aria-live="polite"></div>
   </form>
-  <div id="accountSigned" class="hidden"><p id="accountUserText"></p><button id="accountLogout" class="account-submit" type="button">خروج از حساب</button></div>
+  <div id="accountSigned" class="hidden">
+    <p id="accountUserText"></p>
+    <div style="border-top:1px solid #ffffff25;margin-top:14px;padding-top:12px">
+     <h3 style="font-size:15px;color:#ffdc57;margin:0 0 5px">حساب تجاری / توسعه‌دهنده</h3>
+     <p style="font-size:10px;color:#c4d7fa">برای انتشار برنامه، نام فروشگاه یا تیم خود را ثبت کنید.</p>
+     <form id="businessProfileForm">
+      <label>نام حساب تجاری *<input id="businessName" maxlength="120" required placeholder="مثلاً فروشگاه عظیمی"></label>
+      <label>نام سازنده یا تیم *<input id="developerName" maxlength="120" required placeholder="مثلاً تیم عظیمی"></label>
+      <label>ایمیل تماس *<input id="businessEmail" type="email" maxlength="254" required placeholder="name@example.com"></label>
+      <label>وب‌سایت (اختیاری)<input id="businessWebsite" type="url" placeholder="https://example.com" dir="ltr"></label>
+      <label>درباره حساب تجاری (اختیاری)<input id="businessDescription" maxlength="1000" placeholder="معرفی کوتاه فروشگاه یا تیم"></label>
+      <button id="businessSave" class="account-submit" type="submit">ساخت / ذخیره حساب تجاری</button>
+      <div id="businessMessage" role="status" aria-live="polite" style="font-size:11px;margin-top:8px"></div>
+     </form>
+    </div>
+    <button id="accountLogout" class="account-submit" type="button">خروج از حساب</button>
+   </div>
  </div>
 </div>
 <nav class="mobile-dock" aria-label="منوی پایین"><a class="active" href="#"><span class="dock-icon">⌂</span>خانه</a><a href="#categories"><span class="dock-icon">▦</span>دسته‌بندی‌ها</a><a href="#apps"><span class="dock-icon">⇩</span>دانلودها</a><button type="button" id="dockAccount"><span class="dock-icon">♙</span>حساب من</button></nav>
@@ -260,7 +276,7 @@ async function refreshAccount(){
   const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
   document.getElementById('accountForm').classList.toggle('hidden',!!d.authenticated);
   document.getElementById('accountSigned').classList.toggle('hidden',!d.authenticated);
-  if(d.authenticated)document.getElementById('accountUserText').textContent='شما وارد شده‌اید: '+d.user.name+' — '+d.user.email;
+  if(d.authenticated){document.getElementById('accountUserText').textContent='شما وارد شده‌اید: '+d.user.name+' — '+d.user.email;await refreshBusinessProfile();}else{document.getElementById('developerSubmitForm').classList.add('hidden');document.getElementById('businessRequired').style.display='block';}
  }catch{}
 }
 document.getElementById('accountOpen').addEventListener('click',async()=>{accountModal.classList.add('open');accountModal.setAttribute('aria-hidden','false');setAuthMode('login');await refreshAccount()});
@@ -280,7 +296,24 @@ accountForm.addEventListener('submit',async e=>{
  }catch(err){msg.textContent=err.message}
  finally{btn.disabled=false}
 });
-document.getElementById('accountLogout').addEventListener('click',async()=>{
+ 
+async function refreshBusinessProfile(){
+ const gate=document.getElementById('businessRequired'),form=document.getElementById('developerSubmitForm');
+ try{
+  const r=await fetch('/api/business/profile',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'دریافت حساب تجاری ناموفق بود.');
+  const b=d.business;
+  gate.style.display=b&&b.status==='active'?'none':'block';form.classList.toggle('hidden',!(b&&b.status==='active'));
+  if(b){document.getElementById('businessName').value=b.business_name||'';document.getElementById('developerName').value=b.developer_name||'';document.getElementById('businessEmail').value=b.contact_email||'';document.getElementById('businessWebsite').value=b.website_url||'';document.getElementById('businessDescription').value=b.description||'';document.getElementById('businessMessage').textContent='حساب تجاری فعال است؛ می‌توانید اطلاعات آن را ویرایش کنید.';document.getElementById('businessMessage').style.color='#8de0b7';}
+ }catch(e){gate.textContent=e.message;form.classList.add('hidden');}
+}
+document.getElementById('businessProfileForm').addEventListener('submit',async e=>{
+ e.preventDefault();const msg=document.getElementById('businessMessage'),btn=document.getElementById('businessSave');btn.disabled=true;msg.textContent='در حال ذخیره حساب تجاری…';msg.style.color='#ffdc57';
+ const payload={business_name:document.getElementById('businessName').value.trim(),developer_name:document.getElementById('developerName').value.trim(),contact_email:document.getElementById('businessEmail').value.trim(),website_url:document.getElementById('businessWebsite').value.trim(),description:document.getElementById('businessDescription').value.trim()};
+ try{const r=await fetch('/api/business/profile',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره نشد');msg.textContent=d.message;msg.style.color='#8de0b7';await refreshBusinessProfile();}
+ catch(err){msg.textContent=err.message;msg.style.color='#ff9b9b';}finally{btn.disabled=false;}
+});
+\ndocument.getElementById('accountLogout').addEventListener('click',async()=>{
  const r=await fetch('/api/auth/session',{method:'DELETE',credentials:'same-origin'});if(r.ok){await refreshAccount();document.getElementById('accountMessage').textContent='از حساب خارج شدید.'}
 });
 
