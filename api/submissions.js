@@ -59,18 +59,22 @@ export default async function handler(req, res) {
   const version = String(req.body?.version || "").trim().slice(0, 40);
   const downloadUrl = String(req.body?.download_url || "").trim();
   const iconUrl = String(req.body?.icon_url || "").trim().slice(0, 1000);
+  const screenshots = Array.from({length: 6}, (_, i) => String(req.body?.["screenshot_" + (i + 1)] || "").trim());
+  const validScreenshots = screenshots.every(value => {
+    try { const u = new URL(value); return u.protocol === "https:" && u.hostname.length > 0; } catch { return false; }
+  });
   let validIcon = !iconUrl;
   try { const icon = new URL(iconUrl); validIcon = icon.protocol === "https:"; } catch { if (iconUrl) validIcon = false; }
   const allowed = ["شبکه اجتماعی","ابزار","بازی","آموزشی","سرگرمی","عکاسی","هوش مصنوعی","موسیقی","امنیت","کسب‌وکار","برنامه‌های افغانی","سایر"];
-  if (name.length < 2 || !allowed.includes(category) || !version || !validReleaseUrl(downloadUrl) || !validIcon)
-    return json(res, 400, { error: "نام، دسته‌بندی، نسخه و لینک مستقیم APK معتبر از GitHub Releases الزامی است." });
+  if (name.length < 2 || !allowed.includes(category) || !version || !validReleaseUrl(downloadUrl) || !validIcon || !validScreenshots)
+    return json(res, 400, { error: "نام، دسته‌بندی، نسخه، لینک APK و هر شش لینک تصویر معتبر با HTTPS الزامی است." });
   if (description.length < 10) return json(res, 400, { error: "لطفاً توضیح کوتاهی درباره برنامه بنویسید." });
 
   try {
     const business = await sql`SELECT id FROM business_profiles WHERE user_id = ${userId} AND status = 'active' LIMIT 1`;
     if (!business.length) return json(res, 403, { error: "برای انتشار برنامه، ابتدا حساب تجاری خود را بسازید." });
-    const rows = await sql`INSERT INTO apps (name, description, category, version, icon_url, apk_object_key, owner_id, status)
-      VALUES (${name}, ${description}, ${category}, ${version}, ${iconUrl || null}, ${downloadUrl}, ${userId}, 'pending')
+    const rows = await sql`INSERT INTO apps (name, description, category, version, icon_url, apk_object_key, owner_id, status, screenshots)
+      VALUES (${name}, ${description}, ${category}, ${version}, ${iconUrl || null}, ${downloadUrl}, ${userId}, 'pending', ${JSON.stringify(screenshots)}::jsonb)
       RETURNING id, name, category, version, status, created_at`;
     return json(res, 201, { ok: true, submission: rows[0], message: "برنامه شما با موفقیت برای بررسی مدیر ارسال شد." });
   } catch {
