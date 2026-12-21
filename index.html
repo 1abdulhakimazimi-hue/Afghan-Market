@@ -92,10 +92,10 @@ main{padding:15px 0 32px}.trust-row{display:none}
 .category .emoji{width:48px;height:48px;margin:0 auto 6px;border-radius:14px;background:linear-gradient(145deg,#1d7df4,#062e82);border:1px solid #ffca35;color:#ffdc52;display:grid;place-items:center;font-size:25px;box-shadow:0 3px 9px #0005}
 .category b{color:#fff;font-size:11px}.category small{color:#b9d1ff;font-size:9px}
 .app-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.app{background:linear-gradient(145deg,#0d327b,#071b4e);border:1px solid #2e65b6;border-radius:15px;padding:11px;color:#fff;box-shadow:0 7px 17px #0003}
+.app{position:relative;display:flex;text-decoration:none;background:linear-gradient(145deg,#0d327b,#071b4e);border:1px solid #2e65b6;border-radius:15px;padding:11px;color:#fff;box-shadow:0 7px 17px #0003}
 .app:hover{border-color:#ffca35;box-shadow:0 10px 24px #0005}
 .appicon{width:52px;height:52px;flex-basis:52px;border-radius:14px;background:linear-gradient(145deg,#0e83ff,#06409a);color:#ffdc52;border:1px solid #ffca35}
-.app h3{color:#fff;font-size:12px}.app p{color:#b9cef5;font-size:10px}.tag{background:#0d4ca5;color:#ffdf62}.download{color:#ffdb54}.app small{color:#a9c1ef!important}
+.app h3{color:#fff;font-size:12px}.app-info{min-width:0;flex:1}.app-rating{font-size:10px;color:#ffdb55;margin-top:4px}.app-rating span{color:#b9cef5}.app-version{display:block;color:#a9c1ef;font-size:9px;margin-top:4px}.app-chevron{color:#ffdc56;font-size:24px;align-self:center}.app p{color:#b9cef5;font-size:10px}.tag{background:#0d4ca5;color:#ffdf62}.download{color:#ffdb54}.app small{color:#a9c1ef!important}
 .empty{background:#0a2866;border-color:#376bb2;color:#b9cef5}
 .freedom{margin-top:20px;border:1px solid #e7bd37;border-radius:17px;padding:17px;background:linear-gradient(110deg,#08245e,#0b4ba5 58%,#061a4b);box-shadow:0 9px 22px #0004}
 .freedom h2{color:#ffdc58;font-size:16px}.freedom p{color:#e1ebff}.freedom small{color:#ffe27a}.freedom-symbol{filter:drop-shadow(0 5px 8px #0008)}
@@ -233,7 +233,7 @@ function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function renderLiveApps(items){
  grid.innerHTML=items.map(a=>{
   const rawHref=String(a.download_url||'').trim();const href=/^https:\/\//i.test(rawHref)||/^\/api\/apps\?download_id=[0-9a-f-]{36}$/i.test(rawHref)?rawHref:'#';
-  const icon=String(a.icon_url||'').trim();const safeIcon=/^https:\/\//i.test(icon)||/^\/assets\/[a-zA-Z0-9_./-]+$/.test(icon)?icon:'';const iconHtml=safeIcon?'<img src="'+esc(safeIcon)+'" alt="آیکون '+esc(a.name||'برنامه')+'" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📦\'}))">':'📦';return '<article class="app" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">'+iconHtml+'</div><div><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><br><a class="download" href="'+esc(href)+'" '+(href==='#'?'':'')+'>دریافت و نصب ←</a><small style="display:block;color:#71809a">نسخه '+esc(a.version||'')+'</small></div></article>';
+  const icon=String(a.icon_url||'').trim();const safeIcon=/^https:\/\//i.test(icon)||/^\/assets\/[a-zA-Z0-9_./-]+$/.test(icon)?icon:'';const iconHtml=safeIcon?'<img src="'+esc(safeIcon)+'" alt="آیکون '+esc(a.name||'برنامه')+'" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📦\'}))">':'📦';return '<a class="app" href="/app.html?id='+encodeURIComponent(a.id)+'" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">'+iconHtml+'</div><div class="app-info"><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><div class="app-rating">★ '+(Number(a.rating||0).toFixed(1))+' <span>('+Number(a.review_count||0)+' نظر)</span></div><small class="app-version">نسخه '+esc(a.version||'')+'</small></div><span class="app-chevron">›</span></a>';
  }).join('');
  cards=[...grid.querySelectorAll('.app')];filter();
 }
