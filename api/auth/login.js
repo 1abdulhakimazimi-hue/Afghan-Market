@@ -20,9 +20,9 @@ export default async function handler(req, res) {
       return json(res, 401, { error: "ایمیل یا رمز عبور نادرست است." });
     const user = rows[0];
     const token = await new SignJWT({ sub: user.id, role: user.role, email: user.email })
-      .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d")
+      .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("365d")
       .setIssuer("afghan-store").setAudience("afghan-store-user").sign(new TextEncoder().encode(secret));
-    res.setHeader("Set-Cookie", `afghan_user=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`);
+    res.setHeader("Set-Cookie", `afghan_user=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=31536000`);
     return json(res, 200, { ok: true, user: { name: user.display_name, email: user.email }, message: "ورود موفق بود." });
   } catch {
     return json(res, 500, { error: "ورود انجام نشد؛ لطفاً دوباره تلاش کنید." });
