@@ -43,6 +43,8 @@ export default async function handler(req, res) {
 
   try {
     const sql = neon(databaseUrl);
+    const business = await sql`SELECT id FROM business_profiles WHERE user_id = ${userId} AND status = 'active' LIMIT 1`;
+    if (!business.length) return json(res, 403, { error: "برای انتشار برنامه، ابتدا حساب تجاری خود را بسازید." });
     const rows = await sql`INSERT INTO apps (name, description, category, version, icon_url, apk_object_key, owner_id, status)
       VALUES (${name}, ${description}, ${category}, ${version}, ${iconUrl || null}, ${downloadUrl}, ${userId}, 'pending')
       RETURNING id, name, category, version, status, created_at`;
