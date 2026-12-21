@@ -6,7 +6,6 @@ function validReleaseUrl(value) {
   try {
     const u = new URL(value);
     return u.protocol === "https:" && u.hostname === "github.com" && u.pathname.split("/").length === 7 && u.pathname.includes("/releases/download/") && u.pathname.toLowerCase().endsWith(".apk") && !u.pathname.includes("..");
-      /^\\/[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+\\/releases\\/download\\/[A-Za-z0-9_.-]+\\/[^/]+\\.apk$/i.test(u.pathname);
   } catch { return false; }
 }
 
