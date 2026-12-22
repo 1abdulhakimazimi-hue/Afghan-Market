@@ -8,7 +8,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 function storageClient(){
  const {S3_ENDPOINT,S3_BUCKET,S3_ACCESS_KEY_ID,S3_SECRET_ACCESS_KEY}=process.env;
  return S3_ENDPOINT&&S3_BUCKET&&S3_ACCESS_KEY_ID&&S3_SECRET_ACCESS_KEY
-  ?new S3Client({region:"auto",endpoint:S3_ENDPOINT,credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}}):null;
+  ?new S3Client({region:process.env.S3_REGION||"us-east-1",endpoint:S3_ENDPOINT,forcePathStyle:true,credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}}):null;
 }
 export default async function handler(req,res){
  if(!method(req,res,["GET","POST"]))return;
