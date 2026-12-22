@@ -1,9 +1,11 @@
 import { neon } from "@neondatabase/serverless";
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 import { jwtVerify } from "jose";
+import { Readable } from "node:stream";
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function validReleaseUrl(value){try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="github.com"&&/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[^/]+\.apk$/i.test(u.pathname);}catch{return false;}}
 function storageClient(){
  const {S3_ENDPOINT,S3_BUCKET,S3_ACCESS_KEY_ID,S3_SECRET_ACCESS_KEY}=process.env;
  return S3_ENDPOINT&&S3_BUCKET&&S3_ACCESS_KEY_ID&&S3_SECRET_ACCESS_KEY
@@ -41,9 +43,30 @@ export default async function handler(req,res){
    const found=await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
    if(!found.length||!found[0].apk_object_key)return json(res,404,{error:"فایل دانلود پیدا نشد."});
    const stored=found[0].apk_object_key;
-   if(/^https?:\/\//i.test(stored)){
-    return json(res,409,{error:"فایل APK این برنامه هنوز داخل افغان مارکت بارگذاری نشده است؛ دانلود از فروشگاه‌های بیرونی غیرفعال است."});
+   if(validReleaseUrl(stored)){
+    let upstream;
+    try{
+     const headers={Accept:"application/octet-stream","User-Agent":"Afghan-Market-Android-Store"};
+     if(req.headers?.range)headers.Range=String(req.headers.range);
+     upstream=await fetch(stored,{method:"GET",headers,redirect:"follow"});
+    }catch{return json(res,502,{error:"اتصال به فایل برنامه برقرار نشد؛ دوباره تلاش کنید."});}
+    const finalHost=new URL(upstream.url).hostname;
+    if(!upstream.ok||!upstream.body||!(finalHost==="github.com"||finalHost==="release-assets.githubusercontent.com"||finalHost.endsWith(".githubusercontent.com"))){
+     try{await upstream.body?.cancel();}catch{}
+     return json(res,502,{error:"فایل APK در منبع سازنده قابل دریافت نیست."});
+    }
+    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    res.statusCode=upstream.status===206?206:200;
+    res.setHeader("Content-Type","application/vnd.android.package-archive");
+    const fileName=decodeURIComponent(new URL(stored).pathname.split("/").pop()).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120)||"application.apk";
+    res.setHeader("Content-Disposition",`attachment; filename="${fileName}"`);
+    res.setHeader("Cache-Control","private, no-store");
+    res.setHeader("X-Content-Type-Options","nosniff");
+    for(const key of ["content-length","content-range","accept-ranges"])if(upstream.headers.get(key))res.setHeader(key==="content-length"?"Content-Length":key==="content-range"?"Content-Range":"Accept-Ranges",upstream.headers.get(key));
+    Readable.fromWeb(upstream.body).on("error",()=>res.destroy()).pipe(res);
+    return;
    }
+   if(/^https?:\/\//i.test(stored))return json(res,400,{error:"نشانی فایل APK معتبر نیست."});
    const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
    const object=await client.send(new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored}));
    if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
@@ -67,7 +90,7 @@ export default async function handler(req,res){
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
     (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count,
     '/api/apps?download_id='||a.id::text AS download_url,
-    (a.apk_object_key IS NOT NULL AND a.apk_object_key !~* '^https?://') AS download_available
+    (a.apk_object_key IS NOT NULL) AS download_available
     FROM apps a LEFT JOIN users u ON u.id=a.owner_id LEFT JOIN business_profiles bp ON bp.user_id=a.owner_id WHERE a.id=${appId} AND a.status='published' LIMIT 1`;
    if(!rows.length)return json(res,404,{error:"این برنامه پیدا نشد."});
    return json(res,200,{app:rows[0]});
