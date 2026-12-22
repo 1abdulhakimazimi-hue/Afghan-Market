@@ -2,7 +2,7 @@ name: Afghan Market Code Quality
 
 on:
   push:
-    branches: [main, full-code-audit-fixes]
+    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign]
   pull_request:
     branches: [main]
 
@@ -32,7 +32,7 @@ jobs:
           import os from 'node:os';
           import path from 'node:path';
           import { spawnSync } from 'node:child_process';
-          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html'];
+          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html', 'settings.html'];
           const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'afghan-market-js-'));
           let count = 0;
           for (const file of files) {
