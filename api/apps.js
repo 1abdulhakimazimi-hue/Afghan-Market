@@ -41,13 +41,26 @@ export default async function handler(req,res){
    if(!UUID.test(downloadId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
    const found=await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
    if(!found.length||!found[0].apk_object_key)return json(res,404,{error:"فایل دانلود پیدا نشد."});
-   const stored=found[0].apk_object_key;let destination=stored;
-   if(!/^https:\/\//i.test(stored)){
-    const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
-    destination=await getSignedUrl(client,new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored}),{expiresIn:900});
+   const stored=found[0].apk_object_key;
+   if(/^https:\/\//i.test(stored)){
+    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    res.statusCode=302;res.setHeader("Cache-Control","no-store");res.setHeader("Location",stored);return res.end();
    }
+   const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
+   const object=await client.send(new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored}));
+   if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
-   res.statusCode=302;res.setHeader("Cache-Control","no-store");res.setHeader("Location",destination);return res.end();
+   res.statusCode=200;
+   res.setHeader("Content-Type","application/vnd.android.package-archive");
+   res.setHeader("Content-Disposition",`attachment; filename="afghan-market-${downloadId}.apk"`);
+   res.setHeader("Cache-Control","private, no-store");
+   if(object.ContentLength)res.setHeader("Content-Length",String(object.ContentLength));
+   if(object.ETag)res.setHeader("ETag",object.ETag);
+   if(typeof object.Body.pipe==="function"){
+    object.Body.on("error",()=>{if(!res.headersSent)json(res,502,{error:"دریافت فایل از فضای ذخیره‌سازی ناموفق شد."});else res.destroy();});
+    object.Body.pipe(res);return;
+   }
+   const bytes=await object.Body.transformToByteArray();return res.end(Buffer.from(bytes));
   }
   if(appId){
    if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
