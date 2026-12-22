@@ -222,7 +222,7 @@ footer{background:#e5f0fc!important;color:#21476f!important;border-top:1px solid
 <header>
  <div class="wrap nav">
   <a class="brand" href="#"><span class="brandmark"><img src="/assets/afghan-market-icon.svg" alt="نماد افغانستان"></span><span>افغان مارکت</span></a><span class="flag-wrap"><span class="afghan-flag" role="img" aria-label="پرچم سه‌رنگ افغانستان"><i></i><i></i><i></i></span><span>افغانستان</span></span>
-  <nav class="navlinks"><a href="#apps">برنامه‌ها</a><a href="#categories">دسته‌بندی‌ها</a><a href="#about">درباره ما</a><a href="#contact">تماس با ما</a><a href="/settings.html">تنظیمات</a></nav>
+  <nav class="navlinks"><a href="/apps.html">برنامه‌ها</a><a href="/categories.html">دسته‌بندی‌ها</a><a href="/about.html">درباره ما</a><a href="/contact.html">تماس با ما</a><a href="/settings.html">تنظیمات</a></nav>
   <button class="nav-action" id="accountOpen" type="button">👤 ورود / ثبت‌نام</button>
  </div>
  <div class="wrap hero">
@@ -261,7 +261,7 @@ footer{background:#e5f0fc!important;color:#21476f!important;border-top:1px solid
   </div>
  </section>
  <section class="section" id="apps">
-  <div class="section-head"><div><h2>برنامه‌ها و بازی‌های پیشنهادی</h2><p>چند انتخاب برای شروع گشت‌وگذار</p></div><span class="section-link">تازه‌ها و محبوب‌ها</span></div>
+  <div class="section-head"><div><h2>برنامه‌ها و بازی‌های پیشنهادی</h2><p>چند انتخاب برای شروع گشت‌وگذار</p></div><a class="section-link" href="/apps.html">دیدن همهٔ برنامه‌ها ←</a></div>
   <div class="app-grid" id="grid" aria-live="polite"></div>
   <div class="empty" id="empty" role="status">در حال دریافت فهرست برنامه‌ها...</div>
  </section>
@@ -351,7 +351,7 @@ function renderLiveApps(items){
 }
 fetch('/api/apps',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('api');return r.json()}).then(d=>{if(Array.isArray(d?.apps))renderLiveApps(d.apps);else throw new Error('response')}).catch(()=>{cards=[];grid.innerHTML='';empty.textContent='اتصال به فهرست برنامه‌ها ممکن نشد؛ لطفاً بعداً دوباره تلاش کن.';empty.style.display='block'});
 function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(c=>{const okCat=category==='همه'||c.dataset.cat===category;const okText=(c.dataset.name+' '+c.innerText).toLocaleLowerCase().includes(q);const visible=okCat&&okText;c.style.display=visible?'flex':'none';if(visible)shown++});empty.textContent=cards.length===0?'هنوز برنامه تأییدشده‌ای برای نمایش ثبت نشده است.':(q||category!=='همه'?'موردی پیدا نشد؛ نام یا دسته دیگری را انتخاب کن.':'هنوز برنامه تأییدشده‌ای برای نمایش ثبت نشده است.');empty.style.display=shown?'none':'block'}
-document.querySelectorAll('.category[data-cat]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.category[data-cat]').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.cat;filter();document.getElementById('apps').scrollIntoView({behavior:'smooth',block:'start'})}));
+document.querySelectorAll('.category[data-cat]').forEach(b=>b.addEventListener('click',()=>{location.href='/apps.html?category='+encodeURIComponent(b.dataset.cat)}));
 search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
 document.querySelectorAll('[data-demo]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();alert('این بخش هنوز نمایشی است؛ لینک دریافت برنامه‌ها بعداً اضافه می‌شود.')})); 
 
@@ -436,5 +436,5 @@ if(developerForm){
  });
 }
 </script>
-<script src="/assets/preferences.js"></script></body>
+<script src="/assets/preferences.js"></script><script src="/assets/welcome.js"></script></body>
 </html>
