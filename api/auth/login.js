@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
-import { json, method, sameOrigin } from "../_lib/http.js";
+import { json, method, sameOrigin } from "../../lib/server/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["POST"])) return;

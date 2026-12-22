@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
-import { json, method } from "../_lib/http.js";
-import { requireAdmin } from "../_lib/admin.js";
+import { json, method } from "../../lib/server/http.js";
+import { requireAdmin } from "../../lib/server/admin.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET"])) return;

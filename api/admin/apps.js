@@ -1,8 +1,8 @@
 import { neon } from "@neondatabase/serverless";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { json, method, sameOrigin } from "../_lib/http.js";
-import { requireAdmin } from "../_lib/admin.js";
+import { json, method, sameOrigin } from "../../lib/server/http.js";
+import { requireAdmin } from "../../lib/server/admin.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function validApkUrl(value) {

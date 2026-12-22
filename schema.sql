@@ -88,3 +88,37 @@ CREATE INDEX IF NOT EXISTS credit_transactions_status_idx
 
 -- حداکثر شش تصویر معرفی برای هر برنامه
 ALTER TABLE apps ADD COLUMN IF NOT EXISTS screenshots JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+
+-- پروفایل حساب‌های تجاری توسعه‌دهندگان
+CREATE TABLE IF NOT EXISTS business_profiles (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  business_name VARCHAR(120) NOT NULL,
+  developer_name VARCHAR(120) NOT NULL,
+  contact_email VARCHAR(254) NOT NULL,
+  website_url TEXT,
+  description TEXT NOT NULL DEFAULT '',
+  status VARCHAR(20) NOT NULL DEFAULT 'active'
+    CHECK (status IN ('active', 'suspended')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS business_profiles_status_idx
+  ON business_profiles(status);
+
+-- امتیازها و نظرهای کاربران برای برنامه‌ها
+CREATE TABLE IF NOT EXISTS app_reviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  app_id UUID NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  review_text VARCHAR(1200) NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (app_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS app_reviews_app_created_idx
+  ON app_reviews(app_id, created_at DESC);

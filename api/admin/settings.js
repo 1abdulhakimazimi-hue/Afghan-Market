@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
-import { json, method, sameOrigin } from "../_lib/http.js";
-import { requireAdmin } from "../_lib/admin.js";
+import { json, method, sameOrigin } from "../../lib/server/http.js";
+import { requireAdmin } from "../../lib/server/admin.js";
 
 const defaults = {
   store_name: "افغان مارکت",
