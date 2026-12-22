@@ -36,7 +36,7 @@ jobs:
           import os from 'node:os';
           import path from 'node:path';
           import { spawnSync } from 'node:child_process';
-          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html', 'settings.html'];
+          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html', 'settings.html', 'apps.html', 'categories.html', 'about.html', 'contact.html', 'downloads.html'];
           const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'afghan-market-js-'));
           let count = 0;
           for (const file of files) {
