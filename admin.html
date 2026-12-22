@@ -277,12 +277,21 @@ $('newApp').onclick=async()=>{
  const category=prompt('دسته‌بندی (مثلاً ابزار، بازی، آموزشی):');if(!category?.trim())return;
  const version=prompt('نسخه برنامه:');if(!version?.trim())return;
  const description=prompt('توضیح کوتاه (اختیاری):')||'';
- const download_url=prompt('لینک مستقیم APK از GitHub Releases:');if(!download_url?.trim())return;
- try{
-  const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,download_url:download_url.trim()})});
-  const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
-  alert('برنامه در فروشگاه ثبت شد.');await renderApps();await loadOverview();
- }catch(e){alert(e.message||'خطا در ثبت برنامه.');}
+ const picker=document.createElement('input');picker.type='file';picker.accept='.apk,application/vnd.android.package-archive';
+ picker.onchange=async()=>{
+  const file=picker.files?.[0];if(!file)return;
+  try{
+   if(!file.name.toLowerCase().endsWith('.apk'))throw new Error('فقط فایل APK انتخاب کنید.');
+   const sign=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'upload_url',file_name:file.name,content_type:'application/vnd.android.package-archive',size:file.size})});
+   const signed=await sign.json();if(!sign.ok)throw new Error(signed.error||'ساخت پیوند بارگذاری ناموفق بود.');
+   const put=await fetch(signed.upload_url,{method:'PUT',headers:signed.headers,body:file});
+   if(!put.ok)throw new Error('بارگذاری فایل به فضای ابری انجام نشد. تنظیمات اجازهٔ بارگذاری را بررسی کنید.');
+   const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:signed.object_key})});
+   const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
+   alert('فایل APK در فضای ابری ذخیره و برنامه ثبت شد.');await renderApps();await loadOverview();
+  }catch(e){alert(e.message||'خطا در بارگذاری برنامه.');}
+ };
+ picker.click();
 };
 // فهرست کاربران از API امن مدیر خوانده می‌شود.
 // گزارش‌های واقعی از API امن مدیر خوانده می‌شوند.
