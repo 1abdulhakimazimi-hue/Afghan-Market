@@ -1,4 +1,6 @@
 import { neon } from "@neondatabase/serverless";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { json, method, sameOrigin } from "../_lib/http.js";
 import { requireAdmin } from "../_lib/admin.js";
 
@@ -10,6 +12,11 @@ function validApkUrl(value) {
       url.hostname === "github.com" &&
       /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[^/]+\.apk$/i.test(url.pathname);
   } catch { return false; }
+}
+function storageClient(){
+  const {S3_ENDPOINT,S3_BUCKET,S3_ACCESS_KEY_ID,S3_SECRET_ACCESS_KEY}=process.env;
+  if(!S3_ENDPOINT||!S3_BUCKET||!S3_ACCESS_KEY_ID||!S3_SECRET_ACCESS_KEY)return null;
+  return new S3Client({region:process.env.S3_REGION||"us-east-1",endpoint:S3_ENDPOINT,forcePathStyle:true,credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}});
 }
 function validObjectKey(value) {
   return /^apks\/[a-zA-Z0-9_./-]+\.apk$/.test(value) &&
@@ -35,6 +42,22 @@ export default async function handler(req, res) {
   }
 
   if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+
+  if (req.method === "POST" && req.body?.action === "upload_url") {
+    const fileName=String(req.body?.file_name||"").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);
+    const contentType=String(req.body?.content_type||"");
+    const size=Number(req.body?.size||0);
+    if(!fileName.toLowerCase().endsWith(".apk") || contentType!=="application/vnd.android.package-archive" || !Number.isSafeInteger(size) || size<1 || size>300*1024*1024)
+      return json(res,400,{error:"فقط فایل APK معتبر تا سقف ۳۰۰ مگابایت پذیرفته می‌شود."});
+    const client=storageClient();
+    if(!client)return json(res,503,{error:"اتصال فضای ذخیره‌سازی در سرور تنظیم نشده است."});
+    const objectKey=`apks/${crypto.randomUUID()}-${fileName}`;
+    try{
+      const command=new PutObjectCommand({Bucket:process.env.S3_BUCKET,Key:objectKey,ContentType:contentType,ContentLength:size});
+      const uploadUrl=await getSignedUrl(client,command,{expiresIn:600});
+      return json(res,200,{ok:true,object_key:objectKey,upload_url:uploadUrl,headers:{"Content-Type":contentType}});
+    }catch{return json(res,500,{error:"ساخت پیوند بارگذاری امن انجام نشد."});}
+  }
 
   if (req.method === "PATCH") {
     const id = String(req.body?.id || "");
