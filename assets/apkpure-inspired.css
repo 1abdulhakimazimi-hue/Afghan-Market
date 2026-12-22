@@ -101,3 +101,12 @@ body:has(.profile) .status{border-radius:999px!important}
 @media(max-width:760px){.wrap{width:min(100% - 24px,980px)!important}.app-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}.navlinks{gap:10px!important}.navlinks a{font-size:12px!important}}
 @media(max-width:520px){.app-grid{grid-template-columns:1fr!important}.hero>div:first-child{padding:23px 16px!important}.hero>div:first-child h1{font-size:25px!important}.categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}.section-head h2{font-size:17px!important}.mobile-dock{padding-bottom:env(safe-area-inset-bottom)!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Secure admin sign-in */
+.auth-gate{background:radial-gradient(circle at 15% 10%,#dff6e8 0,transparent 38%),var(--am-bg)!important}
+.auth-card{background:#fff!important;border:1px solid var(--am-line)!important;border-radius:22px!important;box-shadow:0 20px 60px rgba(18,70,38,.12)!important}
+.auth-logo{background:var(--am-mint)!important;color:var(--am-green-700)!important;border-radius:18px!important;box-shadow:inset 0 0 0 1px #ccebd8!important}
+.auth-card input{border:1px solid var(--am-line)!important;border-radius:10px!important}
+.auth-card input:focus{outline:3px solid #18a95722!important;border-color:var(--am-green)!important}
+.auth-card button{background:var(--am-green)!important;color:#fff!important;border-radius:10px!important}
+@media(max-width:760px){.side{z-index:50!important}.main{min-width:0!important}.topbar{position:sticky!important;top:0!important;z-index:30!important}}
