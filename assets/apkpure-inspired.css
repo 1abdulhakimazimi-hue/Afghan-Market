@@ -110,3 +110,18 @@ body:has(.profile) .status{border-radius:999px!important}
 .auth-card input:focus{outline:3px solid #18a95722!important;border-color:var(--am-green)!important}
 .auth-card button{background:var(--am-green)!important;color:#fff!important;border-radius:10px!important}
 @media(max-width:760px){.side{z-index:50!important}.main{min-width:0!important}.topbar{position:sticky!important;top:0!important;z-index:30!important}}
+
+/* Shared dark appearance, controlled from Settings */
+html[data-am-theme="dark"]{color-scheme:dark;--am-ink:#edf6ef;--am-muted:#a7b7ac;--am-bg:#101a14;--am-card:#19271e;--am-line:#304238;--am-mint:#203d2c;--am-shadow:0 8px 28px rgba(0,0,0,.20)}
+html[data-am-theme="dark"] body,html[data-am-theme="dark"] main,html[data-am-theme="dark"] .main,html[data-am-theme="dark"] .content{background:var(--am-bg)!important;color:var(--am-ink)!important}
+html[data-am-theme="dark"] header,html[data-am-theme="dark"] .top,html[data-am-theme="dark"] .topbar,html[data-am-theme="dark"] .mobile-dock{background:#17251c!important;color:var(--am-ink)!important;border-color:var(--am-line)!important}
+html[data-am-theme="dark"] .app,html[data-am-theme="dark"] .card,html[data-am-theme="dark"] .panel,html[data-am-theme="dark"] .metric,html[data-am-theme="dark"] .chart-card,html[data-am-theme="dark"] .health-card,html[data-am-theme="dark"] .quick-card,html[data-am-theme="dark"] .trust,html[data-am-theme="dark"] .freedom,html[data-am-theme="dark"] .symbol-card,html[data-am-theme="dark"] .about-panel,html[data-am-theme="dark"] .contact-card,html[data-am-theme="dark"] .dev-form-card,html[data-am-theme="dark"] .category,html[data-am-theme="dark"] .auth-card,html[data-am-theme="dark"] .account-box{background:var(--am-card)!important;color:var(--am-ink)!important;border-color:var(--am-line)!important}
+html[data-am-theme="dark"] h1,html[data-am-theme="dark"] h2,html[data-am-theme="dark"] h3,html[data-am-theme="dark"] b,html[data-am-theme="dark"] .app-info{color:var(--am-ink)}
+html[data-am-theme="dark"] input,html[data-am-theme="dark"] select,html[data-am-theme="dark"] textarea{background:#111d16!important;color:var(--am-ink)!important;border-color:var(--am-line)!important}
+html[data-am-theme="dark"] .searchbox{background:#17251c!important;border-color:var(--am-line)!important}
+html[data-am-theme="dark"] .searchbox input{background:transparent!important}
+html[data-am-theme="dark"] th{background:#20392a!important;color:#e9f7ed!important}
+html[data-am-theme="dark"] td{border-color:var(--am-line)!important}
+html[data-am-theme="dark"] .dev-steps,html[data-am-theme="dark"] .write-review{background:#17251c!important;border-color:var(--am-line)!important}
+html[data-am-theme="dark"] .note,html[data-am-theme="dark"] .muted,html[data-am-theme="dark"] small{color:var(--am-muted)}
+html[data-am-theme="dark"] footer{background:#0b130e!important}
