@@ -31,4 +31,4 @@ async function load(){
 }
 el("logout").addEventListener("click",async()=>{await fetch("/api/auth/session",{method:"DELETE",credentials:"same-origin"});location.href="/";});
 load();
-</script></body></html>
+</script><script src="/assets/preferences.js"></script></body></html>
