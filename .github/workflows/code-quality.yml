@@ -18,6 +18,10 @@ jobs:
           node-version: 20
       - name: بررسی نصب وابستگی‌ها
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: بررسی کد مشترک رابط کاربری و فایل تنظیمات نصب
+        run: |
+          node --check assets/preferences.js
+          node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
       - name: بررسی نحو فایل‌های JavaScript سرور
         run: |
           set -e
