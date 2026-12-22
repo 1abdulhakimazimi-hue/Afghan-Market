@@ -2,7 +2,7 @@ name: Afghan Market Code Quality
 
 on:
   push:
-    branches: [main, full-code-audit-fixes]
+    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign]
   pull_request:
     branches: [main]
 
@@ -18,6 +18,10 @@ jobs:
           node-version: 20
       - name: بررسی نصب وابستگی‌ها
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: بررسی کد مشترک رابط کاربری و فایل تنظیمات نصب
+        run: |
+          node --check assets/preferences.js
+          node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
       - name: بررسی نحو فایل‌های JavaScript سرور
         run: |
           set -e
@@ -32,7 +36,7 @@ jobs:
           import os from 'node:os';
           import path from 'node:path';
           import { spawnSync } from 'node:child_process';
-          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html'];
+          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html', 'settings.html', 'apps.html', 'categories.html', 'about.html', 'contact.html', 'downloads.html'];
           const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'afghan-market-js-'));
           let count = 0;
           for (const file of files) {

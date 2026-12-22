@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "افغان مارکت",
+  "short_name": "افغان مارکت",
+  "description": "فروشگاه برنامه‌ها و بازی‌های اندروید",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7f6",
+  "theme_color": "#18a957",
+  "icons": [
+    {
+      "src": "/assets/afghan-market-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
