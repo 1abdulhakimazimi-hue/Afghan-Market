@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { cookie, json, method, sameOrigin } from "../_lib/http.js";
+import { cookie, json, method, sameOrigin } from "../../lib/server/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
