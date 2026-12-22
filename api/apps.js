@@ -42,9 +42,8 @@ export default async function handler(req,res){
    const found=await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
    if(!found.length||!found[0].apk_object_key)return json(res,404,{error:"فایل دانلود پیدا نشد."});
    const stored=found[0].apk_object_key;
-   if(/^https:\/\//i.test(stored)){
-    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
-    res.statusCode=302;res.setHeader("Cache-Control","no-store");res.setHeader("Location",stored);return res.end();
+   if(/^https?:\/\//i.test(stored)){
+    return json(res,409,{error:"فایل APK این برنامه هنوز داخل افغان مارکت بارگذاری نشده است؛ دانلود از فروشگاه‌های بیرونی غیرفعال است."});
    }
    const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
    const object=await client.send(new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored}));
@@ -68,7 +67,8 @@ export default async function handler(req,res){
     COALESCE(bp.developer_name,bp.business_name,u.display_name,'تیم افغان مارکت') AS developer_name,
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
     (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count,
-    '/api/apps?download_id='||a.id::text AS download_url
+    '/api/apps?download_id='||a.id::text AS download_url,
+    (a.apk_object_key IS NOT NULL AND a.apk_object_key !~* '^https?://') AS download_available
     FROM apps a LEFT JOIN users u ON u.id=a.owner_id LEFT JOIN business_profiles bp ON bp.user_id=a.owner_id WHERE a.id=${appId} AND a.status='published' LIMIT 1`;
    if(!rows.length)return json(res,404,{error:"این برنامه پیدا نشد."});
    return json(res,200,{app:rows[0]});
