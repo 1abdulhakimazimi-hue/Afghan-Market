@@ -1,0 +1,69 @@
+/* Afghan Market marketplace theme inspired by APKPure's clean green storefront */
+:root{--am-green:#19a45b;--am-green-dark:#12834a;--am-green-soft:#eaf8f0;--am-ink:#202b25;--am-muted:#75827a;--am-bg:#f5f7f6;--am-line:#e5ebe7;--am-card:#fff;--am-shadow:0 5px 20px rgba(20,60,38,.07)}
+html,body{background:var(--am-bg)!important;color:var(--am-ink)!important}
+body{font-family:Tahoma,Arial,sans-serif!important}
+a{color:inherit}
+header,.top,.dev-hero{background:var(--am-green)!important;color:#fff!important;border-color:#12834a!important}
+header{box-shadow:0 2px 8px #0a68321a}
+.brand,.brand b,.brandmark{color:#fff!important;text-shadow:none!important}
+.brandmark{background:#fff!important;border:0!important;box-shadow:none!important}
+.nav-action,.back{background:#12834a!important;border:1px solid #ffffff55!important;color:#fff!important}
+.hero>div:first-child{background:linear-gradient(125deg,#168d50,#22b768)!important;border:0!important;border-radius:0 0 18px 18px!important;box-shadow:none!important;text-align:right!important}
+.hero h1,.section-head h2,.symbol-gallery h2,.freedom h2,.about-panel h3{color:var(--am-ink)!important;text-shadow:none!important}
+.hero>div:first-child h1{color:#fff!important}
+.hero>div:first-child p,.hero>div:first-child .eyebrow{color:#edfff4!important}
+.hero>div:first-child .eyebrow{background:#ffffff20!important;border-color:#ffffff45!important}
+.searchbox{border:1px solid var(--am-line)!important;border-radius:12px!important;box-shadow:0 4px 15px #09234a12!important}
+.searchbox button{background:var(--am-green)!important;color:#fff!important;border-radius:9px!important}
+main{background:var(--am-bg)!important}
+.section-head{border-bottom:1px solid var(--am-line);padding-bottom:9px}
+.section-head h2{font-size:18px!important}
+.section-link{color:var(--am-green-dark)!important}
+.categories{gap:10px!important}
+.category{background:var(--am-card)!important;border:1px solid var(--am-line)!important;color:var(--am-ink)!important;border-radius:12px!important;box-shadow:var(--am-shadow)!important}
+.category:hover,.category.active{background:var(--am-green-soft)!important;border-color:#83d6a7!important}
+.category .emoji{background:var(--am-green-soft)!important;color:var(--am-green-dark)!important;border:0!important;box-shadow:none!important}
+.category b{color:var(--am-ink)!important}.category small{color:var(--am-muted)!important}
+.app{background:var(--am-card)!important;color:var(--am-ink)!important;border:1px solid var(--am-line)!important;border-radius:13px!important;box-shadow:var(--am-shadow)!important}
+.app:hover{border-color:#a8d9bb!important;transform:translateY(-2px)}
+.appicon{background:var(--am-green-soft)!important;color:var(--am-green-dark)!important;border:0!important;border-radius:13px!important}
+.app h3,.app strong{color:var(--am-ink)!important}.app p{color:var(--am-muted)!important}
+.tag{background:var(--am-green-soft)!important;color:var(--am-green-dark)!important}
+.download,.app-rating{color:var(--am-green-dark)!important}
+.app-version,.muted,.footer-muted{color:var(--am-muted)!important}
+.freedom,.about-panel,.contact-card,.symbol-card,.trust,.dev-form-card,.card{background:var(--am-card)!important;border:1px solid var(--am-line)!important;box-shadow:var(--am-shadow)!important}
+.freedom{background:linear-gradient(120deg,#fff,#effaf3)!important}
+.freedom p,.about-panel p,.symbol-gallery p{color:var(--am-muted)!important}
+.banner{background:linear-gradient(110deg,#168d50,#20ad61)!important}
+footer{background:#17231c!important;color:#edf8f0!important}
+.mobile-dock{background:#fff!important;border-top:1px solid var(--am-line)!important;box-shadow:0 -5px 18px #1b382312!important}
+.mobile-dock a,.mobile-dock button{color:#64736a!important}
+.mobile-dock .active,.mobile-dock a:hover,.mobile-dock button:hover{color:var(--am-green-dark)!important}
+.dock-icon{color:var(--am-green)!important}
+.account-box{background:#fff!important;color:var(--am-ink)!important}
+.account-tabs button.selected,.account-submit,.dev-submit,.btn{background:var(--am-green)!important;color:#fff!important}
+.account-mark,.dev-form-title span{background:var(--am-green-soft)!important;color:var(--am-green-dark)!important}
+.account-box input,.dev-field input,.dev-field select,.dev-field textarea{border-color:var(--am-line)!important;background:#fbfdfb!important}
+.dev-steps{background:#f5faf7!important}
+.dev-step i{background:var(--am-green-soft)!important;color:var(--am-green-dark)!important}
+.dev-step b,.dev-form-title h3,.dev-info h4{color:var(--am-ink)!important}
+.dev-info{background:#f5faf7!important;border-color:var(--am-line)!important}
+.dev-note{background:#fff9e9!important}
+@media(max-width:760px){.app-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}.categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:480px){.app-grid{grid-template-columns:1fr!important}.hero>div:first-child{padding:20px 16px!important}.hero>div:first-child h1{font-size:25px!important}}
+/* App detail */
+body:has(.app-head) .wrap{max-width:980px}
+body:has(.app-head) header{background:var(--am-green)!important}
+body:has(.app-head) .panel{background:#fff!important;color:var(--am-ink)!important;border:1px solid var(--am-line)!important;box-shadow:var(--am-shadow)!important}
+body:has(.app-head) .app-title h1{color:var(--am-ink)!important}
+body:has(.app-head) .dev,body:has(.app-head) .stat small{color:var(--am-muted)!important}
+body:has(.app-head) .cat{color:var(--am-green-dark)!important}
+body:has(.app-head) .download{background:var(--am-green)!important;color:#fff!important;border:0!important}
+body:has(.app-head) .icon{border:0!important;background:var(--am-green-soft)!important}
+body:has(.app-head) .stat{border-color:var(--am-line)!important}
+body:has(.app-head) h2{color:var(--am-ink)!important}
+body:has(.app-head) .screenshots img{border-radius:12px}
+body:has(.app-head) main{background:var(--am-bg)!important}
+/* Admin/developer dashboards keep their information architecture but share the store palette */
+.topbar{border-color:var(--am-line)!important}
+.side{background:#168d50!important}
