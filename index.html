@@ -217,22 +217,19 @@ footer{background:#e5f0fc!important;color:#21476f!important;border-top:1px solid
 .mobile-dock .active .dock-icon{color:#0d68c5!important;text-shadow:none!important}
 
 </style>
-<link rel="icon" type="image/svg+xml" href="/assets/afghan-market-icon.svg"><link rel="stylesheet" href="/assets/apkpure-inspired.css"><link rel="manifest" href="/manifest.webmanifest"></head>
+<link rel="icon" type="image/svg+xml" href="/assets/afghan-market-icon.svg"><link rel="stylesheet" href="/assets/apkpure-inspired.css"><link rel="stylesheet" href="/assets/storefront-v2.css"><link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
 <header>
  <div class="wrap nav">
-  <a class="brand" href="/"><span class="brandmark"><img src="/assets/afghan-market-icon.svg" alt="نماد افغانستان"></span><span>افغان مارکت</span></a><span class="flag-wrap"><span class="afghan-flag" role="img" aria-label="پرچم سه‌رنگ افغانستان"><i></i><i></i><i></i></span><span>افغانستان</span></span>
-  <nav class="navlinks"><a href="/apps.html">برنامه‌ها</a><a href="/categories.html">دسته‌بندی‌ها</a><a href="/about.html">درباره ما</a><a href="/contact.html">تماس با ما</a><a href="/settings.html">تنظیمات</a></nav>
-  <button class="nav-action" id="accountOpen" type="button">👤 ورود / ثبت‌نام</button>
+  <button class="am-icon-btn" type="button" id="amMenuBtn" aria-label="بازکردن منو">☰</button>
+  <a class="brand" href="/"><span class="brandmark"><img src="/assets/afghan-market-icon.svg" alt="لوگوی افغان مارکت"></span><span>افغان مارکت <small style="display:block;color:#ffdf42;font-size:11px;direction:ltr">Afghan Market</small></span></a>
+  <nav class="navlinks"><a href="/apps.html">برنامه‌ها</a><a href="/categories.html">دسته‌بندی‌ها</a><a href="/about.html">درباره ما</a><a href="/contact.html">تماس با ما</a></nav>
+  <div class="am-header-actions"><a class="am-icon-btn" href="/apps.html" aria-label="جستجو">⌕</a><a class="am-icon-btn" href="/notifications.html" aria-label="اعلان‌ها">♧<span class="am-notice-count" id="amNoticeCount"></span></a><button class="nav-action" id="accountOpen" type="button">👤 ورود / ثبت‌نام</button></div>
+  <nav class="am-menu" id="amMenu"><a href="/">خانه</a><a href="/apps.html">برنامه‌ها و بازی‌ها</a><a href="/categories.html">دسته‌بندی‌ها</a><a href="/downloads.html">دانلودهای من</a><a href="/favorites.html">علاقه‌مندی‌ها</a><a href="/dashboard.html">پروفایل</a><a href="/settings.html">تنظیمات</a><a href="/about.html">درباره افغان مارکت</a><a href="/contact.html">تماس با ما</a></nav>
  </div>
  <div class="wrap hero">
-  <div>
-   <span class="eyebrow">🇦🇫 از افغانستان، با امید و آزادی</span>
-   <h1>دروازهٔ دیجیتال افغانستان به سوی دانش و فرصت</h1>
-   <p>برنامه‌ها و ابزارهای مورد علاقه‌ات را پیدا کن؛ برای یادگیری، خلاقیت و ساختن فردایی روشن‌تر.</p>
-   <div class="searchbox"><input id="search" type="search" placeholder="نام برنامه یا بازی را بنویس..." aria-label="جستجوی برنامه"><button id="searchBtn">جستجو</button></div>
-  </div>
-  <div class="hero-art" aria-hidden="true"><div class="art-circle"><div class="phone"><div class="phone-top"></div><div class="phone-icon"><img src="/assets/afghan-market-icon.svg" alt="نماد افغانستان"></div><div class="phone-line"></div><div class="phone-line short"></div><div class="phone-line"></div></div></div><div class="float-icon float-one">🎮</div><div class="float-icon float-two">✦</div><div class="float-icon float-three">📱</div></div>
+  <div><span class="eyebrow">🇦🇫 از افغانستان، برای همه</span><h1>به افغان مارکت خوش آمدید!</h1><p>همهٔ برنامه‌ها و بازی‌ها در یک‌جا</p><div class="searchbox"><input id="search" type="search" placeholder="نام برنامه یا بازی را بنویس..." aria-label="جستجوی برنامه"><button id="searchBtn" type="button">جستجو کنید ←</button></div></div>
+  <div class="hero-art" aria-hidden="true"></div>
  </div>
 </header>
 <main class="wrap">
@@ -244,21 +241,37 @@ footer{background:#e5f0fc!important;color:#21476f!important;border-top:1px solid
  <section class="freedom" aria-label="پیام افغان مارکت"><div><h2>آزادی اندیشه، قدرت دانش، امید به فردا</h2><p>افغان مارکت؛ فضایی برای دسترسی آسان به ابزارهای دیجیتال و فرصت‌های تازه.</p><small>از مردم افغانستان، برای همهٔ مردم</small></div><div class="freedom-symbol" aria-hidden="true">🕊️<br>🏔️</div></section>
  
 <section class="section" id="categories">
-  <div class="section-head"><div><h2>دسته‌بندی‌ها</h2><p>دسته مورد علاقه‌ات را انتخاب کن</p></div></div>
-  <div class="categories">
-   <button class="category active" data-cat="همه"><span class="emoji">✨</span><b>همه</b><small>تمام موارد</small></button>
-   <button class="category" data-cat="شبکه اجتماعی"><span class="emoji">💬</span><b>شبکه اجتماعی</b><small>ارتباط و گفتگو</small></button>
-   <button class="category" data-cat="ابزار"><span class="emoji">🧰</span><b>ابزار</b><small>کاربردی</small></button>
-   <button class="category" data-cat="بازی"><span class="emoji">🎮</span><b>بازی</b><small>سرگرمی</small></button>
-   <button class="category" data-cat="آموزشی"><span class="emoji">📚</span><b>آموزشی</b><small>یادگیری</small></button><button class="category" data-cat="سرگرمی"><span class="emoji">🎬</span><b>سرگرمی</b><small>فیلم و ویدیو</small></button><button class="category" data-cat="عکاسی"><span class="emoji">📷</span><b>عکاسی</b><small>تصویر و ویرایش</small></button><button class="category" data-cat="هوش مصنوعی"><span class="emoji">🤖</span><b>هوش مصنوعی</b><small>ابزارهای AI</small></button><button class="category" data-cat="موسیقی"><span class="emoji">🎵</span><b>موسیقی</b><small>صدا و آهنگ</small></button><button class="category" data-cat="امنیت"><span class="emoji">🛡️</span><b>امنیت</b><small>حریم خصوصی</small></button><button class="category" data-cat="کسب‌وکار"><span class="emoji">💼</span><b>کسب‌وکار</b><small>کار و تجارت</small></button><button class="category" data-cat="برنامه‌های افغانی"><span class="emoji">🇦🇫</span><b>برنامه‌های افغانی</b><small>ساخته جوانان افغانستان</small></button>
-  </div>
- </section>
+ <div class="section-head"><div><h2>دسته‌بندی‌ها</h2><p>بخش مورد علاقه‌ات را انتخاب کن</p></div><a class="section-link" href="/categories.html">همه دسته‌بندی‌ها ←</a></div>
+ <div class="categories">
+  <a class="category" href="/apps.html?category=بازی"><span class="emoji">🎮</span><b>بازی‌ها</b><small>بازی‌های اندروید</small></a>
+  <a class="category" href="/apps.html?category=همه"><span class="emoji">▦</span><b>برنامه‌ها</b><small>برنامه‌های کاربردی</small></a>
+  <a class="category" href="/apps.html?category=فیلم%20و%20سریال"><span class="emoji">🎬</span><b>فیلم و سریال</b><small>سرگرمی و ویدیو</small></a>
+  <a class="category" href="/apps.html?category=موسیقی"><span class="emoji">🎵</span><b>موسیقی</b><small>صدا و آهنگ</small></a>
+  <a class="category" href="/apps.html?category=تم‌ها"><span class="emoji">🎨</span><b>تم‌ها</b><small>ظاهر گوشی</small></a>
+  <a class="category" href="/apps.html?sort=popular"><span class="emoji">👑</span><b>پرطرفدارترین‌ها</b><small>محبوب کاربران</small></a>
+ </div>
+</section>
  <section class="section" id="apps">
-  <div class="section-head"><div><h2>برنامه‌ها و بازی‌های پیشنهادی</h2><p>چند انتخاب برای شروع گشت‌وگذار</p></div><a class="section-link" href="/apps.html">دیدن همهٔ برنامه‌ها ←</a></div>
-  <div class="app-grid" id="grid" aria-live="polite"></div>
-  <div class="empty" id="empty" role="status">در حال دریافت فهرست برنامه‌ها...</div>
- </section>
- <section class="section"><div class="section-head"><div><h2>ویژه و پیشنهادی</h2><p>جایگاه برنامه‌های برگزیده افغان مارکت</p></div></div><div class="banner"><div><h2>AFGHAN MARKET 🇦🇫</h2><p>A brighter digital future, built with hope.</p><p>دانش آزاد، خلاقیت و دسترسی آسان برای همه.</p></div><div class="banner-mark">✦</div></div></section><section class="section" id="about"><div class="section-head"><div><h2>درباره سازنده و تیم برنامه‌نویسی</h2><p>افغان مارکت؛ ساخته‌شده با اندیشه، تلاش و استعداد جوانان افغانستان 🇦🇫</p></div></div><div class="about-panel"><h3>تیم برنامه‌نویسی عظیمی و جوانان مزار شریف</h3><p>افغان مارکت به ابتکار عبدالحکیم عظیمی و با هدف ایجاد یک بازار دیجیتالی مدرن و کاربردی برای مردم افغانستان راه‌اندازی شده است. ما باور داریم جوانان بااستعداد مزار شریف و سراسر افغانستان می‌توانند در دنیای تکنولوژی، نوآوری و ساختن آینده‌ای بهتر نقش مهمی داشته باشند.</p><p>هدف ما حمایت از استعدادهای جوان، گسترش دانش تکنولوژی و فراهم‌کردن بستری برای معرفی و دسترسی آسان به برنامه‌ها و ابزارهای دیجیتال است.</p><div class="about-points"><div class="about-point">🇦🇫 فناوری با هویت افغانستان</div><div class="about-point">💡 حمایت از استعدادهای جوان</div><div class="about-point">🚀 نوآوری و پیشرفت دیجیتال</div></div><div class="team-sign">بنیان‌گذار: عبدالحکیم عظیمی</div></div><div class="section" id="contact"><div class="section-head"><div><h2>راه‌های ارتباطی رسمی</h2><p>برای ارتباط و دنبال‌کردن تازه‌ترین خبرهای افغان مارکت</p></div></div><div class="contact-grid"><a class="contact-card" href="mailto:1AbdulHakimAzimi@gmail.com"><span class="contact-icon">✉️</span><span><strong>ایمیل</strong><small>1AbdulHakimAzimi@gmail.com</small></span></a><a class="contact-card" href="https://www.facebook.com/profile.php?id=61585484556537" target="_blank" rel="noopener noreferrer"><span class="contact-icon">f</span><span><strong>فیسبوک</strong><small>صفحه رسمی ما</small></span></a><a class="contact-card" href="https://whatsapp.com/channel/0029Vb7C3699mrGbMQs06F2p" target="_blank" rel="noopener noreferrer"><span class="contact-icon">☏</span><span><strong>کانال واتساپ</strong><small>دنبال‌کردن کانال رسمی</small></span></a></div></div><section class="developer-hub" id="share-app">
+ <div class="section-head"><div><h2>برنامه‌های محبوب</h2><p>برنامه‌های واقعی منتشرشده در افغان مارکت</p></div><a class="section-link" href="/apps.html?sort=popular">مشاهده همه ←</a></div>
+ <div class="app-grid" id="grid" aria-live="polite"></div><div class="empty" id="empty" role="status">در حال دریافت فهرست برنامه‌ها...</div>
+</section>
+<section class="section" id="popularGames">
+ <div class="section-head"><div><h2>بازی‌های پرطرفدار</h2><p>بازی‌های تأییدشده و موجود برای دریافت</p></div><a class="section-link" href="/apps.html?category=بازی">مشاهده همه ←</a></div>
+ <div class="app-grid" id="gamesGrid" aria-live="polite"></div><div class="empty" id="gamesEmpty" role="status">در حال دریافت بازی‌ها...</div>
+</section>
+ <section class="section" aria-label="امکانات ویژه">
+ <div class="section-head"><div><h2>امکانات ویژه افغان مارکت</h2><p>تجربهٔ دریافت آسان و مطمئن</p></div></div>
+ <div class="banner-pair">
+  <div class="banner-tile banner-fast"><div><h3>دانلود سریع‌تر</h3><p>دریافت مستقیم با نمایش پیشرفت</p></div><span class="banner-icon">🚀</span></div>
+  <div class="banner-tile banner-safe"><div><h3>کاملاً امن</h3><p>برنامه‌های بررسی‌شده و تأییدشده</p></div><span class="banner-icon">🛡️</span></div>
+ </div>
+ <div class="service-row">
+  <div class="service-item"><span>🎧</span>پشتیبانی ۲۴ ساعته</div>
+  <div class="service-item"><span>⬇</span>دانلود مستقیم</div>
+  <div class="service-item"><span>🔄</span>به‌روزرسانی منظم</div>
+  <div class="service-item"><span>★</span>برنامه‌های رایگان</div>
+ </div>
+</section><section class="section" id="about"><div class="section-head"><div><h2>درباره سازنده و تیم برنامه‌نویسی</h2><p>افغان مارکت؛ ساخته‌شده با اندیشه، تلاش و استعداد جوانان افغانستان 🇦🇫</p></div></div><div class="about-panel"><h3>تیم برنامه‌نویسی عظیمی و جوانان مزار شریف</h3><p>افغان مارکت به ابتکار عبدالحکیم عظیمی و با هدف ایجاد یک بازار دیجیتالی مدرن و کاربردی برای مردم افغانستان راه‌اندازی شده است. ما باور داریم جوانان بااستعداد مزار شریف و سراسر افغانستان می‌توانند در دنیای تکنولوژی، نوآوری و ساختن آینده‌ای بهتر نقش مهمی داشته باشند.</p><p>هدف ما حمایت از استعدادهای جوان، گسترش دانش تکنولوژی و فراهم‌کردن بستری برای معرفی و دسترسی آسان به برنامه‌ها و ابزارهای دیجیتال است.</p><div class="about-points"><div class="about-point">🇦🇫 فناوری با هویت افغانستان</div><div class="about-point">💡 حمایت از استعدادهای جوان</div><div class="about-point">🚀 نوآوری و پیشرفت دیجیتال</div></div><div class="team-sign">بنیان‌گذار: عبدالحکیم عظیمی</div></div><div class="section" id="contact"><div class="section-head"><div><h2>راه‌های ارتباطی رسمی</h2><p>برای ارتباط و دنبال‌کردن تازه‌ترین خبرهای افغان مارکت</p></div></div><div class="contact-grid"><a class="contact-card" href="mailto:1AbdulHakimAzimi@gmail.com"><span class="contact-icon">✉️</span><span><strong>ایمیل</strong><small>1AbdulHakimAzimi@gmail.com</small></span></a><a class="contact-card" href="https://www.facebook.com/profile.php?id=61585484556537" target="_blank" rel="noopener noreferrer"><span class="contact-icon">f</span><span><strong>فیسبوک</strong><small>صفحه رسمی ما</small></span></a><a class="contact-card" href="https://whatsapp.com/channel/0029Vb7C3699mrGbMQs06F2p" target="_blank" rel="noopener noreferrer"><span class="contact-icon">☏</span><span><strong>کانال واتساپ</strong><small>دنبال‌کردن کانال رسمی</small></span></a></div></div><section class="developer-hub" id="share-app">
  <div class="dev-hero"><span class="dev-kicker">🇦🇫 فضای سازندگان افغانستان</span><h2>برنامه‌ات را با افغانستان شریک بساز</h2><p>اپلیکیشن یا بازی خود را معرفی کن؛ تیم افغان مارکت آن را بررسی می‌کند و پس از تأیید، در فروشگاه برای همه قابل مشاهده می‌شود.</p></div>
  <div class="dev-steps">
   <div class="dev-step"><i>۱</i><span><b>مشخصات برنامه</b><small>نام، نسخه و دسته‌بندی</small></span></div>
@@ -330,26 +343,20 @@ footer{background:#e5f0fc!important;color:#21476f!important;border-top:1px solid
    </div>
  </div>
 </div>
-<nav class="mobile-dock" aria-label="منوی پایین"><a class="active" href="/"><span class="dock-icon">⌂</span>خانه</a><a href="/categories.html"><span class="dock-icon">▦</span>دسته‌بندی‌ها</a><a href="/downloads.html"><span class="dock-icon">⇩</span>دانلودها</a><button type="button" id="dockAccount"><span class="dock-icon">♙</span>حساب من</button></nav>
+<nav class="mobile-dock" aria-label="منوی پایین"><a class="active" href="/"><span class="dock-icon">⌂</span>خانه</a><a href="/categories.html"><span class="dock-icon">▦</span>دسته‌بندی</a><a href="/downloads.html"><span class="dock-icon">⇩</span>دانلودهای من</a><a href="/favorites.html"><span class="dock-icon">♡</span>علاقه‌مندی‌ها</a><a href="/dashboard.html"><span class="dock-icon">♙</span>پروفایل</a></nav>
 <footer><div class="wrap footer-inner"><strong>AFGHAN MARKET 🇦🇫 © ۲۰۲۶</strong><span class="footer-muted">The digital home of Afghanistan.</span></div></footer>
 <script>
-const grid=document.getElementById('grid'),search=document.getElementById('search'),empty=document.getElementById('empty');let cards=[...document.querySelectorAll('.app')],category='همه';
+const grid=document.getElementById('grid'),gamesGrid=document.getElementById('gamesGrid'),search=document.getElementById('search'),empty=document.getElementById('empty'),gamesEmpty=document.getElementById('gamesEmpty');
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function renderLiveApps(items){
- grid.innerHTML=items.map(a=>{
-  const rawHref=String(a.download_url||'').trim();const href=/^https:\/\//i.test(rawHref)||/^\/api\/apps\?download_id=[0-9a-f-]{36}$/i.test(rawHref)?rawHref:'#';
-  const icon=String(a.icon_url||'').trim();const safeIcon=/^https:\/\//i.test(icon)||/^\/assets\/[a-zA-Z0-9_./-]+$/.test(icon)?icon:'';const iconHtml=safeIcon?'<img src="'+esc(safeIcon)+'" alt="آیکون '+esc(a.name||'برنامه')+'" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{textContent:\'📦\'}))">':'📦';return '<a class="app" href="/app.html?id='+encodeURIComponent(a.id)+'" data-cat="'+esc(a.category||'سایر')+'" data-name="'+esc(a.name||'برنامه')+'"><div class="appicon">'+iconHtml+'</div><div class="app-info"><h3>'+esc(a.name||'برنامه')+'</h3><p>'+esc(a.description||'')+'</p><span class="tag">'+esc(a.category||'سایر')+'</span><div class="app-rating">★ '+(Number(a.rating||0).toFixed(1))+' <span>('+Number(a.review_count||0)+' نظر)</span></div><small class="app-version">نسخه '+esc(a.version||'')+'</small></div><span class="app-chevron">›</span></a>';
- }).join('');
- cards=[...grid.querySelectorAll('.app')];filter();
-}
-fetch('/api/apps',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('api');return r.json()}).then(d=>{if(Array.isArray(d?.apps))renderLiveApps(d.apps);else throw new Error('response')}).catch(()=>{cards=[];grid.innerHTML='';empty.textContent='اتصال به فهرست برنامه‌ها ممکن نشد؛ لطفاً بعداً دوباره تلاش کن.';empty.style.display='block'});
-function filter(){const q=search.value.trim().toLocaleLowerCase();let shown=0;cards.forEach(c=>{const okCat=category==='همه'||c.dataset.cat===category;const okText=(c.dataset.name+' '+c.innerText).toLocaleLowerCase().includes(q);const visible=okCat&&okText;c.style.display=visible?'flex':'none';if(visible)shown++});empty.textContent=cards.length===0?'هنوز برنامه تأییدشده‌ای برای نمایش ثبت نشده است.':(q||category!=='همه'?'موردی پیدا نشد؛ نام یا دسته دیگری را انتخاب کن.':'هنوز برنامه تأییدشده‌ای برای نمایش ثبت نشده است.');empty.style.display=shown?'none':'block'}
-document.querySelectorAll('.category[data-cat]').forEach(b=>b.addEventListener('click',()=>{location.href='/apps.html?category='+encodeURIComponent(b.dataset.cat)}));
-search.addEventListener('input',filter);document.getElementById('searchBtn').addEventListener('click',filter);
-document.querySelectorAll('[data-demo]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();alert('این بخش هنوز نمایشی است؛ لینک دریافت برنامه‌ها بعداً اضافه می‌شود.')})); 
-
+function card(a){const icon=String(a.icon_url||'').trim(),safeIcon=/^https:\/\//i.test(icon)||/^\/assets\/[a-zA-Z0-9_./-]+$/.test(icon)?icon:'',img=safeIcon?'<img src="'+esc(safeIcon)+'" alt="آیکون '+esc(a.name||'برنامه')+'" loading="lazy" onerror="this.replaceWith(document.createTextNode(\'📦\'))">':'📦';return '<article class="app-card"><a href="/app.html?id='+encodeURIComponent(a.id)+'"><div class="appicon">'+img+'</div><h3>'+esc(a.name||'برنامه')+'</h3><div class="app-rating">★ '+Number(a.rating||0).toFixed(1)+' <span>('+Number(a.review_count||0)+')</span></div><small class="app-meta">'+esc(a.category||'سایر')+' · '+esc(a.version||'')+'</small></a><a class="app-download" href="/app.html?id='+encodeURIComponent(a.id)+'">دانلود ↓</a></article>'}
+function render(target,items,emptyEl){target.innerHTML=items.map(card).join('');emptyEl.style.display=items.length?'none':'block';}
+let allApps=[];
+async function loadApps(){try{const r=await fetch('/api/apps?sort=popular&limit=100',{cache:'no-store'});if(!r.ok)throw new Error();const d=await r.json();allApps=Array.isArray(d.apps)?d.apps:[];const games=allApps.filter(a=>a.category==='بازی');const regular=allApps.filter(a=>a.category!=='بازی').slice(0,10);render(grid,regular,empty);render(gamesGrid,games.slice(0,10),gamesEmpty);}catch{empty.textContent='اتصال به فهرست برنامه‌ها ممکن نشد؛ لطفاً بعداً دوباره تلاش کن.';gamesEmpty.textContent='دریافت بازی‌ها ممکن نشد.';empty.style.display='block';gamesEmpty.style.display='block';}}
+loadApps();
+function goSearch(){const q=search.value.trim();location.href='/apps.html'+(q?'?q='+encodeURIComponent(q):'');}
+document.getElementById('searchBtn').addEventListener('click',goSearch);search.addEventListener('keydown',e=>{if(e.key==='Enter')goSearch()});
+document.getElementById('amMenuBtn')?.addEventListener('click',()=>document.getElementById('amMenu')?.classList.toggle('open'));
 const accountModal=document.getElementById('accountModal');
-document.getElementById('dockAccount')?.addEventListener('click',()=>document.getElementById('accountOpen').click());
 const accountForm=document.getElementById('accountForm');
 let accountMode='login';
 function setAuthMode(mode){
@@ -429,5 +436,5 @@ if(developerForm){
  });
 }
 </script>
-<script src="/assets/preferences.js"></script><script src="/assets/welcome.js"></script></body>
+<script src="/assets/store-shell.js"></script><script src="/assets/preferences.js"></script></body>
 </html>
