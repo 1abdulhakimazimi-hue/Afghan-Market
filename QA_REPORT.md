@@ -99,3 +99,12 @@ This branch is for review only. Do not merge or deploy it until live API, Neon s
 - Full manual line-by-line review of every repository file.
 
 No production site, `main`, PR #20, production database, or real user data was changed. No public deployment or APK build/publish was performed.
+
+
+### Real Neon Object Storage transfer — verified 2026-12-24
+- Created a temporary Node.js 24 Neon Function on the isolated test branch. It used Neon-injected, branch-scoped S3 credentials; no credentials or signed URLs were placed in the repository or GitHub logs.
+- GitHub Actions run `51456349206` succeeded: https://github.com/1abdulhakimazimi-hue/Afghan-Market/actions/runs/51456349206
+- Actual transfer results: PUT 200, HEAD 200, full GET 200, Range GET 206 (`Content-Range: bytes 0-7/82`), DELETE 204.
+- Source and downloaded content were both 82 bytes and had identical SHA-256: `0ad2e0b6ebab4d5cb15f007616c90a3477f25c7ec770b4908fb48d1c352467cd`. The first 8 bytes also matched.
+- The test object was deleted (DELETE 204). The temporary Neon Function was deleted. A subsequent control-plane check confirmed the test bucket has zero objects and the branch has zero functions.
+- This completes a real Neon storage PUT/GET/Range/hash/cleanup test. It does not yet test the Afghan Market API's own upload/finalize route end-to-end.
