@@ -1,8 +1,9 @@
 import { neon } from "@neondatabase/serverless";
-import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { get as getBlob } from "@vercel/blob";
 import { jwtVerify } from "jose";
 import { Readable } from "node:stream";
+import { parseByteRange, readByteRange } from "../lib/server/byte-range.js";
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
 import { requireAdmin } from "../lib/server/admin.js";
 import { clientIp, consumeRateLimit } from "../lib/server/rate-limit.js";
@@ -130,32 +131,66 @@ export default async function handler(req,res){
     try{object=await getBlob(stored,{access:"private"});}
     catch{return json(res,502,{error:"دریافت فایل APK از فضای ذخیره‌سازی ناموفق بود."});}
     if(!object||object.statusCode!==200||!object.stream)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
+    const size=Number(object.blob?.size);
+    const rangeHeader=req.headers?.range;
+    const range=rangeHeader?parseByteRange(rangeHeader,size):null;
+    if(rangeHeader&&(!range||range.invalid)){
+     res.statusCode=416;
+     res.setHeader("Content-Range",`bytes */${Number.isSafeInteger(size)&&size>=0?size:"*"}`);
+     res.setHeader("Accept-Ranges","bytes");
+     return res.end();
+    }
     await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
-    res.statusCode=200;
+    res.statusCode=range?206:200;
     res.setHeader("Content-Type","application/vnd.android.package-archive");
     const fileName=String(object.blob.pathname.split("/").pop()||"application.apk").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120);
     res.setHeader("Content-Disposition",`attachment; filename="${fileName}"`);
     res.setHeader("Cache-Control","private, no-store");
     res.setHeader("X-Content-Type-Options","nosniff");
-    if(object.blob.size)res.setHeader("Content-Length",String(object.blob.size));
-    Readable.fromWeb(object.stream).on("error",()=>res.destroy()).pipe(res);
+    res.setHeader("Accept-Ranges","bytes");
+    if(Number.isSafeInteger(size)&&size>=0)res.setHeader("Content-Length",String(range?range.length:size));
+    if(range)res.setHeader("Content-Range",`bytes ${range.start}-${range.end}/${size}`);
+    if(object.blob?.etag)res.setHeader("ETag",object.blob.etag);
+    const stream=range?Readable.from(readByteRange(object.stream,range)):Readable.fromWeb(object.stream);
+    stream.on("error",()=>res.destroy()).pipe(res);
     return;
    }
    const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
-   const object=await client.send(new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored}));
-   if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
-   await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
-   res.statusCode=200;
-   res.setHeader("Content-Type","application/vnd.android.package-archive");
-   res.setHeader("Content-Disposition",`attachment; filename="afghan-market-${downloadId}.apk"`);
-   res.setHeader("Cache-Control","private, no-store");
-   if(object.ContentLength)res.setHeader("Content-Length",String(object.ContentLength));
-   if(object.ETag)res.setHeader("ETag",object.ETag);
-   if(typeof object.Body.pipe==="function"){
-    object.Body.on("error",()=>{if(!res.headersSent)json(res,502,{error:"دریافت فایل از فضای ذخیره‌سازی ناموفق شد."});else res.destroy();});
-    object.Body.pipe(res);return;
+   let object;
+   try{
+    const params={Bucket:process.env.S3_BUCKET,Key:stored};
+    let range=null;
+    if(req.headers?.range){
+     const metadata=await client.send(new HeadObjectCommand(params));
+     range=parseByteRange(String(req.headers.range),Number(metadata.ContentLength));
+     if(!range||range.invalid){
+      res.statusCode=416;
+      res.setHeader("Content-Range",`bytes */${Number(metadata.ContentLength)}`);
+      res.setHeader("Accept-Ranges","bytes");
+      return res.end();
+     }
+    }
+    object=await client.send(new GetObjectCommand({...params,...(range?{Range:`bytes=${range.start}-${range.end}`}:{})}));
+    if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
+    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    res.statusCode=range?206:200;
+    res.setHeader("Content-Type","application/vnd.android.package-archive");
+    res.setHeader("Content-Disposition",`attachment; filename="afghan-market-${downloadId}.apk"`);
+    res.setHeader("Cache-Control","private, no-store");
+    res.setHeader("X-Content-Type-Options","nosniff");
+    res.setHeader("Accept-Ranges","bytes");
+    if(object.ContentLength!=null)res.setHeader("Content-Length",String(object.ContentLength));
+    if(object.ContentRange)res.setHeader("Content-Range",object.ContentRange);
+    if(object.ETag)res.setHeader("ETag",object.ETag);
+    if(typeof object.Body.pipe==="function"){
+     object.Body.on("error",()=>{if(!res.headersSent)json(res,502,{error:"دریافت فایل از فضای ذخیره‌سازی ناموفق بود."});else res.destroy();});
+     object.Body.pipe(res);return;
+    }
+    const bytes=await object.Body.transformToByteArray();return res.end(Buffer.from(bytes));
+   }catch(error){
+    if(error?.$metadata?.httpStatusCode===404)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
+    return json(res,502,{error:"دریافت فایل از فضای ذخیره‌سازی ناموفق بود."});
    }
-   const bytes=await object.Body.transformToByteArray();return res.end(Buffer.from(bytes));
   }
   if(appId){
    if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
