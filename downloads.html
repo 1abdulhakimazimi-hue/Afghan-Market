@@ -8,9 +8,11 @@ function render(){
  list.innerHTML=rows.length?rows.map(x=>{
   const status=labels[x.status]||'درخواست دریافت ثبت شد';
   const progress=Math.max(0,Math.min(100,Number(x.progress)||0));
+  const speed=Math.max(0,Number(x.speed_bytes_per_second)||0);
+  const speedLabel=active.includes(x.status)&&speed>0?' · سرعت '+(speed<1048576?(speed/1024).toFixed(0)+' کیلوبایت':' '+(speed/1048576).toFixed(1)+' مگابایت')+' بر ثانیه':'';
   const safeIcon=String(x.icon||'');const icon=(safeIcon.startsWith('https://')||safeIcon.startsWith('/assets/'))?'<img src="'+esc(safeIcon)+'" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:12px">':'📦';
   const bar=active.includes(x.status)?'<div style="height:7px;background:#e6edf8;border-radius:8px;overflow:hidden;margin-top:8px"><span style="display:block;width:'+progress+'%;height:100%;background:#0878f9;border-radius:8px"></span></div><small class="muted">'+progress+'٪</small>':'';
-  return '<article class="history-item"><div style="display:flex;align-items:center;gap:10px">'+icon+'<div><b>'+esc(x.name||'برنامه')+'</b><div class="muted">'+status+' · '+(x.date?new Date(x.date).toLocaleString('fa-IR'):'')+'</div>'+bar+'</div></div><a href="/app.html?id='+encodeURIComponent(x.id)+'">صفحه برنامه ←</a></article>';
+  return '<article class="history-item"><div style="display:flex;align-items:center;gap:10px">'+icon+'<div><b>'+esc(x.name||'برنامه')+'</b><div class="muted">'+status+' · '+(x.date?new Date(x.date).toLocaleString('fa-IR'):'')+speedLabel+'</div>'+bar+'</div></div><a href="/app.html?id='+encodeURIComponent(x.id)+'">صفحه برنامه ←</a></article>';
  }).join():'<div class="empty" style="display:block">هنوز دانلودی از این دستگاه ثبت نشده است.</div>';
 }
 document.getElementById('clear').addEventListener('click',()=>{if(confirm('تاریخچه دانلود همین دستگاه پاک شود؟')){localStorage.removeItem(key);render()}});
