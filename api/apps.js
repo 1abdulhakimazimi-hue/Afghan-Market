@@ -145,14 +145,14 @@ export default async function handler(req,res){
     const size=object.blob?.size==null?NaN:Number(object.blob.size);
     const rangeHeader=req.headers?.range;
     let range=rangeHeader?parseByteRange(rangeHeader,size):null;
-    const ifRange=String(req.headers?.["if-range"]||"").trim();
-    if(range&&ifRange&&(!object.blob?.etag||ifRange.startsWith("W/")||ifRange!==object.blob.etag))range=null;
     if(rangeHeader&&(!range||range.invalid)){
      res.statusCode=416;
      res.setHeader("Content-Range",`bytes */${Number.isSafeInteger(size)&&size>=0?size:"*"}`);
      res.setHeader("Accept-Ranges","bytes");
      return res.end();
     }
+    const ifRange=String(req.headers?.["if-range"]||"").trim();
+    if(range&&ifRange&&(!object.blob?.etag||ifRange.startsWith("W/")||ifRange!==object.blob.etag))range=null;
     if(!req.headers?.range||/^bytes=0-/i.test(String(req.headers.range).trim()))await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
     res.statusCode=range?206:200;
     res.setHeader("Content-Type","application/vnd.android.package-archive");
