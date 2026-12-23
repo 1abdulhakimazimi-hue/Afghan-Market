@@ -180,6 +180,10 @@ public class MainActivity extends Activity {
    HttpURLConnection connection=null;
    try{
     long offset=partialFile.exists()?partialFile.length():0;
+    String savedEtag=downloadState.getString("download_etag","");
+    if(offset>0&&(savedEtag.isEmpty()||savedEtag.startsWith("W/"))){
+     partialFile.delete();offset=0;downloadState.edit().remove("download_etag").apply();
+    }
     URL requestUrl=new URL(activeUrl);
     connection=(HttpURLConnection)requestUrl.openConnection();
     activeConnection=connection;
@@ -187,7 +191,7 @@ public class MainActivity extends Activity {
     connection.setInstanceFollowRedirects(true);
     connection.setRequestProperty("Accept","application/vnd.android.package-archive");
     connection.setRequestProperty("User-Agent","Afghan-Market-Android-Store");
-    if(offset>0)connection.setRequestProperty("Range","bytes="+offset+"-");
+    if(offset>0){connection.setRequestProperty("Range","bytes="+offset+"-");connection.setRequestProperty("If-Range",savedEtag);}
     int status=connection.getResponseCode();
     if(cancelRequested||pauseRequested)break;
     if(status==416){
@@ -196,8 +200,13 @@ public class MainActivity extends Activity {
      partialFile.delete();retries++;continue;
     }
     if(offset>0&&status==200){
-     connection.disconnect();activeConnection=null;partialFile.delete();retries++;continue;
+     connection.disconnect();activeConnection=null;partialFile.delete();downloadState.edit().remove("download_etag").apply();retries++;continue;
     }
+    String responseEtag=connection.getHeaderField("ETag");
+    if(offset>0&&status==206&&!savedEtag.equals(responseEtag)){
+     connection.disconnect();activeConnection=null;partialFile.delete();downloadState.edit().remove("download_etag").apply();retries++;continue;
+    }
+    if(offset==0&&responseEtag!=null&&!responseEtag.isEmpty())downloadState.edit().putString("download_etag",responseEtag).apply();
     if(status!=200&&status!=206)throw new IOException("سرور پاسخ "+status+" فرستاد.");
     if(status==206){
      long start=parseRangeStart(connection.getHeaderField("Content-Range"));
