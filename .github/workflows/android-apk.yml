@@ -1,0 +1,33 @@
+name: ساخت اپلیکیشن اندرویدی افغان مارکت
+on:
+  push:
+    branches: [native-android-installer]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+      - name: نصب جاوا
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: آماده‌سازی Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: ساخت نسخه آزمایشی
+        run: gradle --no-daemon :app:assembleDebug
+      - name: ذخیره فایل نصب آزمایشی
+        uses: actions/upload-artifact@v4
+        with:
+          name: Afghan-Market-Android-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
