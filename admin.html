@@ -283,9 +283,11 @@ $('newApp').onclick=async()=>{
   try{
    if(!file.name.toLowerCase().endsWith('.apk'))throw new Error('فقط فایل APK انتخاب کنید.');
    if(file.size<1||file.size>300*1024*1024)throw new Error('اندازه فایل باید کمتر از ۳۰۰ مگابایت باشد.');
-   const {upload}=await import('https://esm.sh/@vercel/blob@2.0.0/client');
-   const blob=await upload('apks/'+file.name,file,{access:'private',handleUploadUrl:'/api/admin/apps'});
-   const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:blob.pathname})});
+   const initResponse=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create-upload-url',file_name:file.name,file_size:file.size})});
+   const init=await initResponse.json();if(!initResponse.ok)throw new Error(init.error||'آماده‌سازی فضای ذخیره‌سازی ناموفق بود.');
+   const uploaded=await fetch(init.upload_url,{method:'PUT',headers:init.headers,body:file});
+   if(!uploaded.ok)throw new Error('بارگذاری فایل در فضای اختصاصی ناموفق بود؛ تنظیمات CORS و اتصال فضای ذخیره‌سازی را بررسی کنید.');
+   const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:init.object_key})});
    const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
    alert('فایل APK در فضای ذخیره‌سازی امن ثبت شد و برنامه آمادهٔ بررسی است.');await renderApps();await loadOverview();
   }catch(e){alert(e.message||'خطا در بارگذاری برنامه.');}

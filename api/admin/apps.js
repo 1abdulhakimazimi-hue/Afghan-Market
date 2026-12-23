@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { handleUpload } from "@vercel/blob/client";
 import { json, method, sameOrigin } from "../../lib/server/http.js";
@@ -20,7 +20,7 @@ function storageClient(){
   return new S3Client({region:process.env.S3_REGION||"us-east-1",endpoint:S3_ENDPOINT,forcePathStyle:true,credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}});
 }
 function validObjectKey(value) {
-  return /^apks\/[a-zA-Z0-9_./-]+\.apk$/.test(value) &&
+  return /^(?:r2:)?apks\/[a-zA-Z0-9_./-]+\.apk$/.test(value) &&
     !value.includes("..") && !value.startsWith("/") && !value.includes("\\");
 }
 
@@ -118,6 +118,32 @@ export default async function handler(req, res) {
     }
   }
 
+  if (req.body?.action === "create-upload-url") {
+    const client = storageClient();
+    if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی اختصاصی هنوز وصل نشده است." });
+    const fileName = String(req.body?.file_name || "application.apk").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100);
+    const fileSize = Number(req.body?.file_size);
+    if (!fileName.toLowerCase().endsWith(".apk") || !Number.isSafeInteger(fileSize) || fileSize < 1 || fileSize > 300 * 1024 * 1024) {
+      return json(res, 400, { error: "فایل APK باید معتبر و حداکثر ۳۰۰ مگابایت باشد." });
+    }
+    const key = `apks/${crypto.randomUUID()}.apk`;
+    try {
+      const uploadUrl = await getSignedUrl(client, new PutObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: key,
+        ContentType: "application/vnd.android.package-archive"
+      }), { expiresIn: 600 });
+      return json(res, 200, {
+        ok: true,
+        upload_url: uploadUrl,
+        object_key: `r2:${key}`,
+        headers: { "Content-Type": "application/vnd.android.package-archive" }
+      });
+    } catch {
+      return json(res, 500, { error: "ساخت لینک امن بارگذاری ناموفق بود." });
+    }
+  }
+
   const name = String(req.body?.name || "").trim().slice(0, 120);
   const description = String(req.body?.description || "").trim().slice(0, 3000);
   const category = String(req.body?.category || "").trim().slice(0, 40);
@@ -132,6 +158,24 @@ export default async function handler(req, res) {
   }
   if (!objectKey && !validApkUrl(downloadUrl)) {
     return json(res, 400, { error: "لینک باید لینک مستقیم APK از GitHub Releases باشد." });
+  }
+  if (objectKey.startsWith("r2:")) {
+    const client = storageClient();
+    if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی اختصاصی وصل نیست." });
+    try {
+      const head = await client.send(new HeadObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: objectKey.slice(3)
+      }));
+      if (!Number.isSafeInteger(Number(head.ContentLength)) || Number(head.ContentLength) < 1 || Number(head.ContentLength) > 300 * 1024 * 1024) {
+        return json(res, 400, { error: "اندازه فایل ذخیره‌شده معتبر نیست." });
+      }
+      if (head.ContentType && head.ContentType !== "application/vnd.android.package-archive") {
+        return json(res, 400, { error: "نوع فایل ذخیره‌شده APK نیست." });
+      }
+    } catch {
+      return json(res, 400, { error: "فایل هنوز به‌طور کامل در فضای ذخیره‌سازی بارگذاری نشده است." });
+    }
   }
   const storedValue = objectKey || downloadUrl;
   try {
