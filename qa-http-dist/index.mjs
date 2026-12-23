@@ -56080,6 +56080,19 @@ async function qaRoute(request, url) {
       throw error2;
     }
   }
+  if (url.pathname === "/__qa/result" && request.method === "POST") {
+    const input = await request.json();
+    const runId = String(input.run_id || "").slice(0, 100);
+    const ok = input.ok === true;
+    const output = Array.isArray(input.output) ? input.output.slice(0, 40).map((x2) => String(x2).slice(0, 300)) : [];
+    const error2 = String(input.error || "").slice(0, 300);
+    if (!/^[a-zA-Z0-9-]{8,100}$/.test(runId)) return Response.json({ error: "\u0634\u0646\u0627\u0633\u0647\u0654 \u0627\u062C\u0631\u0627\u06CC QA \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." }, { status: 400 });
+    const sql = database();
+    const id = randomUUID();
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+      VALUES ('qa-runner@afghan-market.invalid', 'qa_http_suite_result', 'qa', ${id}, ${JSON.stringify({ run_id: runId, ok, output, error: error2 })}::jsonb)`;
+    return Response.json({ ok: true, recorded: true });
+  }
   if (url.pathname === "/__qa/cleanup" && request.method === "POST") {
     const input = await request.json();
     const email = String(input.owner_email || "").trim().toLowerCase();
