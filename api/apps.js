@@ -70,7 +70,7 @@ export default async function handler(req,res){
    if(/^https?:\/\//i.test(stored))return json(res,400,{error:"نشانی فایل APK معتبر نیست."});
    if(stored.startsWith("apks/")){
     let object;
-    try{object=await getBlob(stored,{access:"private",headers:req.headers?.range?{Range:String(req.headers.range)}:undefined});}
+    try{object=await getBlob(stored,{access:"private"});}
     catch{return json(res,502,{error:"دریافت فایل APK از فضای ذخیره‌سازی ناموفق بود."});}
     if(!object||object.statusCode!==200||!object.stream)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
     await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
