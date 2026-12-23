@@ -165,7 +165,7 @@ export default async function handler(req, res) {
     }
 
     const params = { Bucket: process.env.S3_BUCKET, Key: objectKey };
-    let ownsObject = false;
+    let ownsObject = false, appCreated = false;
     try {
       const head = await client.send(new HeadObjectCommand(params));
       ownsObject = String(head.Metadata?.uploadedby || "").toLowerCase() === admin.email.toLowerCase();
@@ -195,14 +195,25 @@ export default async function handler(req, res) {
         await client.send(new DeleteObjectCommand(params));
         return json(res, 400, { error: "فایل انتخاب‌شده ساختار اولیهٔ معتبر APK ندارد." });
       }
+      const duplicate = await sql`SELECT id FROM apps WHERE apk_object_key = ${objectKey} LIMIT 1`;
+      if (duplicate.length) return json(res, 409, { error: "این فایل قبلاً به فروشگاه افزوده شده است." });
       const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
         VALUES (${name}, ${description}, ${category}, ${version}, ${objectKey}, 'published', now(), ${size})
         RETURNING id, name, category, version, status, created_at`;
-      await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
-        VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name, storage: "neon_s3", file_size: size })}::jsonb)`;
-      return json(res, 201, { ok: true, app: rows[0], message: "فایل APK در فضای ذخیره‌سازی خصوصی ثبت شد." });
+      appCreated = true;
+      let auditRecorded = true;
+      try {
+        await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+          VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name, storage: "neon_s3", file_size: size })}::jsonb)`;
+      } catch { auditRecorded = false; }
+      return json(res, 201, {
+        ok: true,
+        app: rows[0],
+        message: "فایل APK در فضای ذخیره‌سازی خصوصی ثبت شد.",
+        audit_warning: auditRecorded ? null : "ثبت رویداد ممیزی انجام نشد."
+      });
     } catch {
-      if (ownsObject) {
+      if (ownsObject && !appCreated) {
         try { await client.send(new DeleteObjectCommand(params)); } catch {}
       }
       return json(res, 500, { error: "بررسی یا ثبت فایل APK در فضای ذخیره‌سازی ناموفق بود." });
