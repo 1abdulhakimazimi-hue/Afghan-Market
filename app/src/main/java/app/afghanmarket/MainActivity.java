@@ -21,6 +21,9 @@ public class MainActivity extends Activity {
  private DownloadManager dm;
  private SharedPreferences downloadState;
  private long active=-1;
+ private long lastProgressBytes=0;
+ private long lastProgressAt=0;
+ private long currentSpeedBytesPerSecond=0;
  private Handler handler=new Handler(Looper.getMainLooper());
  private LinearLayout downloadPanel;
  private ProgressBar progress;
@@ -42,13 +45,16 @@ public class MainActivity extends Activity {
      int status=cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
      long total=cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
      long done=cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+     long sampleTime=SystemClock.elapsedRealtime();
+     currentSpeedBytesPerSecond=lastProgressAt>0&&sampleTime>lastProgressAt&&done>=lastProgressBytes?((done-lastProgressBytes)*1000L)/(sampleTime-lastProgressAt):0;
+     lastProgressBytes=done;lastProgressAt=sampleTime;
      if(total>0){
       int percent=(int)Math.min(100,(done*100L)/total);
       progress.setIndeterminate(false);progress.setMax(100);progress.setProgress(percent);
-      progressText.setText("در حال دریافت: "+percent+"٪");setPageDownloadState("downloading",percent);
+      progressText.setText("در حال دریافت: "+percent+"٪");setPageDownloadState("downloading",percent,done,total,currentSpeedBytesPerSecond);
      }else{
       progress.setIndeterminate(true);
-      progressText.setText("در حال دریافت برنامه…");setPageDownloadState("downloading",0);
+      progressText.setText("در حال دریافت برنامه…");setPageDownloadState("downloading",0,done,total,currentSpeedBytesPerSecond);
      }
      if(status==DownloadManager.STATUS_SUCCESSFUL){
       polling=false;progress.setIndeterminate(false);progress.setProgress(100);
@@ -74,9 +80,10 @@ public class MainActivity extends Activity {
   if(bytes<1024*1024)return String.format(Locale.US,"%.0f کیلوبایت",bytes/1024.0);
   return String.format(Locale.US,"%.1f مگابایت",bytes/(1024.0*1024.0));
  }
- private void setPageDownloadState(String state,int percent){
+ private void setPageDownloadState(String state,int percent){setPageDownloadState(state,percent,0,0,0);}
+ private void setPageDownloadState(String state,int percent,long downloaded,long total,long speed){
   if(web==null)return;
-  String script="if(window.AfghanMarketDownloadState){window.AfghanMarketDownloadState('"+state+"',"+percent+");}";
+  String script="if(window.AfghanMarketDownloadState){window.AfghanMarketDownloadState('"+state+"',"+percent+","+downloaded+","+total+","+speed+");}";
   web.post(()->web.evaluateJavascript(script,null));
  }
  private void showDownloadPanel(){
@@ -107,6 +114,7 @@ public class MainActivity extends Activity {
   request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
   request.setAllowedOverMetered(true);request.setAllowedOverRoaming(true);
   request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"afghan-market-app-"+now+".apk");
+  lastProgressBytes=0;lastProgressAt=SystemClock.elapsedRealtime();currentSpeedBytesPerSecond=0;
   active=dm.enqueue(request);
   saveActiveDownload();
   showDownloadPanel();polling=true;handler.removeCallbacks(progressPoll);handler.post(progressPoll);
