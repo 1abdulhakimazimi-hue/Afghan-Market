@@ -6,7 +6,7 @@ on:
       - 'qa-http/**'
       - '.github/workflows/qa-http-package.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   package-function:
     runs-on: ubuntu-latest
@@ -25,6 +25,17 @@ jobs:
           npx esbuild qa-http/index.mjs --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.mjs --banner:js='import{createRequire}from"node:module";const require=createRequire(import.meta.url);'
           cd dist
           zip -q ../qa-http-function.zip index.mjs
+      - name: Publish bundle source to isolated QA branch for private Neon bootstrap
+        run: |
+          mkdir -p qa-http-dist
+          cp dist/index.mjs qa-http-dist/index.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add qa-http-dist/index.mjs
+          if ! git diff --cached --quiet; then
+            git commit -m "Update isolated QA HTTP function bundle"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: afghan-market-qa-http-function
