@@ -2,7 +2,7 @@ name: Afghan Market Code Quality
 
 on:
   push:
-    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign, audit-review-fixes-2026-12-23]
+    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign, audit-review-fixes-2026-12-23, qa/autonomous-hardening-2026-12-24]
   pull_request:
     branches: [main]
 
@@ -25,6 +25,7 @@ jobs:
           set -e
           find assets scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' file; do echo "Checking $file"; node --check "$file"; done
           node scripts/test-rate-limit.mjs
+          node scripts/test-byte-range.mjs
           python3 - <<'PY'
           import pathlib
           for file in pathlib.Path('.').rglob('*.css'):
