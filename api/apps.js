@@ -11,9 +11,12 @@ import { clientIp, consumeRateLimit } from "../lib/server/rate-limit.js";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function storageClient(){
- const {S3_ENDPOINT,S3_BUCKET,S3_ACCESS_KEY_ID,S3_SECRET_ACCESS_KEY}=process.env;
+ const S3_ENDPOINT=process.env.S3_ENDPOINT||process.env.AWS_ENDPOINT_URL_S3;
+ const S3_BUCKET=process.env.S3_BUCKET;
+ const S3_ACCESS_KEY_ID=process.env.S3_ACCESS_KEY_ID||process.env.AWS_ACCESS_KEY_ID;
+ const S3_SECRET_ACCESS_KEY=process.env.S3_SECRET_ACCESS_KEY||process.env.AWS_SECRET_ACCESS_KEY;
  return S3_ENDPOINT&&S3_BUCKET&&S3_ACCESS_KEY_ID&&S3_SECRET_ACCESS_KEY
-  ?new S3Client({region:process.env.S3_REGION||"us-east-1",endpoint:S3_ENDPOINT,forcePathStyle:true,requestChecksumCalculation:"WHEN_REQUIRED",responseChecksumValidation:"WHEN_REQUIRED",credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}}):null;
+  ?new S3Client({region:process.env.S3_REGION||process.env.AWS_REGION||"us-east-2",endpoint:S3_ENDPOINT,forcePathStyle:true,requestChecksumCalculation:"WHEN_REQUIRED",responseChecksumValidation:"WHEN_REQUIRED",credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}}):null;
 }
 export default async function handler(req,res){
  if(!method(req,res,["GET","POST"]))return;
