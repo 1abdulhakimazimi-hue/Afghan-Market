@@ -20,6 +20,20 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 26
+      - name: بررسی DNS و دسترسی شبکهٔ Neon Object Storage از runner مستقل
+        env:
+          NEON_STORAGE_HOST: br-bitter-frog-boex0wqi.storage.c-11.us-east-2.aws.neon.tech
+        run: |
+          node --input-type=module <<'NODE'
+          import { lookup } from 'node:dns/promises';
+          const host = process.env.NEON_STORAGE_HOST;
+          const addresses = await lookup(host, { all: true });
+          if (!addresses.length) throw new Error('Neon storage DNS returned no addresses');
+          console.log('Neon storage DNS resolved:', addresses.map(x => x.address).join(', '));
+          const response = await fetch('https://' + host + '/', { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+          console.log('Neon storage HTTPS reachable; unauthenticated root status:', response.status);
+          await response.body?.cancel();
+          NODE
       - name: بررسی نصب وابستگی‌ها
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: بررسی آسیب‌پذیری وابستگی‌های اجرایی
