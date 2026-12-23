@@ -3,7 +3,6 @@ plugins { id 'com.android.application' }
 def signingStoreFile = System.getenv('ANDROID_KEYSTORE_PATH')
 def signingStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
 def signingKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
-def signingKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
 
 android {
  namespace 'app.afghanmarket'
@@ -19,11 +18,11 @@ android {
 
  signingConfigs {
   release {
-   if (signingStoreFile && signingStorePassword && signingKeyAlias && signingKeyPassword) {
+   if (signingStoreFile && signingStorePassword && signingKeyAlias) {
     storeFile file(signingStoreFile)
     storePassword signingStorePassword
     keyAlias signingKeyAlias
-    keyPassword signingKeyPassword
+    keyPassword signingStorePassword
    }
   }
  }
