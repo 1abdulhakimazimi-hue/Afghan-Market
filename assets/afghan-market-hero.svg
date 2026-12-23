@@ -1,1 +1,43 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 560"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#6ec7ff"/><stop offset=".55" stop-color="#1b65bc"/><stop offset="1" stop-color="#0b2f79"/></linearGradient><linearGradient id="mount" x2="0" y2="1"><stop stop-color="#d8eaff"/><stop offset="1" stop-color="#4d76a7"/></linearGradient><linearGradient id="fort" x2="0" y2="1"><stop stop-color="#e6d2a7"/><stop offset="1" stop-color="#8f7755"/></linearGradient></defs><rect width="1400" height="560" fill="url(#sky)"/><circle cx="1060" cy="105" r="65" fill="#ffe9a4" opacity=".8"/><path d="M0 350 180 190 300 285 460 130 640 310 820 145 1000 300 1170 150 1400 340V560H0Z" fill="url(#mount)" opacity=".92"/><path d="M0 390 170 280 300 365 480 245 670 395 850 250 1040 385 1220 245 1400 400V560H0Z" fill="#355b8a"/><path d="M520 360h370v130H520z" fill="url(#fort)"/><path d="M560 320h90v40h-90zm110-42h85v82h-85zm105 25h75v57h-75z" fill="#c6ad7e"/><path d="M545 320v-42h35v42m95 0v-58h34v58m90 0v-48h34v48" fill="#9d8059"/><path d="M480 490h470l-30 70H510z" fill="#1e4777"/><g transform="translate(145 80)"><path d="M0 0v390" stroke="#f8d36a" stroke-width="12"/><path d="M10 15 330 50 280 240 10 210Z" fill="#111"/><path d="m120 28 210 22-50 190-210-30Z" fill="#e52b37"/><path d="m235 40 95 10-50 190-95-10Z" fill="#159447"/><circle cx="168" cy="133" r="49" fill="none" stroke="#fff" stroke-width="5"/><path d="M143 145h50v-38h-50zm-12 17h74m-60-62h45" stroke="#fff" stroke-width="5" fill="none"/><path d="M-13 0q13-34 26 0" fill="#ffd46a"/></g><path d="M0 520q350-50 700 0t700 0v40H0z" fill="#082b78" opacity=".45"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 650" role="img" aria-label="کوهستان، دژ تاریخی و پرچم افغانستان">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#69c8ff"/><stop offset=".58" stop-color="#1b67b6"/><stop offset="1" stop-color="#071e55"/></linearGradient>
+ <linearGradient id="snow" x2="0" y2="1"><stop stop-color="#f7fbff"/><stop offset="1" stop-color="#8baed0"/></linearGradient>
+ <linearGradient id="rock" x2="0" y2="1"><stop stop-color="#b5a17f"/><stop offset="1" stop-color="#554a43"/></linearGradient>
+ <linearGradient id="water" x2="0" y2="1"><stop stop-color="#4bb5d7"/><stop offset="1" stop-color="#0b3d77"/></linearGradient>
+ <linearGradient id="flag" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dce7f3"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<rect width="1600" height="650" fill="url(#sky)"/>
+<circle cx="1270" cy="112" r="68" fill="#ffe8a6" opacity=".8"/>
+<circle cx="1270" cy="112" r="100" fill="#ffe8a6" opacity=".18" filter="url(#glow)"/>
+<g fill="#eaf7ff" opacity=".55"><path d="M770 100q42-44 84 0 34-30 70 0 35-12 57 20H740q4-18 30-20z"/><path d="M1100 190q35-38 70 0 30-22 60 0 24-10 42 17h-190q2-12 18-17z"/></g>
+<path d="M0 400 180 230 310 320 480 125 655 330 830 150 1020 340 1190 180 1390 350 1600 220V650H0Z" fill="#a8c8e5"/>
+<path d="m370 235 110-110 112 205-73-57-37 25-42-34-31 16zM740 245 830 150l125 190-70-48-46 26-43-31-31 13zM1120 270l70-90 110 170-60-45-39 21-40-26-26 8z" fill="url(#snow)"/>
+<path d="M0 445 190 315 350 405 520 260 700 430 900 280 1080 435 1270 300 1450 420 1600 340V650H0Z" fill="#496d91"/>
+<path d="M0 500 170 395 350 480 540 355 730 510 930 360 1120 500 1320 370 1500 490 1600 430V650H0Z" fill="#274f79"/>
+<!-- Historic fortress on the mountain ridge -->
+<g transform="translate(840 300)">
+ <path d="M0 105 36 42h340l38 63v128H0z" fill="url(#rock)" stroke="#ead6ad" stroke-width="5"/>
+ <path d="M28 52V4h62v48m32 0V-18h68v70m34 0V2h65v50m28 0V-8h57v60" fill="#c7b38e" stroke="#5d5145" stroke-width="5"/>
+ <path d="M20 110h370v30H20z" fill="#806b54"/>
+ <g fill="#263e5b"><path d="M65 150h32v82H65zM150 140h36v92h-36zM245 151h32v81h-32zM330 144h28v88h-28z"/></g>
+ <path d="M175 232v-75q0-30 32-30t32 30v75" fill="#192e4a"/>
+ <g fill="#e7d5b1"><path d="M10 92h390v10H10zM0 225h414v10H0z"/></g>
+</g>
+<!-- Valley and river -->
+<path d="M0 530q230-70 420 12t380-6 420 4 380-20v130H0z" fill="#315c65"/>
+<path d="M0 580q240-40 460 8t390-2 390 4 360-10v70H0z" fill="url(#water)" opacity=".85"/>
+<path d="M0 560q250-28 470 15t400-4 390 0 340-12" fill="none" stroke="#bcecff" stroke-width="5" opacity=".35"/>
+<!-- Afghan flag on a prominent pole -->
+<g transform="translate(170 90)">
+ <path d="M0 0v420" stroke="#f5d16b" stroke-width="11" stroke-linecap="round"/>
+ <path d="M10 16q92-18 182 6v170q-90-20-182-2z" fill="#111"/>
+ <path d="M10 72q92-18 182 6v58q-90-20-182-2z" fill="#e52b37"/>
+ <path d="M10 130q92-18 182 6v56q-90-20-182-2z" fill="#159447"/>
+ <path d="M97 78v75m-20-37h40m-33-20h26m-26 39h26" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+</g>
+<!-- Stylized soaring bird -->
+<path d="M1200 240q52-62 120-28 45-36 104-18-39 9-52 30 55-7 93 23-76-17-130 21-48-28-93-8-19-9-42-20z" fill="#f3f8ff" opacity=".92"/>
+<path d="M1300 222q-52-43-88-22 34 3 49 24-34-4-55 12 51-12 88 13" fill="none" stroke="#d8eaff" stroke-width="5"/>
+<g fill="#fff" opacity=".12"><path d="M0 0h1600v650H0z"/></g>
+</svg>

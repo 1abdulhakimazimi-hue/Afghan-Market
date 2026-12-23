@@ -1,1 +1,0 @@
-(()=>{try{const dark=localStorage.getItem('am_dark');if(dark!==null&&JSON.parse(dark))document.documentElement.dataset.amTheme='dark';}catch{}})();

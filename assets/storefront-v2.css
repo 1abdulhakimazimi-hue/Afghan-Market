@@ -126,3 +126,103 @@ th{background:#edf4ff!important;color:#18376e!important}
 .app-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 @media(max-width:760px){.quick-actions{gap:7px}.quick-action{min-height:54px;gap:5px;padding:8px 4px;font-size:10px;flex-direction:column}.quick-action span{width:30px;height:30px;font-size:18px}.categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}.app-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @media(max-width:480px){.quick-actions{margin:10px 0 16px}.quick-action{min-height:52px;font-size:9px}.categories{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}.category{padding:9px 3px!important}.category .emoji{width:34px;height:34px;font-size:18px}.category b{font-size:9px}.category small{font-size:7px}.app-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}.app-card,.app-grid>.app{padding:7px 4px!important}.app-card .appicon,.app-grid>.app .appicon{width:52px!important;height:52px!important;flex-basis:52px!important}.app-card h3,.app-grid>.app h3{font-size:9px!important}}
+
+
+/* Approved Afghan Market reference design — shared across every screen */
+:root{--am-blue:#0754d9;--am-blue2:#1685ff;--am-navy:#071b4e;--am-gold:#f5c842;--am-green:#18a765;--am-bg:#f3f7ff;--am-ink:#10234a;--am-muted:#71809a;--am-line:#e2eaf7}
+html,body{font-family:Tahoma,Arial,sans-serif}
+body{background:var(--am-bg)!important;color:var(--am-ink)!important}
+header,.top,.am-site-header{background:linear-gradient(112deg,#061b55 0%,#0754d9 62%,#1685ff 100%)!important;color:#fff!important}
+.brandmark,.app-brand img,.am-brand img{border:2px solid #f5c842!important;box-shadow:0 5px 16px #001c5a55!important}
+.brandmark img,.app-brand img,.am-brand img{object-fit:contain!important}
+.app-brand{display:inline-flex!important;align-items:center!important;gap:10px!important;color:#fff!important;font-weight:900!important}
+.app-brand img{width:46px!important;height:46px!important;border-radius:14px!important;background:#fff!important;padding:2px!important}
+.app-brand small{display:block!important;color:#ffdf42!important;font-size:10px!important;direction:ltr!important;line-height:1.2!important}
+.hero{padding-top:14px!important}
+.hero>div:first-child{min-height:258px!important;padding:30px 28px!important;border-radius:23px!important;background:linear-gradient(90deg,rgba(4,23,67,.80),rgba(4,38,103,.30)),url('/assets/afghan-market-hero.svg') center/cover!important;border:1px solid #ffffff50!important;box-shadow:0 15px 34px #06245c40!important}
+.hero .eyebrow{display:inline-flex!important;background:#ffffff20!important;border:1px solid #ffffff66!important;color:#fff!important;padding:6px 13px!important;border-radius:30px!important}
+.hero h1{font-size:clamp(25px,4.2vw,40px)!important;line-height:1.5!important;text-shadow:0 2px 12px #001b4f80!important}
+.hero p{font-size:14px!important;color:#f1f6ff!important}
+.hero .searchbox{max-width:560px!important;box-shadow:0 8px 24px #001b4f55!important}
+.quick-actions{grid-template-columns:repeat(6,minmax(0,1fr))!important;margin:15px 0 20px!important}
+.quick-action{background:linear-gradient(145deg,#0b4db8,#071b4e)!important;border:1px solid #e6bf45!important;min-height:66px!important;flex-direction:column!important;gap:4px!important;color:#fff!important}
+.quick-action span{background:#f5c842!important;color:#08245f!important}
+.trust-row{gap:10px!important}
+.freedom{background:linear-gradient(90deg,rgba(4,20,58,.86),rgba(5,46,124,.48)),url('/assets/afghan-market-hero.svg') center/cover!important;color:#fff!important;border:1px solid #d5e4ff!important;min-height:160px!important;overflow:hidden!important}
+.freedom h2,.freedom p,.freedom small{color:#fff!important;text-shadow:0 1px 8px #001b4f88!important}
+.freedom-symbol{background:#ffffff20!important;color:#fff!important;border:1px solid #ffffff55!important}
+.section-head h2{color:#10234a!important}
+.categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.category{min-height:105px!important;justify-content:center!important}
+.app-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+.app-card{border-radius:18px!important;transition:transform .18s ease,box-shadow .18s ease!important}
+.app-card:hover{transform:translateY(-3px)!important;box-shadow:0 12px 25px #0b347022!important}
+.banner-fast{background:linear-gradient(120deg,#6e31d5,#0754d9)!important}
+.banner-safe{background:linear-gradient(120deg,#17a967,#087b4b)!important}
+.service-row{background:#fff!important;border-color:var(--am-line)!important;box-shadow:var(--am-shadow)!important}
+.mobile-dock{border-radius:17px 17px 0 0!important}
+.page,.page-wrap{padding-top:24px!important}
+.hero-box,.head{background:linear-gradient(115deg,#061b55,#0754d9 58%,#1685ff)!important;border:1px solid #ffffff55!important;box-shadow:0 12px 28px #073a9a25!important}
+.history-item,.group,.account-box,.contact-card,.about-panel,.dev-form-card,.dev-info,.dev-note{border-radius:18px!important}
+.btn,.app-download,.download{transition:filter .15s ease,transform .15s ease!important}
+.btn:active,.app-download:active,.download:active{transform:scale(.98)!important}
+body:has(.app-head) .app-nav-actions .back{border-radius:12px!important;background:#ffffff18!important;color:#fff!important}
+body:has(.profile) .top .brand{color:#fff!important}
+body:has(.profile) .top .nav>div a,body:has(.profile) .top .nav>div button{border-radius:11px!important;background:#ffffff18!important;color:#fff!important;border:1px solid #ffffff55!important;padding:8px 11px!important}
+
+/* Admin dashboard: match the dark-blue sidebar, green active state and four colored KPI cards */
+body:has(.shell){padding:0!important;background:#f2f6fd!important}
+.shell{grid-template-columns:280px minmax(0,1fr)!important;direction:rtl!important}
+.side{background:linear-gradient(180deg,#071b4e 0%,#092c72 58%,#06143a 100%)!important;color:#fff!important;padding:22px 16px!important}
+.side .brand{border-bottom:1px solid #ffffff20!important}
+.side .mark{background:#fff!important;border:2px solid #f4c842!important;overflow:hidden!important;padding:2px!important}
+.side .mark img{width:100%!important;height:100%!important;object-fit:contain!important;border-radius:10px!important}
+.side .brand b{color:#fff!important}.side .brand small{color:#b9d1f6!important}
+.side .navtitle{color:#9db7df!important}
+.side .nav button{color:#e5efff!important;border-radius:12px!important;padding:12px!important}
+.side .nav button.active{background:linear-gradient(100deg,#16a765,#0b8d57)!important;color:#fff!important;box-shadow:0 7px 18px #00a66b35!important}
+.side .nav button:hover:not(.active){background:#ffffff16!important}
+.side .nav .ico{color:inherit!important}
+.side .sidefoot{border-top:1px solid #ffffff24!important;color:#c4d6f4!important;background:linear-gradient(135deg,#0c347b,#071b4e)!important;border-radius:15px!important;margin-top:24px!important}
+.topbar{background:#fff!important;border-bottom:1px solid #e1e9f5!important;box-shadow:0 5px 18px #0a2c6410!important;padding:0 26px!important}
+.admin-slogan{color:#0754d9!important;font-weight:900!important}
+.admin-verified{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#16a765;color:#fff;font-size:10px}
+.admin-role{color:#71809a!important}
+.profile .avatar{background:#e8f5ff!important;color:#0754d9!important;border:2px solid #c8defe!important}
+.welcome{border-radius:20px!important;background:linear-gradient(110deg,#08245f,#0754d9 65%,#1685ff)!important;color:#fff!important;box-shadow:0 12px 28px #073a9a25!important}
+.welcome h1,.welcome p,.welcome .eyebrow{color:#fff!important}
+.welcome .welcome-tag{background:#ffffff20!important;border:1px solid #ffffff45!important;color:#fff!important}
+.premium-stats .metric{border:0!important;color:#fff!important;overflow:hidden!important;position:relative!important}
+.premium-stats .metric strong,.premium-stats .metric small,.premium-stats .metric-label{color:#fff!important}
+.premium-stats .metric-icon{background:#ffffff25!important;color:#fff!important;border:1px solid #ffffff35!important}
+.premium-stats .metric-download{background:linear-gradient(135deg,#7650d8,#4b35a9)!important}
+.premium-stats .metric-apps{background:linear-gradient(135deg,#18b978,#087d55)!important}
+.premium-stats .metric-users{background:linear-gradient(135deg,#2386e8,#0754b8)!important}
+.premium-stats .metric-rating{background:linear-gradient(135deg,#f3a83b,#d77819)!important}
+.shell .card,.shell .chart-card,.shell .health-card,.shell .quick-card{border-radius:17px!important;border:1px solid #e1e9f5!important;box-shadow:0 8px 24px #0b347010!important}
+.shell .btn:not(.light){background:#0754d9!important}
+.shell .btn.light{background:#eaf2ff!important;color:#0754d9!important}
+.shell th{background:#edf4ff!important;color:#18376e!important}
+.auth-gate{background:radial-gradient(circle at 20% 20%,#1685ff35,transparent 30%),linear-gradient(135deg,#061b55,#0754d9)!important}
+.auth-card{border-radius:22px!important;border:1px solid #dce8fa!important;box-shadow:0 22px 60px #00143d55!important}
+.auth-logo{width:76px!important;height:76px!important;border-radius:20px!important;background:#fff!important;border:2px solid #f4c842!important;overflow:hidden!important;padding:4px!important}
+.auth-logo img{width:100%!important;height:100%!important;object-fit:contain!important}
+@media(max-width:900px){.shell{grid-template-columns:235px minmax(0,1fr)!important}}
+@media(max-width:760px){
+ .quick-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .app-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .shell{grid-template-columns:minmax(0,1fr)!important}
+ .side{position:fixed!important;right:0!important;top:0!important;bottom:0!important;width:280px!important;height:100dvh!important;z-index:120!important;transform:translateX(110%);transition:transform .2s ease!important}
+ .side.open{transform:translateX(0)!important}
+ .topbar{padding:0 12px!important}
+ .content{padding:18px 13px 36px!important}
+ .premium-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:480px){
+ .hero>div:first-child{min-height:235px!important;padding:22px 15px!important}
+ .quick-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .app-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ .category{min-height:90px!important}
+ .premium-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}

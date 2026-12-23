@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Afghan Market"><defs><linearGradient id="b" x2="1" y2="1"><stop stop-color="#062b79"/><stop offset="1" stop-color="#0754d9"/></linearGradient><linearGradient id="a" x2="1" y2="1"><stop stop-color="#24a5ff"/><stop offset="1" stop-color="#0744bd"/></linearGradient></defs><rect width="128" height="128" rx="28" fill="url(#b)"/><path d="M23 45h82l8 63H15z" fill="#fff" stroke="#d7e8ff" stroke-width="3"/><path d="M42 47V34a22 22 0 0 1 44 0v13" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="m38 87 27-48 30 48H77L65 67 54 87Z" fill="url(#a)"/><path d="m40 91 56-23-8 12-55 23Z" fill="#ffb31a"/><path d="M19 111h90" stroke="#ffd52f" stroke-width="4" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="لوگوی افغان مارکت">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#092b78"/><stop offset=".58" stop-color="#0754d9"/><stop offset="1" stop-color="#1685ff"/></linearGradient>
+ <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dceaff"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a4"/><stop offset=".5" stop-color="#f6c842"/><stop offset="1" stop-color="#d68c17"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#00133e" flood-opacity=".5"/></filter>
+</defs>
+<rect x="3" y="3" width="122" height="122" rx="28" fill="url(#bg)" stroke="url(#gold)" stroke-width="4"/>
+<path d="M13 85 Q36 50 58 74 T116 48" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+<path d="M13 91 Q37 57 59 81 T116 55" fill="none" stroke="#e52b37" stroke-width="7" stroke-linecap="round"/>
+<path d="M13 97 Q38 64 60 88 T116 62" fill="none" stroke="#159447" stroke-width="7" stroke-linecap="round"/>
+<g filter="url(#shadow)">
+ <path d="M29 43h70l7 65H22z" fill="url(#bag)" stroke="#f7d15a" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M45 45V33a19 19 0 0 1 38 0v12" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+ <path d="M38 88 64 47 91 88H77L64 68 51 88Z" fill="#0754d9"/>
+ <path d="M45 95 91 75" stroke="#f39a22" stroke-width="6" stroke-linecap="round"/>
+ <path d="M50 101 92 83" stroke="#16a765" stroke-width="4" stroke-linecap="round"/>
+</g>
+<path d="M17 112h94" stroke="url(#gold)" stroke-width="3" stroke-linecap="round"/>
+</svg>
