@@ -122,16 +122,19 @@ for (const [name, url] of routes) {
         if (!visible) failures.push('admin section did not open: ' + section);
         if (section === 'apps') {
           await page.locator('[data-toggle-app="101"]').click();
+          await page.waitForTimeout(120);
           if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/apps')) failures.push('admin app status action did not submit');
         }
         if (section === 'submissions') {
           const screenshotLinks = await page.locator('#subBody a').evaluateAll(els => els.map(el => el.href));
           if (screenshotLinks.length !== 1 || !screenshotLinks[0].startsWith('https://qa.local/')) failures.push('admin submissions rendered an unsafe screenshot URL');
           await page.locator('#subBody button').first().click();
+          await page.waitForTimeout(150);
           if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/submissions')) failures.push('admin submission approval action did not submit');
         }
         if (section === 'users') {
           await page.locator('[data-user="qa-user"]').click();
+          await page.waitForTimeout(120);
           if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/users')) failures.push('admin user status action did not submit');
         }
         if (section === 'reports') {
