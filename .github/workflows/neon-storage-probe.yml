@@ -1,0 +1,30 @@
+name: Afghan Market Neon Storage QA
+
+on:
+  push:
+    branches: [qa/autonomous-hardening-2026-12-24]
+    paths:
+      - '.github/workflows/neon-storage-probe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  storage-transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: انتقال واقعی فایل آزمایشی به Neon و تطبیق محتوای دریافتی
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error --retry 2 --retry-delay 2 --max-time 90 'https://br-bitter-frog-boex0wqi-storageqa24x8m2k.compute.c-11.us-east-2.aws.neon.tech/?run=1')"
+          printf '%s\n' "$response"
+          printf '%s' "$response" | node --input-type=module -e '
+            let body = "";
+            for await (const chunk of process.stdin) body += chunk;
+            const result = JSON.parse(body);
+            if (!result.ok) {
+              console.error("Neon storage transfer verification failed:", result);
+              process.exit(1);
+            }
+            console.log("Verified: PUT, HEAD, full GET, Range GET 206, SHA-256 equality, and cleanup.");
+          '
