@@ -299,7 +299,8 @@ $('newApp').onclick=async()=>{
 };
 // فهرست کاربران از API امن مدیر خوانده می‌شود.
 // گزارش‌های واقعی از API امن مدیر خوانده می‌شوند.
-$('export').onclick=()=>{const rows=[['نام','دسته‌بندی','نسخه','وضعیت'],...apps.map(a=>[a.name,a.category,a.version,a.status])];const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='afghan-market-apps.csv';a.click();URL.revokeObjectURL(url);};
+function csvCell(value){const raw=String(value??'');const protectedValue=/^[\u0000-\u0020]*[=+@-]/.test(raw)?"'"+raw:raw;return '"'+protectedValue.replace(/"/g,'""')+'"';}
+$('export').onclick=()=>{const rows=[['نام','دسته‌بندی','نسخه','وضعیت'],...apps.map(a=>[a.name,a.category,a.version,a.status])];const csv='\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='afghan-market-apps.csv';a.click();URL.revokeObjectURL(url);};
 window.addEventListener('admin-authenticated',()=>{renderApps();renderSubs();renderUsers();loadOverview();loadPopularApps();});
 </script>
 <script>

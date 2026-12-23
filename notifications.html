@@ -19,6 +19,8 @@
 <script>
 async function loadNotices(){
  const list=document.getElementById('noticeList'),empty=document.getElementById('noticeEmpty');
+ let enabled=true;try{const saved=localStorage.getItem('am_notices');if(saved!==null)enabled=JSON.parse(saved)!==false}catch{}
+ if(!enabled){list.replaceChildren();empty.style.display='block';empty.textContent='اعلان‌های فروشگاه در تنظیمات خاموش است.';return;}
  try{
   const response=await fetch('/api/apps?announcements=1',{cache:'no-store'});
   const data=await response.json();

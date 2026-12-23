@@ -377,6 +377,9 @@ function setAuthMode(mode){
  document.getElementById('accountSubmit').textContent=mode==='login'?'ورود به حساب':'ساخت حساب کاربری';
  document.getElementById('accountMessage').textContent='';
 }
+if(new URLSearchParams(location.search).get('login')==='1'){
+ accountModal.classList.add('open');accountModal.setAttribute('aria-hidden','false');setAuthMode('login');refreshAccount();
+}
 async function refreshAccount(){
  try{
   const r=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});const d=await r.json();
