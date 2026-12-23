@@ -54,3 +54,10 @@ body:has(.shell) #amVoiceWelcome{display:none!important}
 
 /* Use the exact landscape and flag crop from the approved storefront reference */
 body:has(.quick-actions) .hero>div:first-child{background-image:linear-gradient(90deg,rgba(5,35,110,.05) 0%,rgba(5,35,110,.22) 36%,rgba(5,35,110,.96) 62%,rgba(5,35,110,.98) 100%),url('/assets/hero-scenery.webp')!important;background-size:100% 100%,auto 100%!important;background-position:center,left center!important;background-repeat:no-repeat!important}
+
+/* Final responsive spacing for the approved banner and desktop navigation */
+@media(max-width:620px){
+ body:has(.quick-actions) .hero h1,body:has(.quick-actions) .hero p{max-width:64%!important;align-self:flex-start!important;text-align:right!important}
+ body:has(.quick-actions) .searchbox{width:64%!important;max-width:280px!important;margin-right:0!important}
+}
+@media(min-width:768px){.mobile-dock{display:none!important}}
