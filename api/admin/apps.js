@@ -62,7 +62,7 @@ export default async function handler(req, res) {
           };
         },
         onUploadCompleted: async ({ blob, tokenPayload }) => {
-          if (!/^apks\\/[a-zA-Z0-9._-]{1,120}\\.apk$/i.test(blob?.pathname || "") || blob.pathname.includes("..")) {
+          if (!/^apks\/[a-zA-Z0-9._-]{1,120}\.apk$/i.test(blob?.pathname || "") || blob.pathname.includes("..")) {
             throw new Error("مسیر فایل APK معتبر نیست.");
           }
           let uploadClaims;
