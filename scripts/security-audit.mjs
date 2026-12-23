@@ -69,7 +69,7 @@ console.log(JSON.stringify({
   html_files: htmlCount,
   css_files: cssCount,
   javascript_files: jsCount,
-  dynamic_html_insertion_sites_reviewed_by_existing_qa: innerHtmlSites,
+  dynamic_html_insertion_sites_found: innerHtmlSites,
   local_resource_references_checked: assetRefs.length,
   findings
 }, null, 2));
