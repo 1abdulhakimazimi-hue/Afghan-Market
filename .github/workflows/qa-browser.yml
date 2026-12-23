@@ -1,0 +1,39 @@
+name: Afghan Market PR Preview QA
+on:
+  push:
+    branches:
+      - qa-pr19-current
+      - qa-pr19-final
+    paths:
+      - '.github/workflows/qa-browser.yml'
+      - 'qa/**'
+      - '*.html'
+      - 'assets/**'
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install browser test runner
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Start local preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/afghan-market-http.log 2>&1 &
+          echo $! >/tmp/afghan-market-http.pid
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+      - name: Test pages, links, search, categories, icons and mobile layout
+        run: node qa/smoke.mjs
+      - name: Upload screenshots and test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr19-local-browser-qa
+          path: qa-output/
+          if-no-files-found: warn
