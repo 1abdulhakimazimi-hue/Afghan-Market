@@ -33,6 +33,9 @@ for (const file of files) {
 
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
+    if (/(?:href|src|formaction)\s*=\s*["']\s*javascript:/i.test(line)) {
+      findings.push({ file: relative, line: i + 1, type: "javascript-url" });
+    }
     if (/\beval\s*\(|new\s+Function\s*\(|document\.write\s*\(/.test(line)) {
       findings.push({ file: relative, line: i + 1, type: "dynamic-code-execution" });
     }
