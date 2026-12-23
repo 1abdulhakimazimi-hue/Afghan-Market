@@ -21,10 +21,8 @@ async function call(path, { method = "GET", body, cookie = "", headers = {} } = 
   const h = new Headers(headers);
   h.set("x-qa-key", qaKey);
   if (cookie) h.set("Cookie", cookie);
-  if (body !== undefined) {
-    h.set("Content-Type", "application/json");
-    if (!h.has("Origin")) h.set("Origin", origin);
-  }
+  if (body !== undefined) h.set("Content-Type", "application/json");
+  if (!["GET", "HEAD"].includes(method) && !h.has("Origin")) h.set("Origin", origin);
   const response = await fetch(base + path, {
     method,
     headers: h,
