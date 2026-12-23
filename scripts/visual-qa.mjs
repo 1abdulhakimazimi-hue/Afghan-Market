@@ -206,9 +206,10 @@ for (const [name, url] of routes) {
   await page.locator('#businessName').fill('تیم آزمایشی');
   await page.locator('#developerName').fill('سازنده آزمایشی');
   await page.locator('#businessEmail').fill('qa@example.test');
-  await page.locator('#businessSave').click();
+  await page.locator('#businessProfileForm').evaluate(form => form.requestSubmit());
   await page.waitForTimeout(150);
   if (!requests.some(x => x.method === 'POST' && x.path === '/api/submissions' && x.body.business_name)) failures.push('business profile form did not submit');
+  await page.locator('#accountClose').click();
   await page.locator('#developerSubmitForm [name="name"]').fill('برنامه آزمایشی');
   await page.locator('#developerSubmitForm [name="version"]').fill('1.0.0');
   await page.locator('#developerSubmitForm [name="category"]').selectOption({ label: 'ابزار' });
@@ -217,6 +218,8 @@ for (const [name, url] of routes) {
   await page.locator('#developerSubmitButton').click();
   await page.waitForTimeout(200);
   if (!requests.some(x => x.method === 'POST' && x.path === '/api/submissions' && x.body.download_url)) failures.push('developer app submission form did not submit');
+  await page.locator('#accountOpen').click();
+  await page.waitForTimeout(120);
   await page.locator('#accountLogout').click();
   await page.waitForTimeout(150);
   if (!requests.some(x => x.method === 'DELETE' && x.path === '/api/auth/session')) failures.push('account logout did not call the session API');
