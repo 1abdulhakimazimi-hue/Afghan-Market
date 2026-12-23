@@ -30,7 +30,7 @@ android {
  buildTypes {
   release {
    minifyEnabled false
-   if (signingStoreFile && signingStorePassword && signingKeyAlias && signingKeyPassword) {
+   if (signingStoreFile && signingStorePassword && signingKeyAlias) {
     signingConfig signingConfigs.release
    }
   }
