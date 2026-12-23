@@ -12,6 +12,7 @@ window.AfghanMarketDownloadState=function(state,percent,downloaded,total,speed){
  btn.classList.remove('busy','installed');
  const states={
   downloading:['در حال دریافت… '+new Intl.NumberFormat('fa-IR').format(percent||0)+'٪','busy','دریافت فایل از افغان مارکت در حال انجام است.'],
+  paused:['دانلود موقتاً متوقف شد','busy','دانلود پس از برقراری اتصال دوباره به‌صورت خودکار ادامه می‌یابد.'],
   preparing:['در حال آماده‌سازی نصب…','busy','دریافت کامل شد؛ فایل برای نصب آماده می‌شود.'],
   permission:['اجازهٔ نصب را فعال کنید','busy','برای ادامه، اجازهٔ نصب برنامه از افغان مارکت را در تنظیمات اندروید فعال کنید.'],
   installing:['در حال نصب شدن…','busy','نصب‌کنندهٔ رسمی اندروید در حال اجرا است.'],
