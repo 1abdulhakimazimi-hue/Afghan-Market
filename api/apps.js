@@ -4,12 +4,12 @@ import { get as getBlob } from "@vercel/blob";
 import { jwtVerify } from "jose";
 import { Readable } from "node:stream";
 import { parseByteRange, readByteRange } from "../lib/server/byte-range.js";
+import { fetchRelease, validReleaseUrl } from "../lib/server/release-download.js";
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
 import { requireAdmin } from "../lib/server/admin.js";
 import { clientIp, consumeRateLimit } from "../lib/server/rate-limit.js";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-function validReleaseUrl(value){try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="github.com"&&/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[^/]+\.apk$/i.test(u.pathname);}catch{return false;}}
 function storageClient(){
  const {S3_ENDPOINT,S3_BUCKET,S3_ACCESS_KEY_ID,S3_SECRET_ACCESS_KEY}=process.env;
  return S3_ENDPOINT&&S3_BUCKET&&S3_ACCESS_KEY_ID&&S3_SECRET_ACCESS_KEY
@@ -107,9 +107,8 @@ export default async function handler(req,res){
     try{
      const headers={Accept:"application/octet-stream","User-Agent":"Afghan-Market-Android-Store"};
      if(req.headers?.range)headers.Range=String(req.headers.range);
-     upstream=await fetch(stored,{method:"GET",headers,redirect:"follow"});
-    }catch{return json(res,502,{error:"اتصال به فایل برنامه برقرار نشد؛ دوباره تلاش کنید."});}
-    const finalHost=new URL(upstream.url).hostname;
+     upstream=await fetchRelease(stored,{headers});
+    }catch{return json(res,502,{error:"اتصال امن به فایل برنامه برقرار نشد؛ نشانی یا مسیر انتقال را بررسی کنید."});}
     if(upstream.status===416){
      res.statusCode=416;
      const contentRange=upstream.headers.get("content-range");
@@ -118,14 +117,14 @@ export default async function handler(req,res){
      try{await upstream.body?.cancel();}catch{}
      return res.end();
     }
-    if(!upstream.ok||!upstream.body||!(finalHost==="github.com"||finalHost==="release-assets.githubusercontent.com"||finalHost.endsWith(".githubusercontent.com"))){
+    if(!upstream.ok||!upstream.body){
      try{await upstream.body?.cancel();}catch{}
      return json(res,502,{error:"فایل APK در منبع سازنده قابل دریافت نیست."});
     }
     if(!req.headers?.range||/^bytes=0-/i.test(String(req.headers.range).trim()))await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
     res.statusCode=upstream.status===206?206:200;
     res.setHeader("Content-Type","application/vnd.android.package-archive");
-    const fileName=decodeURIComponent(new URL(stored).pathname.split("/").pop()).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120)||"application.apk";
+    const encodedName=new URL(stored).pathname.split("/").pop();let decodedName;try{decodedName=decodeURIComponent(encodedName);}catch{decodedName=encodedName;}const fileName=decodedName.replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120)||"application.apk";
     res.setHeader("Content-Disposition",`attachment; filename="${fileName}"`);
     res.setHeader("Cache-Control","private, no-store");
     res.setHeader("X-Content-Type-Options","nosniff");
