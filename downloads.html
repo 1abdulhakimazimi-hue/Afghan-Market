@@ -7,7 +7,7 @@ function render(){
  list.innerHTML=rows.length?rows.map(x=>{
   const status=labels[x.status]||'درخواست دریافت ثبت شد';
   const progress=Math.max(0,Math.min(100,Number(x.progress)||0));
-  const icon=x.icon&&(/^https:\\/\\//i.test(x.icon)||/^\\/assets\\/[a-zA-Z0-9_./-]+$/.test(x.icon))?'<img src="'+esc(x.icon)+'" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:12px">':'📦';
+  const safeIcon=String(x.icon||'');const icon=(safeIcon.startsWith('https://')||safeIcon.startsWith('/assets/'))?'<img src="'+esc(safeIcon)+'" alt="" style="width:46px;height:46px;object-fit:cover;border-radius:12px">':'📦';
   const bar=active.includes(x.status)?'<div style="height:7px;background:#e6edf8;border-radius:8px;overflow:hidden;margin-top:8px"><span style="display:block;width:'+progress+'%;height:100%;background:#0878f9;border-radius:8px"></span></div><small class="muted">'+progress+'٪</small>':'';
   return '<article class="history-item"><div style="display:flex;align-items:center;gap:10px">'+icon+'<div><b>'+esc(x.name||'برنامه')+'</b><div class="muted">'+status+' · '+(x.date?new Date(x.date).toLocaleString('fa-IR'):'')+'</div>'+bar+'</div></div><a href="/app.html?id='+encodeURIComponent(x.id)+'">صفحه برنامه ←</a></article>';
  }).join():'<div class="empty" style="display:block">هنوز دانلودی از این دستگاه ثبت نشده است.</div>';
