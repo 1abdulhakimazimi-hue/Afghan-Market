@@ -14,6 +14,9 @@ import java.util.Locale;
 public class MainActivity extends Activity {
  private static final String HOME="https://afghan-market-qwap.vercel.app/";
  private static final int REQUEST_INSTALL_PERMISSION=7102;
+ private static final int REQUEST_INSTALL_RESULT=7103;
+ private static final int REQUEST_FILE_CHOOSER=7104;
+ private static final String APK_MIME="application/vnd.android.package-archive";
  private WebView web;
  private DownloadManager dm;
  private long active=-1;
@@ -25,6 +28,7 @@ public class MainActivity extends Activity {
  private boolean polling=false;
  private Uri pendingInstallUri;
  private boolean installerLaunched=false;
+ private ValueCallback<Uri[]> filePathCallback;
  private String lastQueuedUrl="";
  private long lastQueuedAt=0;
 
@@ -75,6 +79,7 @@ public class MainActivity extends Activity {
   long now=System.currentTimeMillis();
   if(url.equals(lastQueuedUrl)&&now-lastQueuedAt<1800)return;
   lastQueuedUrl=url;lastQueuedAt=now;
+  installerLaunched=false;pendingInstallUri=null;
   Uri uri=Uri.parse(url);
   if(!"https".equalsIgnoreCase(uri.getScheme())||!HOME.startsWith(uri.getScheme()+"://"+uri.getHost()+"/")||
      !"/api/apps".equals(uri.getPath())||uri.getQueryParameter("download_id")==null){
@@ -82,7 +87,7 @@ public class MainActivity extends Activity {
   }
   if(active>=0)dm.remove(active);
   DownloadManager.Request request=new DownloadManager.Request(uri);
-  request.setMimeType("application/vnd.android.package-archive");
+  request.setMimeType(APK_MIME);
   String cookie=CookieManager.getInstance().getCookie(url);
   if(cookie!=null)request.addRequestHeader("Cookie",cookie);
   if(userAgent!=null)request.addRequestHeader("User-Agent",userAgent);
@@ -90,7 +95,7 @@ public class MainActivity extends Activity {
   request.setDescription("درصد دریافت در داخل افغان مارکت نمایش داده می‌شود");
   request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
   request.setAllowedOverMetered(true);request.setAllowedOverRoaming(true);
-  request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"afghan-market-app.apk");
+  request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"afghan-market-app-"+now+".apk");
   active=dm.enqueue(request);
   showDownloadPanel();polling=true;handler.removeCallbacks(progressPoll);handler.post(progressPoll);
  }
@@ -114,10 +119,10 @@ public class MainActivity extends Activity {
   try{
    installerLaunched=true;
    Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);
-   install.setData(pendingInstallUri);
+   install.setDataAndType(pendingInstallUri,APK_MIME);
    install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
    install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
-   startActivityForResult(install,REQUEST_INSTALL_PERMISSION);
+   startActivityForResult(install,REQUEST_INSTALL_RESULT);
    progressText.setText("فایل آماده است؛ نصب را در پنجرهٔ اندروید تأیید کنید.");
    cancelButton.setText("بستن");
    cancelButton.setOnClickListener(v->hideDownloadPanel());
@@ -159,7 +164,17 @@ public class MainActivity extends Activity {
     return false;
    }
   });
-  web.setWebChromeClient(new WebChromeClient());
+  web.setWebChromeClient(new WebChromeClient(){
+   @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){
+    if(filePathCallback!=null)filePathCallback.onReceiveValue(null);
+    filePathCallback=callback;
+    Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    pick.addCategory(Intent.CATEGORY_OPENABLE);
+    pick.setType(APK_MIME);
+    try{startActivityForResult(pick,REQUEST_FILE_CHOOSER);return true;}
+    catch(Exception e){filePathCallback=null;callback.onReceiveValue(null);Toast.makeText(MainActivity.this,"بازکردن انتخاب فایل ممکن نشد.",Toast.LENGTH_LONG).show();return false;}
+   }
+  });
   web.setDownloadListener((url,ua,cd,mime,len)->startDownload(url,ua,cd,mime));
   downloadPanel=new LinearLayout(this);downloadPanel.setOrientation(LinearLayout.VERTICAL);
   downloadPanel.setPadding(18,14,18,14);downloadPanel.setBackgroundColor(0xFF062B1B);downloadPanel.setElevation(18);
@@ -178,13 +193,22 @@ public class MainActivity extends Activity {
  }
  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
   super.onActivityResult(requestCode,resultCode,data);
+  if(requestCode==REQUEST_FILE_CHOOSER){
+   if(filePathCallback!=null){Uri selected=(resultCode==RESULT_OK&&data!=null)?data.getData():null;filePathCallback.onReceiveValue(selected==null?null:new Uri[]{selected});filePathCallback=null;}
+   return;
+  }
   if(requestCode==REQUEST_INSTALL_PERMISSION){
    if(Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls())launchInstaller();
    else{installerLaunched=false;progressText.setText("اجازهٔ نصب فعال نشد؛ برای نصب آن را فعال کنید.");cancelButton.setText("تلاش دوباره");cancelButton.setOnClickListener(v->openDownloadedPackage());}
+   return;
+  }
+  if(requestCode==REQUEST_INSTALL_RESULT){
+   installerLaunched=false;pendingInstallUri=null;
+   progressText.setText("پنجرهٔ نصب اندروید بسته شد.");cancelButton.setText("بستن");cancelButton.setOnClickListener(v->hideDownloadPanel());
   }
  }
  @Override protected void onResume(){super.onResume();if(pendingInstallUri!=null&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())launchInstaller();}
  @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);if(web!=null)web.saveState(b);}
  @Override public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
- @Override protected void onDestroy(){polling=false;handler.removeCallbacks(progressPoll);try{unregisterReceiver(receiver);}catch(Exception ignored){}if(web!=null)web.destroy();super.onDestroy();}
+ @Override protected void onDestroy(){polling=false;handler.removeCallbacks(progressPoll);if(filePathCallback!=null){filePathCallback.onReceiveValue(null);filePathCallback=null;}try{unregisterReceiver(receiver);}catch(Exception ignored){}if(web!=null)web.destroy();super.onDestroy();}
 }
