@@ -37,6 +37,14 @@ await assert.rejects(() => fetchRelease(start, {
 }), /Untrusted release redirect target/);
 assert.equal(requests, 1, "untrusted redirect targets must never be fetched");
 
+await assert.rejects(() => fetchRelease(start, {
+  fetchImpl: async () => new Response(null, {
+    status: 302,
+    headers: { location: "https://attacker.githubusercontent.com/private.apk" }
+  })
+}), /Untrusted release redirect target/);
+
+
 let redirectCount = 0;
 await assert.rejects(() => fetchRelease(start, {
   maxRedirects: 1,
