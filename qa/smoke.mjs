@@ -81,7 +81,7 @@ await mobile.evaluate((id)=>{localStorage.setItem('am_active_download_id',id);wi
 await mobile.goto('http://127.0.0.1:4173/downloads.html',{waitUntil:'networkidle'});
 report.checks.push({name:'download-progress-persisted',pass:await mobile.getByText('۴۷٪').count()>0||await mobile.getByText('47٪').count()>0});
 await mobile.evaluate(()=>window.AfghanMarketDownloadState('installed',100));
-await mobile.waitForTimeout(100);
+await mobile.reload({waitUntil:'networkidle'});
 report.checks.push({name:'download-install-status-persisted',pass:await mobile.getByText('نصب‌شده').count()>0});
 await mobile.goto('http://127.0.0.1:4173/notifications.html',{waitUntil:'networkidle'});
 report.checks.push({name:'announcement-render',pass:await mobile.getByText('اطلاعیه آزمایشی').count()>0});
