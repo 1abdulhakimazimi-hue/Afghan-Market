@@ -268,6 +268,13 @@ for (const [name, url] of routes) {
   if (!(await page.locator('#reviewMessage').innerText()).includes('نظر آزمایشی ثبت شد')) failures.push('app review form did not show success');
   await page.evaluate(() => window.AfghanMarketDownloadState('installed', 100));
   if (!(await page.locator('#download').getAttribute('class')).includes('installed')) failures.push('installed download state was not applied');
+  await page.evaluate(() => window.AfghanMarketDownloadState('downloading', 47, 1048576, 10485760, 524288));
+  const speedHint = await page.locator('#downloadHint').innerText();
+  if (!speedHint.includes('سرعت') || !speedHint.includes('کیلوبایت')) failures.push('download speed was not shown in the app detail page');
+  await page.goto(base + '/downloads.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(150);
+  const historyText = await page.locator('.history-item').first().innerText();
+  if (!historyText.includes('سرعت')) failures.push('download history did not display the active transfer speed');
   if (!requests.some(x => x.method === 'POST' && x.path === '/api/apps' && x.body.type === 'report')) failures.push('app report request was not sent');
   if (!requests.some(x => x.method === 'POST' && x.path === '/api/apps' && x.body.rating)) failures.push('app review request was not sent');
   if (errors.length) failures.push('app detail interactions: ' + errors.join(' | '));
