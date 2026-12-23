@@ -26,6 +26,7 @@ jobs:
           find assets scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' file; do echo "Checking $file"; node --check "$file"; done
           node scripts/test-rate-limit.mjs
           node scripts/test-byte-range.mjs
+          node scripts/test-release-download.mjs
           python3 - <<'PY'
           import pathlib
           for file in pathlib.Path('.').rglob('*.css'):
