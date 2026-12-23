@@ -294,12 +294,25 @@ $('newApp').onclick=async()=>{
   try{
    if(!file.name.toLowerCase().endsWith('.apk'))throw new Error('فقط فایل APK انتخاب کنید.');
    if(file.size<1||file.size>Math.max(10,Math.min(1024,Number($('settingMaxApk')?.value)||300))*1024*1024)throw new Error('اندازه فایل از سقف تعیین‌شده در تنظیمات فروشگاه بیشتر است.');
-   const {upload}=await import('https://esm.sh/@vercel/blob@3.0.1/client');
    const safeFilename=safeApkUploadFilename(file.name);
-   const blob=await upload('apks/'+safeFilename,file,{access:'private',handleUploadUrl:'/api/admin/apps',multipart:file.size>100*1024*1024});
-   const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:blob.pathname})});
-   const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
-   alert('فایل APK در فضای خصوصی ثبت شد و برنامه با موفقیت در فروشگاه منتشر شد.');await renderApps();await loadOverview();
+   const appDetails={name:name.trim(),category:category.trim(),version:version.trim(),description};
+   const s3Init=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'s3.create-upload',filename:safeFilename})});
+   if(s3Init.ok){
+    const uploadInfo=await s3Init.json();
+    const uploaded=await fetch(uploadInfo.upload_url,{method:'PUT',headers:uploadInfo.headers,body:file});
+    if(!uploaded.ok)throw new Error('بارگذاری مستقیم در فضای ذخیره‌سازی ناموفق بود؛ اتصال یا اجازهٔ CORS را بررسی کنید.');
+    const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'s3.finalize-upload',...appDetails,object_key:uploadInfo.object_key})});
+    const result=await saved.json();if(!saved.ok)throw new Error(result.error||'تأیید فایل بارگذاری‌شده ناموفق بود.');
+   }else if(s3Init.status===503){
+    const {upload}=await import('https://esm.sh/@vercel/blob@3.0.1/client');
+    const blob=await upload('apks/'+safeFilename,file,{access:'private',handleUploadUrl:'/api/admin/apps',multipart:file.size>100*1024*1024});
+    const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({...appDetails,object_key:blob.pathname})});
+    const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
+   }else{
+    const error=await s3Init.json().catch(()=>({}));
+    throw new Error(error.error||'آماده‌سازی فضای ذخیره‌سازی ناموفق بود.');
+   }
+   alert('فایل APK در فضای خصوصی ثبت و بررسی شد و برنامه با موفقیت در فروشگاه منتشر شد.');await renderApps();await loadOverview();
   }catch(e){alert(e.message||'خطا در بارگذاری برنامه.');}
  };
  picker.click();
