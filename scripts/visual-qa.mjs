@@ -78,7 +78,9 @@ for (const [name, url] of routes) {
     scrollWidth: document.documentElement.scrollWidth,
     height: document.documentElement.scrollHeight,
     title: document.title,
-    settingsNav: document.querySelector('.top .nav') ? { width: document.querySelector('.top .nav').getBoundingClientRect().width, scrollWidth: document.querySelector('.top .nav').scrollWidth, display: getComputedStyle(document.querySelector('.top .nav')).display } : null
+    settingsNav: document.querySelector('.top .nav') ? { width: document.querySelector('.top .nav').getBoundingClientRect().width, scrollWidth: document.querySelector('.top .nav').scrollWidth, display: getComputedStyle(document.querySelector('.top .nav')).display } : null,
+    freedom: document.querySelector('.freedom') ? { display: getComputedStyle(document.querySelector('.freedom')).display, height: document.querySelector('.freedom').getBoundingClientRect().height } : null,
+    categories: document.querySelector('#categories') ? { display: getComputedStyle(document.querySelector('#categories')).display, height: document.querySelector('#categories').getBoundingClientRect().height } : null
   }));
   await page.screenshot({ path: path.join(out, name + '-mobile.png'), fullPage: true });
   if (metrics.scrollWidth > metrics.width + 1) failures.push(name + ': horizontal overflow ' + metrics.scrollWidth + ' > ' + metrics.width);

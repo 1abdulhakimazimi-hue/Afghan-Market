@@ -255,3 +255,10 @@ body:has(.shell){padding:0!important;background:#f2f6fd!important}
  body:has(.group) .top .nav>a:not(.app-brand){flex:1 1 calc(50% - 5px)!important;max-width:100%!important;min-width:0!important;text-align:center!important;white-space:nowrap!important;padding:7px 8px!important;font-size:11px!important}
  body:has(.group) .top .nav>*{max-width:100%!important;min-width:0!important}
 }
+
+/* Ensure the approved homepage sections remain visible on every screen */
+body:has(.quick-actions) .freedom{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:14px!important}
+body:has(.quick-actions) #categories{display:block!important;visibility:visible!important}
+body:has(.quick-actions) #categories .categories{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+body:has(#appName) #description{color:#314767!important;opacity:1!important}
+body:has(#appName) #developer{color:#71809a!important}
