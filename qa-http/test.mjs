@@ -23,7 +23,7 @@ async function call(path, { method = "GET", body, cookie = "", headers = {} } = 
   if (cookie) h.set("Cookie", cookie);
   if (body !== undefined) {
     h.set("Content-Type", "application/json");
-    h.set("Origin", origin);
+    if (!h.has("Origin")) h.set("Origin", origin);
   }
   const response = await fetch(base + path, {
     method,
