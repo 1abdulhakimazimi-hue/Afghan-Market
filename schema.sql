@@ -122,3 +122,15 @@ CREATE TABLE IF NOT EXISTS app_reviews (
 
 CREATE INDEX IF NOT EXISTS app_reviews_app_created_idx
   ON app_reviews(app_id, created_at DESC);
+
+
+-- اطلاعیه‌های عمومی افغان مارکت
+CREATE TABLE IF NOT EXISTS store_announcements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title VARCHAR(140) NOT NULL,
+  body TEXT NOT NULL,
+  created_by VARCHAR(254) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  published BOOLEAN NOT NULL DEFAULT true
+);
+CREATE INDEX IF NOT EXISTS store_announcements_published_idx ON store_announcements(published, created_at DESC);

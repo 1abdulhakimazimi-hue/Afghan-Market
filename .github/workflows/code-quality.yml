@@ -2,7 +2,7 @@ name: Afghan Market Code Quality
 
 on:
   push:
-    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign]
+    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign]
   pull_request:
     branches: [main]
 
@@ -22,6 +22,14 @@ jobs:
         run: |
           set -e
           for file in assets/*.js; do echo "Checking $file"; node --check "$file"; done
+          python3 - <<'PY'
+          import pathlib
+          for file in pathlib.Path('.').rglob('*.css'):
+            source = file.read_text(encoding='utf-8')
+            if source.count('{') != source.count('}'):
+              raise SystemExit(f"Unbalanced CSS braces: {file}")
+            print(f"Balanced CSS: {file}")
+          PY
           node -e "for (const f of ['package.json','vercel.json','manifest.webmanifest']) JSON.parse(require('node:fs').readFileSync(f, 'utf8'))"
           python3 - <<'PY'
           import pathlib, xml.etree.ElementTree as ET
@@ -49,7 +57,7 @@ jobs:
           import os from 'node:os';
           import path from 'node:path';
           import { spawnSync } from 'node:child_process';
-          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html', 'settings.html', 'apps.html', 'categories.html', 'about.html', 'contact.html', 'downloads.html'];
+          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html', 'settings.html', 'apps.html', 'categories.html', 'about.html', 'contact.html', 'downloads.html', 'favorites.html', 'notifications.html'];
           const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'afghan-market-js-'));
           let count = 0;
           for (const file of files) {

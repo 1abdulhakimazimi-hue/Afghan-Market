@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18a957">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0754d9">
 <title>پنل مدیریت | افغان مارکت</title>
 <style>
 :root{--deep:#073d2b;--green:#087b4b;--mint:#e8f5ed;--bg:#f4f7f5;--ink:#17251e;--muted:#758279;--line:#e4ebe6;--white:#fff;--gold:#e5ad36;--red:#c94c4c;--shadow:0 10px 30px #153d2910}
@@ -100,11 +100,16 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
   .shell.authenticated .premium-main{grid-template-columns:minmax(0,1fr)}
 }
 
-</style><link rel="icon" type="image/svg+xml" href="/assets/afghan-market-icon.svg"><link rel="stylesheet" href="/assets/apkpure-inspired.css"><link rel="apple-touch-icon" href="/assets/afghan-market-icon.svg"><link rel="manifest" href="/manifest.webmanifest"></head>
+</style><link rel="icon" type="image/svg+xml" href="/assets/afghan-market-icon.svg"><link rel="stylesheet" href="/assets/apkpure-inspired.css"><link rel="stylesheet" href="/assets/storefront-v2.css">
+<link rel="stylesheet" href="/assets/brand-system.css">
+<style>
+.premium-stats .metric-label,.premium-stats .metric small{color:#30435c!important}.premium-stats .metric strong{color:#142c49!important}
+@media(max-width:850px){.shell.authenticated .side{position:fixed!important;right:-300px!important;left:auto!important;top:0!important;bottom:0!important;width:280px!important;height:100dvh!important;transform:none!important;z-index:10000!important;transition:right .2s ease!important}.shell.authenticated .side.open{right:0!important;transform:none!important}}
+</style><link rel="apple-touch-icon" href="/assets/afghan-market-icon.svg"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/assets/approved-reference.css"></head>
 <body>
 <div class="auth-gate" id="authGate">
   <form class="auth-card" id="loginForm">
-    <div class="auth-logo">ا</div>
+    <div class="auth-logo"><img src="/assets/afghan-market-icon.svg" alt="لوگوی افغان مارکت"></div>
     <h1>ورود مدیر افغان مارکت</h1>
     <p>این بخش فقط برای مدیر اصلی فروشگاه است.</p>
     <label for="adminEmail">ایمیل مدیر</label>
@@ -117,7 +122,7 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
 </div>
 <div class="shell">
 <aside class="side" id="side">
-<div class="brand"><div class="mark">ا</div><div><b>افغان مارکت</b><small>مرکز مدیریت فروشگاه</small></div></div>
+<div class="brand"><div class="mark"><img src="/assets/afghan-market-icon.svg" alt="لوگوی افغان مارکت"></div><div><b>افغان مارکت</b><small>Afghan Market · مرکز مدیریت</small></div></div>
 <div class="navtitle">منوی اصلی</div><nav class="nav" id="nav">
 <button class="active" data-page="overview"><span class="ico">▦</span>داشبورد</button>
 <button data-page="apps"><span class="ico">▣</span>مدیریت برنامه‌ها</button>
@@ -131,7 +136,7 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
 <div class="sidefoot">نسخه طراحی پنل ۱.۰<br>افغان مارکت © ۲۰۲۶</div>
 </aside>
 <section class="main">
-<header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="mobilemenu" id="menu">☰</button><span class="crumb">مدیریت فروشگاه / <b id="crumb">داشبورد</b></span><a class="btn light" href="/settings.html">تنظیمات نمایش</a></div><div class="profile"><div class="avatar">م</div><div><b>مدیر اصلی</b><br><span style="color:#7a877f">دسترسی مدیر کل</span></div><button class="btn light" id="logoutButton" type="button">خروج امن</button></div></header>
+<header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="mobilemenu" id="menu">☰</button><span class="crumb"><b class="admin-slogan">افغان مارکت</b> · اولین مارکت اپلیکیشن در افغانستان / <b id="crumb">داشبورد</b></span><a class="btn light" href="/settings.html">تنظیمات نمایش</a></div><div class="profile"><div class="avatar">ع</div><div><b>عزیز <span class="admin-verified">✓</span></b><br><span class="admin-role">مدیر ارشد · <span class="admin-online"><i></i> آنلاین</span></span></div><button class="btn light" id="logoutButton" type="button">خروج امن</button></div></header>
 <main class="content">
 <div class="notice"><b>روش ثبت APK:</b> فایل APK را مستقیماً از گوشی انتخاب و در فضای ذخیره‌سازی امن افغان مارکت بارگذاری کنید. پس از ثبت، برنامه را برای بررسی و انتشار مدیریت کنید.</div>
 <section id="page-overview">
@@ -142,7 +147,7 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
 <div class="card metric metric-users"><div class="metric-top"><span class="metric-icon">♙</span><span class="metric-label">کاربران ثبت‌شده</span></div><strong id="heroUsers">—</strong><small>حساب‌های ثبت‌شده در افغان مارکت</small></div>
 <div class="card metric metric-pending"><div class="metric-top"><span class="metric-icon">◷</span><span class="metric-label">درخواست‌های در انتظار</span></div><strong id="heroPending">—</strong><small>نیازمند بررسی و اقدام مدیر</small></div>
 </div>
-<div class="grid premium-main">
+<div class="grid admin-feature-row"><section class="card admin-chart-card"><div class="admin-chart-heading"><div><h2>آمار دانلودها</h2><p>جایگاه نمودار گزارش‌های واقعی دانلود</p></div><span class="head-icon">▥</span></div><div class="admin-chart-visual"><div class="admin-chart-empty">گزارش روزانه هنوز به پایگاه‌داده وصل نشده است.</div></div><div class="admin-chart-foot"><span>مجموع دانلودها</span><strong id="heroDownloadsMirror">از آمار اصلی پنل</strong><span>گزارش هفتگی: در انتظار اتصال</span></div></section><section class="card admin-promo-card"><div class="admin-rocket" aria-hidden="true">🚀</div><span>افغان مارکت</span><h2>همیشه در اوج</h2><p>برنامه‌ها و بازی‌های افغانستان در یک‌جا</p><a href="/" class="admin-promo-link">مشاهده فروشگاه ←</a></section></div><div class="grid premium-main">
 <div class="card chart-card"><div class="section-head"><div><h2>برنامه‌های پربازدید</h2><p>بر اساس تعداد دانلود ثبت‌شده</p></div><span class="head-icon">▥</span></div><div id="popularApps" class="popular-list"><div class="empty">در حال دریافت آمار برنامه‌ها…</div></div></div>
 <div class="card health-card"><div class="section-head"><div><h2>وضعیت فروشگاه</h2><p>بررسی اتصال سرویس‌ها</p></div><span class="head-icon green">✓</span></div><div class="health-status"><div class="health-check">✓</div><b id="healthTitle">در حال بررسی…</b><p id="overviewStatus">در حال دریافت اطلاعات سرور و پایگاه‌داده</p></div><div class="health-foot"><div><span class="health-mini green">●</span><b>پایگاه‌داده</b><small id="dbHealth">در حال بررسی</small></div><div><span class="health-mini blue">▤</span><b>مدیریت برنامه‌ها</b><small id="appHealth">در حال بررسی</small></div></div><button class="btn light refresh-btn" onclick="loadOverview();loadPopularApps()">تازه‌سازی وضعیت</button></div>
 </div>
@@ -157,7 +162,7 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
 </main></section></div>
 <script>
 let apps=[],submissions=[];
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);const setText=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
 function safe(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function loadPopularApps(){
  const box=$('popularApps');if(!box)return;
@@ -172,7 +177,7 @@ async function loadPopularApps(){
 async function loadOverview(){
  const status=$('overviewStatus'); if(status)status.textContent='در حال دریافت آمار…';
  try{const r=await fetch('/api/admin/overview',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'آمار دریافت نشد');
- const x=d.stats||{};$('heroDownloads').textContent=Number(x.total_downloads||0).toLocaleString('fa-IR');$('heroApps').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('heroUsers').textContent=Number(x.total_users||0).toLocaleString('fa-IR');$('heroPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('healthTitle').textContent='فروشگاه فعال است';$('dbHealth').textContent='متصل';$('appHealth').textContent='در دسترس';$('statApps').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('statUsers').textContent=Number(x.total_users||0).toLocaleString('fa-IR');$('statReports').textContent=Number(x.total_reports||0).toLocaleString('fa-IR');$('statPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('analyticsPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('analyticsPublished').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('analyticsReports').textContent=Number(x.total_reports||0).toLocaleString('fa-IR');$('analyticsDownloads').textContent=Number(x.total_downloads||0).toLocaleString('fa-IR');$('pendingBadge').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');if(status)status.textContent='اتصال موفق؛ آمار از پایگاه‌داده خوانده شد.';
+ const x=d.stats||{};setText('heroDownloads',Number(x.total_downloads||0).toLocaleString('fa-IR'));setText('heroApps',Number(x.published_apps||0).toLocaleString('fa-IR'));setText('heroUsers',Number(x.total_users||0).toLocaleString('fa-IR'));setText('heroPending',Number(x.pending_apps||0).toLocaleString('fa-IR'));setText('healthTitle','فروشگاه فعال است');setText('dbHealth','متصل');setText('appHealth','در دسترس');setText('statApps',Number(x.published_apps||0).toLocaleString('fa-IR'));setText('statUsers',Number(x.total_users||0).toLocaleString('fa-IR'));setText('statReports',Number(x.total_reports||0).toLocaleString('fa-IR'));setText('statPending',Number(x.pending_apps||0).toLocaleString('fa-IR'));setText('analyticsPending',Number(x.pending_apps||0).toLocaleString('fa-IR'));setText('analyticsPublished',Number(x.published_apps||0).toLocaleString('fa-IR'));setText('analyticsReports',Number(x.total_reports||0).toLocaleString('fa-IR'));setText('analyticsDownloads',Number(x.total_downloads||0).toLocaleString('fa-IR'));setText('pendingBadge',Number(x.pending_apps||0).toLocaleString('fa-IR'));if(status)status.textContent='اتصال موفق؛ آمار از پایگاه‌داده خوانده شد.';
  }catch(e){if(status)status.textContent=e.message;}
 }
 async function renderApps(){
@@ -218,7 +223,7 @@ async function renderSubs(){
  $('subBody').innerHTML='<tr><td colspan="7" class="empty">در حال دریافت درخواست‌ها…</td></tr>';
  try{const r=await fetch('/api/admin/submissions',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'دریافت درخواست‌ها ناموفق بود');submissions=d.submissions||[];
  $('subBody').innerHTML=submissions.length?submissions.map((s,i)=>'<tr><td><b>'+safe(s.name)+'</b></td><td>'+safe(s.owner_name||s.owner_email||'—')+'</td><td>'+safe(s.category||'—')+'</td><td>'+(s.file_size?Math.round(s.file_size/1048576)+' MB':'—')+'</td><td><div style="display:grid;grid-template-columns:repeat(3,42px);gap:4px">'+(Array.isArray(s.screenshots)?s.screenshots.slice(0,6):[]).map((url,j)=>'<a href="'+safe(url)+'" target="_blank" rel="noopener"><img src="'+safe(url)+'" alt="تصویر '+(j+1)+'" style="width:42px;height:62px;object-fit:cover;border-radius:5px;border:1px solid #789" loading="lazy"></a>').join('')+'</div></td><td><span class="pill">در انتظار</span></td><td><div class="actions"><button class="btn light" onclick="review('+i+',true)">تأیید</button><button class="btn danger" onclick="review('+i+',false)">رد</button></div></td></tr>').join(''):'<tr><td colspan="7" class="empty">درخواستی برای بررسی وجود ندارد.</td></tr>';
- $('statPending').textContent=submissions.length.toLocaleString('fa-IR');$('pendingBadge').textContent=submissions.length.toLocaleString('fa-IR');
+ setText('statPending',submissions.length.toLocaleString('fa-IR'));setText('pendingBadge',submissions.length.toLocaleString('fa-IR'));
  }catch(e){$('subBody').innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';}
 }
 async function review(i,approved){const s=submissions[i];let reason='';if(!approved){reason=prompt('دلیل رد درخواست را بنویسید:')||'';if(!reason.trim())return;}else if(!confirm('آیا برنامه «'+s.name+'» را تأیید و منتشر می‌کنید؟'))return;
@@ -282,7 +287,7 @@ $('newApp').onclick=async()=>{
   const file=picker.files?.[0];if(!file)return;
   try{
    if(!file.name.toLowerCase().endsWith('.apk'))throw new Error('فقط فایل APK انتخاب کنید.');
-   if(file.size<1||file.size>300*1024*1024)throw new Error('اندازه فایل باید کمتر از ۳۰۰ مگابایت باشد.');
+   if(file.size<1||file.size>Math.max(10,Math.min(1024,Number($('settingMaxApk')?.value)||300))*1024*1024)throw new Error('اندازه فایل از سقف تعیین‌شده در تنظیمات فروشگاه بیشتر است.');
    const {upload}=await import('https://esm.sh/@vercel/blob@2.0.0/client');
    const blob=await upload('apks/'+file.name,file,{access:'private',handleUploadUrl:'/api/admin/apps'});
    const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:blob.pathname})});

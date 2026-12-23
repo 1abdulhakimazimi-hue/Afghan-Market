@@ -1,1 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Afghan Market"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#25c56d"/><stop offset="1" stop-color="#08743e"/></linearGradient><linearGradient id="bag" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e6fff0"/></linearGradient></defs><rect width="128" height="128" rx="29" fill="url(#bg)"/><circle cx="101" cy="25" r="18" fill="#f4c84c"/><path d="M34 43h60l7 62H27z" fill="url(#bag)" stroke="#d4f5df" stroke-width="3" stroke-linejoin="round"/><path d="M45 48V38a19 19 0 0 1 38 0v10" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path d="M46 67h36M46 80h36M46 93h23" stroke="#159451" stroke-width="7" stroke-linecap="round"/><path d="m83 91 7 7 14-17" fill="none" stroke="#f2c94c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="لوگوی افغان مارکت؛ کیف خرید آبی با تاج و نقشه افغانستان">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0878ff"/><stop offset="1" stop-color="#041d67"/></linearGradient>
+ <linearGradient id="bag" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#1689ff"/><stop offset="1" stop-color="#0340a8"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3a1"/><stop offset=".45" stop-color="#ffc629"/><stop offset="1" stop-color="#d88900"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="12" stdDeviation="10" flood-color="#001447" flood-opacity=".45"/></filter>
+ <clipPath id="map"><path d="M139 276l26-20 27 7 19-25 34 4 22-24 23 10 20-14 24 12-4 25 25 14-13 25 14 20-22 20-8 29-29 3-18 25-28-10-19 18-25-10-26 13-21-19-28 1-13-24-25-8 9-27-12-19z"/></clipPath>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<path d="M32 390c94-60 163-48 233-6s140 36 215-16" fill="none" stroke="#7ed7ff" stroke-opacity=".18" stroke-width="8"/>
+<g filter="url(#shadow)">
+ <path d="M166 168v-27c0-49 40-89 90-89s90 40 90 89v27" fill="none" stroke="#f8fbff" stroke-width="19" stroke-linecap="round"/>
+ <path d="M91 175h330l27 258c2 19-13 35-32 35H96c-19 0-34-16-32-35z" fill="url(#bag)" stroke="#d7ecff" stroke-width="12" stroke-linejoin="round"/>
+ <path d="M124 197h264" stroke="#75c5ff" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+ <path d="M152 139l-36-44 4 69 57-24 42-69 39 61 39-61 42 69 57 24 4-69-36 44-67-35-39-69-39 69z" fill="url(#gold)" stroke="#fff0a1" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M116 95l4-29 18 23M235 65l21-49 21 49M374 95l18-29 4 29" fill="none" stroke="#ffe98b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="120" cy="65" r="13" fill="url(#gold)" stroke="#fff2b0" stroke-width="5"/><circle cx="256" cy="18" r="15" fill="url(#gold)" stroke="#fff2b0" stroke-width="5"/><circle cx="392" cy="65" r="13" fill="url(#gold)" stroke="#fff2b0" stroke-width="5"/>
+ <path d="M139 276l26-20 27 7 19-25 34 4 22-24 23 10 20-14 24 12-4 25 25 14-13 25 14 20-22 20-8 29-29 3-18 25-28-10-19 18-25-10-26 13-21-19-28 1-13-24-25-8 9-27-12-19z" fill="#fff" stroke="#fff" stroke-width="17" stroke-linejoin="round"/>
+ <g clip-path="url(#map)">
+  <path d="M110 205h98v210h-98z" fill="#111820"/>
+  <path d="M208 205h100v210H208z" fill="#e52d3a"/>
+  <path d="M308 205h100v210H308z" fill="#159447"/>
+  <path d="M243 276c18-18 39-18 57 0v48h-57z" fill="none" stroke="#fff" stroke-width="5" opacity=".95"/>
+  <path d="M257 280h29v32h-29zM250 290h43M271 267v58M239 330h69" fill="none" stroke="#fff" stroke-width="4" opacity=".9"/>
+ </g>
+</g>
+<path d="M116 474h280" stroke="#ffd64a" stroke-width="8" stroke-linecap="round"/>
+</svg>

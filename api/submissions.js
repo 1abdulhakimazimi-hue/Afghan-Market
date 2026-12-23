@@ -139,7 +139,7 @@ export default async function handler(req, res) {
     );
 
     const allowedCategories = [
-      "شبکه اجتماعی", "ابزار", "بازی", "آموزشی", "سرگرمی", "عکاسی",
+      "شبکه اجتماعی", "ابزار", "بازی", "آموزشی", "سرگرمی", "فیلم و سریال", "تم‌ها", "عکاسی",
       "هوش مصنوعی", "موسیقی", "امنیت", "کسب‌وکار", "برنامه‌های افغانی", "سایر"
     ];
 
@@ -155,9 +155,10 @@ export default async function handler(req, res) {
     if (iconUrl && !validHttpsUrl(iconUrl)) {
       return json(res, 400, { error: "لینک آیکون باید معتبر و با HTTPS باشد." });
     }
-    if (!screenshots.every(validHttpsUrl)) {
+    const suppliedScreenshots = screenshots.filter(Boolean);
+    if (suppliedScreenshots.some(url => !validHttpsUrl(url))) {
       return json(res, 400, {
-        error: "هر شش تصویر برنامه باید لینک معتبر HTTPS داشته باشند."
+        error: "هر تصویر واردشده باید لینک معتبر HTTPS داشته باشد."
       });
     }
 
@@ -175,7 +176,7 @@ export default async function handler(req, res) {
       VALUES
         (${name}, ${description}, ${category}, ${version},
          ${iconUrl || null}, ${downloadUrl}, ${userId}, 'pending',
-         ${JSON.stringify(screenshots)}::jsonb)
+         ${JSON.stringify(suppliedScreenshots)}::jsonb)
       RETURNING id, name, category, version, status, created_at`;
 
     return json(res, 201, {
