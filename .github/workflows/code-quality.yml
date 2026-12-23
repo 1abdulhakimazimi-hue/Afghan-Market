@@ -20,8 +20,21 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: بررسی کد مشترک رابط کاربری و فایل تنظیمات نصب
         run: |
-          node --check assets/preferences.js
-          node -e "JSON.parse(require('node:fs').readFileSync('manifest.webmanifest', 'utf8'))"
+          set -e
+          for file in assets/*.js; do echo "Checking $file"; node --check "$file"; done
+          node -e "for (const f of ['package.json','vercel.json','manifest.webmanifest']) JSON.parse(require('node:fs').readFileSync(f, 'utf8'))"
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          files = [
+            pathlib.Path('app/src/main/AndroidManifest.xml'),
+            pathlib.Path('app/src/main/res/drawable/ic_launcher.xml'),
+            pathlib.Path('app/src/main/res/xml/file_paths.xml'),
+            *pathlib.Path('assets').rglob('*.svg'),
+          ]
+          for file in files:
+            ET.parse(file)
+            print(f"Valid XML: {file}")
+          PY
       - name: بررسی نحو فایل‌های JavaScript سرور
         run: |
           set -e
