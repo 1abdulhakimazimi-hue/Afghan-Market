@@ -77,11 +77,26 @@ const download=mobile.locator('#download');
 report.checks.push({name:'download-target-internal-api',pass:(await download.getAttribute('href')||'').includes('/api/apps?download_id=')});
 await mobile.locator('#favoriteToggle').click();
 report.checks.push({name:'favorite-toggle',pass:await download.page().locator('#favoriteToggle').getAttribute('aria-pressed').then(v=>v==='true')});
+await mobile.evaluate((id)=>{localStorage.setItem('am_active_download_id',id);window.AfghanMarketDownloadState('downloading',47)},ids[0]);
+await mobile.goto('http://127.0.0.1:4173/downloads.html',{waitUntil:'networkidle'});
+report.checks.push({name:'download-progress-persisted',pass:await mobile.getByText('۴۷٪').count()>0||await mobile.getByText('47٪').count()>0});
+await mobile.evaluate(()=>window.AfghanMarketDownloadState('installed',100));
+await mobile.waitForTimeout(100);
+report.checks.push({name:'download-install-status-persisted',pass:await mobile.getByText('نصب‌شده').count()>0});
 await mobile.goto('http://127.0.0.1:4173/notifications.html',{waitUntil:'networkidle'});
 report.checks.push({name:'announcement-render',pass:await mobile.getByText('اطلاعیه آزمایشی').count()>0});
 await mobile.goto('http://127.0.0.1:4173/settings.html',{waitUntil:'networkidle'});
 await mobile.locator('#dark').click();
 report.checks.push({name:'dark-mode-toggle',pass:await mobile.locator('#dark').getAttribute('aria-checked').then(v=>v==='true')});
+const narrow=await browser.newPage({viewport:{width:360,height:800},deviceScaleFactor:1});
+await setup(narrow);
+for(const [name,path] of paths){
+ await narrow.goto('http://127.0.0.1:4173'+path,{waitUntil:'networkidle',timeout:20000});
+ const data=await narrow.evaluate(()=>({width:document.documentElement.scrollWidth,viewport:innerWidth}));
+ report.checks.push({name:'a22-width-overflow-'+name,pass:data.width<=data.viewport,detail:data.width+' / '+data.viewport});
+}
+await narrow.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
+await narrow.screenshot({path:out+'/home-a22-width.png',fullPage:true});
 const desktop=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1});
 await setup(desktop);
 await desktop.goto('http://127.0.0.1:4173/',{waitUntil:'networkidle'});
