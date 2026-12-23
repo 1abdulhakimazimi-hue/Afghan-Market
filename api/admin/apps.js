@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { randomUUID } from "node:crypto";
 import { get as getBlob } from "@vercel/blob";
 import { isApkZipHeader } from "../../lib/server/apk-validation.js";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -117,6 +118,96 @@ export default async function handler(req, res) {
   }
 
   if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+
+  if (req.method === "POST" && req.body?.type === "s3.create-upload") {
+    const client = storageClient();
+    if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی S3 برای این محیط آزمایشی تنظیم نشده است." });
+    const filename = String(req.body?.filename || "application.apk").trim();
+    if (!/^[a-zA-Z0-9_-]{1,100}\\.apk$/i.test(filename)) {
+      return json(res, 400, { error: "نام فایل APK معتبر نیست." });
+    }
+    const objectKey = `s3-apks/${randomUUID()}.apk`;
+    const uploadedBy = admin.email.toLowerCase();
+    try {
+      const command = new PutObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: objectKey,
+        ContentType: "application/vnd.android.package-archive",
+        Metadata: { uploadedby: uploadedBy }
+      });
+      const uploadUrl = await getSignedUrl(client, command, { expiresIn: 300 });
+      return json(res, 200, {
+        upload_url: uploadUrl,
+        object_key: objectKey,
+        headers: {
+          "Content-Type": "application/vnd.android.package-archive",
+          "x-amz-meta-uploadedby": uploadedBy
+        }
+      });
+    } catch {
+      return json(res, 503, { error: "ساخت پیوند امن بارگذاری در فضای ذخیره‌سازی ناموفق بود." });
+    }
+  }
+
+  if (req.method === "POST" && req.body?.type === "s3.finalize-upload") {
+    const client = storageClient();
+    if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی S3 برای این محیط آزمایشی تنظیم نشده است." });
+    const objectKey = String(req.body?.object_key || "").trim();
+    const name = String(req.body?.name || "").trim().slice(0, 120);
+    const description = String(req.body?.description || "").trim().slice(0, 3000);
+    const category = String(req.body?.category || "").trim().slice(0, 40);
+    const version = String(req.body?.version || "").trim().slice(0, 40);
+    if (!objectKey.startsWith("s3-apks/") || !validObjectKey(objectKey)) {
+      return json(res, 400, { error: "شناسه فایل ذخیره‌شده معتبر نیست." });
+    }
+    if (!name || !category || !version) {
+      return json(res, 400, { error: "نام، دسته‌بندی و نسخه برنامه الزامی است." });
+    }
+
+    const params = { Bucket: process.env.S3_BUCKET, Key: objectKey };
+    let ownsObject = false;
+    try {
+      const head = await client.send(new HeadObjectCommand(params));
+      ownsObject = String(head.Metadata?.uploadedby || "").toLowerCase() === admin.email.toLowerCase();
+      if (!ownsObject) return json(res, 403, { error: "این فایل توسط نشست مدیر فعلی بارگذاری نشده است." });
+      const size = Number(head.ContentLength);
+      let maxApkMb = 300;
+      try {
+        const settingRows = await sql`SELECT settings->>'max_apk_mb' AS max_apk_mb FROM store_settings WHERE id = 1 LIMIT 1`;
+        const configured = Number(settingRows[0]?.max_apk_mb);
+        if (Number.isFinite(configured) && configured >= 10 && configured <= 1024) maxApkMb = configured;
+      } catch {}
+      if (!Number.isSafeInteger(size) || size < 4 || size > maxApkMb * 1024 * 1024) {
+        await client.send(new DeleteObjectCommand(params));
+        return json(res, 400, { error: "اندازه فایل APK معتبر نیست یا از سقف مجاز بیشتر است." });
+      }
+      if (!["application/vnd.android.package-archive", "application/octet-stream"].includes(String(head.ContentType || "").toLowerCase())) {
+        await client.send(new DeleteObjectCommand(params));
+        return json(res, 400, { error: "نوع محتوای فایل با APK سازگار نیست." });
+      }
+      const probe = await client.send(new GetObjectCommand({ ...params, Range: "bytes=0-3" }));
+      if (!probe.Body || probe.$metadata?.httpStatusCode !== 206) {
+        await client.send(new DeleteObjectCommand(params));
+        return json(res, 400, { error: "فضای ذخیره‌سازی نتوانست سرآغاز فایل را برای تأیید بخواند." });
+      }
+      const signature = await probe.Body.transformToByteArray();
+      if (!isApkZipHeader(signature)) {
+        await client.send(new DeleteObjectCommand(params));
+        return json(res, 400, { error: "فایل انتخاب‌شده ساختار اولیهٔ معتبر APK ندارد." });
+      }
+      const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
+        VALUES (${name}, ${description}, ${category}, ${version}, ${objectKey}, 'published', now(), ${size})
+        RETURNING id, name, category, version, status, created_at`;
+      await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+        VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name, storage: "neon_s3", file_size: size })}::jsonb)`;
+      return json(res, 201, { ok: true, app: rows[0], message: "فایل APK در فضای ذخیره‌سازی خصوصی ثبت شد." });
+    } catch {
+      if (ownsObject) {
+        try { await client.send(new DeleteObjectCommand(params)); } catch {}
+      }
+      return json(res, 500, { error: "بررسی یا ثبت فایل APK در فضای ذخیره‌سازی ناموفق بود." });
+    }
+  }
 
   if (req.method === "PATCH") {
     const id = String(req.body?.id || "");
