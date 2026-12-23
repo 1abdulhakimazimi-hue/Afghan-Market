@@ -92,6 +92,9 @@ for (const [name, url] of routes) {
     console.log('ADMIN_METRIC_STYLES ' + JSON.stringify(metricStyles));
     await page.evaluate(() => document.getElementById('menu')?.click());
     await page.waitForTimeout(200);
+    const sideState = await page.evaluate(() => { const side = document.getElementById('side'); return { className: side?.className, right: side ? getComputedStyle(side).right : null, transform: side ? getComputedStyle(side).transform : null, rect: side ? side.getBoundingClientRect().toJSON() : null }; });
+    console.log('ADMIN_SIDE_STATE ' + JSON.stringify(sideState));
+    await page.screenshot({ path: path.join(out, 'admin-menu-mobile.png'), fullPage: true });
     for (const section of ['overview','apps','submissions','users','reports','analytics','settings']) {
       const clicked = await page.evaluate(section => {
         const button = document.querySelector('#nav button[data-page="' + section + '"]');

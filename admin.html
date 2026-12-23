@@ -104,7 +104,7 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
 <link rel="stylesheet" href="/assets/brand-system.css">
 <style>
 .premium-stats .metric-label,.premium-stats .metric small{color:#30435c!important}.premium-stats .metric strong{color:#142c49!important}
-@media(max-width:850px){body:has(.shell) .side{right:-280px!important;transform:none!important}body:has(.shell) .side.open{right:0!important;transform:none!important}}
+@media(max-width:850px){.shell.authenticated .side{position:fixed!important;right:-300px!important;left:auto!important;top:0!important;bottom:0!important;width:280px!important;height:100dvh!important;transform:none!important;z-index:10000!important;transition:right .2s ease!important}.shell.authenticated .side.open{right:0!important;transform:none!important}}
 </style><link rel="apple-touch-icon" href="/assets/afghan-market-icon.svg"><link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
 <div class="auth-gate" id="authGate">
