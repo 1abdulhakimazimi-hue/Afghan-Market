@@ -270,6 +270,8 @@ for (const [name, url] of routes) {
   if (!(await page.locator('#download').getAttribute('class')).includes('installed')) failures.push('installed download state was not applied');
   await page.evaluate(() => window.AfghanMarketDownloadState('downloading', 47, 1048576, 10485760, 524288));
   const speedHint = await page.locator('#downloadHint').innerText();
+  const storedSpeed = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('am_download_history') || '[]')[0] || null; } catch { return null; } });
+  console.log('DOWNLOAD_HISTORY_DEBUG', JSON.stringify(storedSpeed));
   if (!speedHint.includes('سرعت') || !speedHint.includes('کیلوبایت')) failures.push('download speed was not shown in the app detail page');
   await page.goto(base + '/downloads.html', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(150);
