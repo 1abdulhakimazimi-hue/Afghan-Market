@@ -298,7 +298,7 @@ $('newApp').onclick=async()=>{
    const blob=await upload('apks/'+safeFilename,file,{access:'private',handleUploadUrl:'/api/admin/apps'});
    const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:blob.pathname})});
    const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
-   alert('فایل APK در فضای ذخیره‌سازی امن ثبت شد و برنامه آمادهٔ بررسی است.');await renderApps();await loadOverview();
+   alert('فایل APK در فضای خصوصی ثبت شد و برنامه با موفقیت در فروشگاه منتشر شد.');await renderApps();await loadOverview();
   }catch(e){alert(e.message||'خطا در بارگذاری برنامه.');}
  };
  picker.click();
