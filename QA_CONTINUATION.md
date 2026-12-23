@@ -78,3 +78,18 @@ Continue from branch `qa/autonomous-hardening-2026-12-24` in repository `1abdulh
 5. Manual pause/resume and network reconnect have compiled but have not been tested on an emulator or physical Android device. Do not claim device-level behavior verified.
 6. The 5,152-line security inventory is automated static scanning, not a human line-by-line audit of every file.
 7. Do not build/publish APK, deploy public site, merge PR #20, or modify `main` / production resources.
+
+
+## Neon Object Storage: real transfer completed
+- A temporary Node.js 24 Neon Function was deployed to test branch `br-bitter-frog-boex0wqi`. Neon automatically injected that branch's S3 credentials; no credentials or signed URLs were committed or logged.
+- GitHub Actions run `51456349206` passed: https://github.com/1abdulhakimi-hue/Afghan-Market/actions/runs/51456349206
+- Real S3-compatible operations: PUT 200; HEAD 200; GET 200; Range GET 206 with `Content-Range: bytes 0-7/82`; DELETE 204.
+- 82-byte source and download matched exactly. SHA-256 on both sides: `0ad2e0b6ebab4d5cb15f007616c90a3477f25c7ec770b4908fb48d1c352467cd`. First eight bytes matched too.
+- Temporary test object was deleted. Temporary function `storageqa24x8m2k` was deleted. Final Neon checks: no objects in `afghan-market-connection-test`; no functions on the test branch.
+- This verifies Neon storage transfer itself. It does not yet verify Afghan Market's API upload/finalize route.
+
+## Current remaining blockers
+1. Actual API HTTP integration remains outstanding: registration, login/logout, admin user management, submissions, reviews, reports, and download through the API handler modules.
+2. Vercel project creation remains 403. Neon Functions is now proven as a free isolated HTTP runtime on the test branch; the next step is to package/adapt the actual API handlers for that runtime and invoke them over HTTP. Do not use the existing Vercel project.
+3. Android manual pause/resume and network-reconnect code compiles, but has not been exercised on an emulator or physical device. No APK was built.
+4. Full manual line-by-line audit of every file remains incomplete; the automated static scan covers 5,152 lines and reported zero findings.
