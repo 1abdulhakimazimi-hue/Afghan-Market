@@ -2,11 +2,16 @@ name: Afghan Market Visual QA
 
 on:
   push:
-    branches: [complete-storefront-redesign]
+    branches: [complete-storefront-redesign, audit-hardening-2026-12-23]
     paths:
       - '*.html'
       - 'assets/**'
       - 'scripts/visual-qa.mjs'
+      - 'api/**'
+      - 'lib/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'schema.sql'
       - '.github/workflows/visual-qa.yml'
   workflow_dispatch:
 

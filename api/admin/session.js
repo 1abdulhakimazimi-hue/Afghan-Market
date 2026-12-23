@@ -1,6 +1,7 @@
+import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { cookie, json, method, sameOrigin } from "../../lib/server/http.js";
+import { cookie, json, method, sameOrigin, enforceRateLimit } from "../../lib/server/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
@@ -17,6 +18,10 @@ export default async function handler(req, res) {
         return json(res, 503, { error: "تنظیمات امن مدیر در سرور تکمیل نشده است." });
       if (!email || !password || email.length > 254 || password.length > 200)
         return json(res, 400, { error: "ایمیل و رمز عبور را درست وارد کنید." });
+      const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+      if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده برای بررسی امن ورود مدیر در دسترس نیست." });
+      const rate = await enforceRateLimit(neon(databaseUrl), req, "admin-login", 5, 900);
+      if (!rate.allowed) { res.setHeader("Retry-After", String(rate.retryAfter)); return json(res, 429, { error: "تلاش‌های ورود مدیر بیش از حد مجاز است؛ ۱۵ دقیقه بعد دوباره تلاش کنید." }); }
       let passwordOk = false;
       try { passwordOk = await bcrypt.compare(password, passwordHash); } catch {}
       if (email !== adminEmail || !passwordOk)

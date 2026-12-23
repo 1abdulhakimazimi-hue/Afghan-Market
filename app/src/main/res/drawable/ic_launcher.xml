@@ -6,10 +6,13 @@
  <path android:fillColor="#FFC629" android:pathData="M116,139l-36,-44 4,69 57,-24 42,-69 39,61 39,-61 39,61 42,-61 42,69 57,24 4,-69 -36,44 -67,-35 -39,-69 -39,69z"/>
  <path android:fillColor="#FFE98B" android:pathData="M107,65a13,13 0,1 0,26 0a13,13 0,1 0,-26 0M241,18a15,15 0,1 0,30 0a15,15 0,1 0,-30 0M379,65a13,13 0,1 0,26 0a13,13 0,1 0,-26 0"/>
  <path android:fillColor="#FFFFFF" android:pathData="M139,276l26,-20 27,7 19,-25 34,4 22,-24 23,10 20,-14 24,12 -4,25 25,14 -13,25 14,20 -22,20 -8,29 -29,3 -18,25 -28,-10 -19,18 -25,-10 -26,13 -21,-19 -28,1 -13,-24 -25,-8 9,-27 -12,-19z"/>
- <path android:fillColor="#111820" android:pathData="M145,272h63v112h-63z"/>
- <path android:fillColor="#E52D3A" android:pathData="M208,252h100v150h-100z"/>
- <path android:fillColor="#159447" android:pathData="M308,240h85v150h-85z"/>
- <path android:fillColor="#FFFFFF" android:pathData="M252,285h45v40h-45z"/>
- <path android:fillColor="#E52D3A" android:pathData="M259,292h31v27h-31z"/>
+ <group>
+  <clip-path android:pathData="M139,276l26,-20 27,7 19,-25 34,4 22,-24 23,10 20,-14 24,12 -4,25 25,14 -13,25 14,20 -22,20 -8,29 -29,3 -18,25 -28,-10 -19,18 -25,-10 -26,13 -21,-19 -28,1 -13,-24 -25,-8 9,-27 -12,-19z"/>
+  <path android:fillColor="#111820" android:pathData="M110,205h98v210h-98z"/>
+  <path android:fillColor="#E52D3A" android:pathData="M208,205h100v210h-100z"/>
+  <path android:fillColor="#159447" android:pathData="M308,205h100v210h-100z"/>
+  <path android:fillColor="#FFFFFF" android:pathData="M252,285h45v40h-45z"/>
+  <path android:fillColor="#E52D3A" android:pathData="M259,292h31v27h-31z"/>
+ </group>
  <path android:fillColor="#FFD64A" android:pathData="M116,470h280v8h-280z"/>
 </vector>
