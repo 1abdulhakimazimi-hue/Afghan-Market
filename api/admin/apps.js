@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand, CopyObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID } from "node:crypto";
 import { get as getBlob } from "@vercel/blob";
 import { isApkZipHeader } from "../../lib/server/apk-validation.js";
@@ -126,7 +126,7 @@ export default async function handler(req, res) {
     if (!/^[a-zA-Z0-9_-]{1,100}\\.apk$/i.test(filename)) {
       return json(res, 400, { error: "نام فایل APK معتبر نیست." });
     }
-    const objectKey = `s3-apks/${randomUUID()}.apk`;
+    const objectKey = `s3-staging/${randomUUID()}.apk`;
     const uploadedBy = admin.email.toLowerCase();
     try {
       const command = new PutObjectCommand({
@@ -157,7 +157,7 @@ export default async function handler(req, res) {
     const description = String(req.body?.description || "").trim().slice(0, 3000);
     const category = String(req.body?.category || "").trim().slice(0, 40);
     const version = String(req.body?.version || "").trim().slice(0, 40);
-    if (!objectKey.startsWith("s3-apks/") || !validObjectKey(objectKey)) {
+    if (!/^s3-staging\/[0-9a-f-]{36}\.apk$/i.test(objectKey)) {
       return json(res, 400, { error: "شناسه فایل ذخیره‌شده معتبر نیست." });
     }
     if (!name || !category || !version) {
@@ -165,7 +165,7 @@ export default async function handler(req, res) {
     }
 
     const params = { Bucket: process.env.S3_BUCKET, Key: objectKey };
-    let ownsObject = false, appCreated = false;
+    let ownsObject = false, appCreated = false, finalObjectKey = null, stagingDeleted = false;
     try {
       const head = await client.send(new HeadObjectCommand(params));
       ownsObject = String(head.Metadata?.uploadedby || "").toLowerCase() === admin.email.toLowerCase();
@@ -195,10 +195,27 @@ export default async function handler(req, res) {
         await client.send(new DeleteObjectCommand(params));
         return json(res, 400, { error: "فایل انتخاب‌شده ساختار اولیهٔ معتبر APK ندارد." });
       }
-      const duplicate = await sql`SELECT id FROM apps WHERE apk_object_key = ${objectKey} LIMIT 1`;
+
+      // Publish a server-owned copy. The short-lived browser PUT URL can only
+      // write the staging key and can never overwrite the file served to users.
+      finalObjectKey = `s3-apks/${randomUUID()}.apk`;
+      await client.send(new CopyObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: finalObjectKey,
+        CopySource: `${process.env.S3_BUCKET}/${objectKey}`,
+        MetadataDirective: "REPLACE",
+        ContentType: "application/vnd.android.package-archive",
+        Metadata: { uploadedby: admin.email.toLowerCase() }
+      }));
+      try {
+        await client.send(new DeleteObjectCommand(params));
+        stagingDeleted = true;
+      } catch {}
+
+      const duplicate = await sql`SELECT id FROM apps WHERE apk_object_key = ${finalObjectKey} LIMIT 1`;
       if (duplicate.length) return json(res, 409, { error: "این فایل قبلاً به فروشگاه افزوده شده است." });
       const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
-        VALUES (${name}, ${description}, ${category}, ${version}, ${objectKey}, 'published', now(), ${size})
+        VALUES (${name}, ${description}, ${category}, ${version}, ${finalObjectKey}, 'published', now(), ${size})
         RETURNING id, name, category, version, status, created_at`;
       appCreated = true;
       let auditRecorded = true;
@@ -210,10 +227,14 @@ export default async function handler(req, res) {
         ok: true,
         app: rows[0],
         message: "فایل APK در فضای ذخیره‌سازی خصوصی ثبت شد.",
-        audit_warning: auditRecorded ? null : "ثبت رویداد ممیزی انجام نشد."
+        audit_warning: auditRecorded ? null : "ثبت رویداد ممیزی انجام نشد.",
+        storage_cleanup_warning: stagingDeleted ? null : "پاک‌سازی فایل موقت نیازمند بررسی است."
       });
     } catch {
-      if (ownsObject && !appCreated) {
+      if (!appCreated && finalObjectKey) {
+        try { await client.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: finalObjectKey })); } catch {}
+      }
+      if (ownsObject && !stagingDeleted) {
         try { await client.send(new DeleteObjectCommand(params)); } catch {}
       }
       return json(res, 500, { error: "بررسی یا ثبت فایل APK در فضای ذخیره‌سازی ناموفق بود." });
