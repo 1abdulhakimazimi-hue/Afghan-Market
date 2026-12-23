@@ -17,6 +17,8 @@ jobs:
           node-version: 24
       - name: Install runtime dependencies and esbuild
         run: npm install --ignore-scripts --no-audit --no-fund && npm install --no-save --ignore-scripts --no-audit --no-fund esbuild
+      - name: Check QA HTTP test script syntax
+        run: node --check qa-http/test.mjs
       - name: Bundle real Afghan Market API handlers
         run: |
           mkdir -p dist
