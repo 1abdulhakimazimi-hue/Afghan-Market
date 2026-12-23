@@ -43,22 +43,22 @@ public class MainActivity extends Activity {
      if(total>0){
       int percent=(int)Math.min(100,(done*100L)/total);
       progress.setIndeterminate(false);progress.setMax(100);progress.setProgress(percent);
-      progressText.setText("در حال دریافت: "+percent+"٪  |  "+format(done)+" از "+format(total));
+      progressText.setText("در حال دریافت: "+percent+"٪");setPageDownloadState("downloading",percent);
      }else{
       progress.setIndeterminate(true);
-      progressText.setText("در حال دریافت برنامه از افغان مارکت…  "+format(done));
+      progressText.setText("در حال دریافت برنامه…");setPageDownloadState("downloading",0);
      }
      if(status==DownloadManager.STATUS_SUCCESSFUL){
       polling=false;progress.setIndeterminate(false);progress.setProgress(100);
-      progressText.setText("دانلود کامل شد؛ آماده‌سازی نصب…");
+      progressText.setText("در حال آماده‌سازی نصب…");setPageDownloadState("preparing",100);
       openDownloadedPackage();return;
      }
      if(status==DownloadManager.STATUS_FAILED){
-      polling=false;progressText.setText("دانلود ناموفق بود. کد خطا: "+cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)));
+      polling=false;progressText.setText("دریافت ناموفق بود.");setPageDownloadState("failed",0);
       cancelButton.setText("بستن");return;
      }
     }
-   }catch(Exception e){polling=false;progressText.setText("خطا در بررسی دانلود: "+e.getMessage());cancelButton.setText("بستن");}
+   }catch(Exception e){polling=false;progressText.setText("خطا در بررسی دانلود.");setPageDownloadState("failed",0);cancelButton.setText("بستن");}
    if(polling)handler.postDelayed(this,350);
   }
  };
@@ -69,11 +69,17 @@ public class MainActivity extends Activity {
   if(bytes<1024*1024)return String.format(Locale.US,"%.0f کیلوبایت",bytes/1024.0);
   return String.format(Locale.US,"%.1f مگابایت",bytes/(1024.0*1024.0));
  }
+ private void setPageDownloadState(String state,int percent){
+  if(web==null)return;
+  String script="if(window.AfghanMarketDownloadState){window.AfghanMarketDownloadState('"+state+"',"+percent+");}";
+  web.post(()->web.evaluateJavascript(script,null));
+ }
  private void showDownloadPanel(){
-  downloadPanel.setVisibility(View.VISIBLE);
+  downloadPanel.setVisibility(View.GONE);
   progress.setIndeterminate(true);progress.setProgress(0);
   progressText.setText("در حال آغاز دریافت از افغان مارکت…");
   cancelButton.setText("لغو دانلود");
+  setPageDownloadState("downloading",0);
  }
  private void startDownload(String url,String userAgent,String contentDisposition,String mimeType){
   long now=System.currentTimeMillis();
@@ -104,7 +110,7 @@ public class MainActivity extends Activity {
   if(uri==null){progressText.setText("دانلود انجام شد، اما فایل قابل بازکردن نیست.");cancelButton.setText("بستن");return;}
   pendingInstallUri=uri;
   if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
-   progressText.setText("برای نصب، اجازهٔ نصب از افغان مارکت را فعال کنید.");
+   progressText.setText("برای نصب، اجازهٔ نصب را فعال کنید.");setPageDownloadState("permission",100);
    cancelButton.setText("فعال‌کردن اجازهٔ نصب");
    cancelButton.setOnClickListener(v->{
     Intent settings=new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName()));
@@ -123,12 +129,12 @@ public class MainActivity extends Activity {
    install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
    install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
    startActivityForResult(install,REQUEST_INSTALL_RESULT);
-   progressText.setText("فایل آماده است؛ نصب را در پنجرهٔ اندروید تأیید کنید.");
+   progressText.setText("لطفاً نصب را در پنجرهٔ اندروید تأیید کنید.");setPageDownloadState("awaiting",100);
    cancelButton.setText("بستن");
    cancelButton.setOnClickListener(v->hideDownloadPanel());
   }catch(Exception e){
    installerLaunched=false;
-   progressText.setText("بازکردن نصب‌کننده ناموفق بود: "+e.getMessage());
+   progressText.setText("بازکردن نصب‌کننده ناموفق بود.");setPageDownloadState("failed",100);
    cancelButton.setText("بستن");
   }
  }
@@ -187,7 +193,7 @@ public class MainActivity extends Activity {
   downloadPanel.addView(cancelButton,new LinearLayout.LayoutParams(-1,-2));downloadPanel.setVisibility(View.GONE);
   cancelButton.setOnClickListener(v->{if(active>=0&&polling){dm.remove(active);polling=false;progressText.setText("دانلود لغو شد.");cancelButton.setText("بستن");}else hideDownloadPanel();});
   FrameLayout root=new FrameLayout(this);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams overlay=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);overlay.setMargins(12,0,12,16);root.addView(downloadPanel,overlay);
+  // وضعیت دریافت اکنون داخل دکمهٔ سبز صفحه نمایش داده می‌شود؛ پنل بزرگ پایین حذف شد.
   setContentView(root);
   if(b==null)web.loadUrl(HOME);else web.restoreState(b);
  }
@@ -199,12 +205,14 @@ public class MainActivity extends Activity {
   }
   if(requestCode==REQUEST_INSTALL_PERMISSION){
    if(Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls())launchInstaller();
-   else{installerLaunched=false;progressText.setText("اجازهٔ نصب فعال نشد؛ برای نصب آن را فعال کنید.");cancelButton.setText("تلاش دوباره");cancelButton.setOnClickListener(v->openDownloadedPackage());}
+   else{installerLaunched=false;progressText.setText("اجازهٔ نصب فعال نشد.");setPageDownloadState("permission",100);cancelButton.setText("تلاش دوباره");cancelButton.setOnClickListener(v->openDownloadedPackage());}
    return;
   }
   if(requestCode==REQUEST_INSTALL_RESULT){
    installerLaunched=false;pendingInstallUri=null;
-   progressText.setText("پنجرهٔ نصب اندروید بسته شد.");cancelButton.setText("بستن");cancelButton.setOnClickListener(v->hideDownloadPanel());
+   if(resultCode==RESULT_OK){progressText.setText("برنامه نصب شد.");setPageDownloadState("installed",100);}
+   else{progressText.setText("نصب تکمیل نشد.");setPageDownloadState("install_cancelled",100);}
+   cancelButton.setText("بستن");cancelButton.setOnClickListener(v->hideDownloadPanel());
   }
  }
  @Override protected void onResume(){super.onResume();if(pendingInstallUri!=null&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())launchInstaller();}
