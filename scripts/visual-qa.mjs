@@ -56,8 +56,8 @@ async function installMocks(page, options = {}) {
     if (p === '/api/admin/session') data = { authenticated: true };
     else if (p === '/api/admin/overview') data = { stats: { total_downloads: 87500, published_apps: 42, total_users: 52300, pending_apps: 3, total_reports: 8 } };
     else if (p === '/api/admin/apps') data = req.method() === 'GET' ? { apps } : { ok: true, app: { id: 'qa-app', name: body.name || 'برنامه آزمایشی', status: 'published' } };
-    else if (p === '/api/admin/submissions') data = { submissions: [{ id: 'qa-submission', name: 'برنامه آزمایشی', owner_name: 'کاربر آزمایشی', category: 'ابزار', version: '1.0', file_size: 1024, screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'], status: 'pending' }] };
-    else if (p === '/api/admin/users') data = { users: [] };
+    else if (p === '/api/admin/submissions') data = req.method() === 'GET' ? { submissions: [{ id: 'qa-submission', name: 'برنامه آزمایشی', owner_name: 'کاربر آزمایشی', category: 'ابزار', version: '1.0', file_size: 1024, screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'], status: 'pending' }] } : { ok: true };
+    else if (p === '/api/admin/users') data = req.method() === 'GET' ? { users: [{ id: 'qa-user', display_name: 'کاربر آزمایشی', email: 'qa@example.test', created_at: new Date().toISOString(), app_count: 1, status: 'active' }] } : { ok: true };
     else if (p === '/api/admin/reports') data = req.method() === 'GET' ? { reports: [{ id: 'qa-report', reporter_email: 'qa@example.test', app_name: 'برنامه آزمایشی', reason: 'گزارش آزمایشی برای بررسی دکمه‌های پنل.', created_at: new Date().toISOString(), status: 'open' }] } : { ok: true };
     else if (p === '/api/admin/settings') data = req.method() === 'GET' ? { settings: {} } : { ok: true, settings: body };
     else if (p === '/api/apps') {
@@ -120,9 +120,19 @@ for (const [name, url] of routes) {
         await page.waitForTimeout(200);
         const visible = await page.locator('#page-' + section).evaluate(el => !el.classList.contains('hidden'));
         if (!visible) failures.push('admin section did not open: ' + section);
+        if (section === 'apps') {
+          await page.locator('[data-toggle-app="101"]').click();
+          if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/apps')) failures.push('admin app status action did not submit');
+        }
         if (section === 'submissions') {
           const screenshotLinks = await page.locator('#subBody a').evaluateAll(els => els.map(el => el.href));
           if (screenshotLinks.length !== 1 || !screenshotLinks[0].startsWith('https://qa.local/')) failures.push('admin submissions rendered an unsafe screenshot URL');
+          await page.locator('#subBody button').first().click();
+          if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/submissions')) failures.push('admin submission approval action did not submit');
+        }
+        if (section === 'users') {
+          await page.locator('[data-user="qa-user"]').click();
+          if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/users')) failures.push('admin user status action did not submit');
         }
         if (section === 'reports') {
           const reviewButton = page.locator('[data-report="qa-report"][data-status="reviewed"]');
@@ -261,7 +271,9 @@ for (const [name, url] of routes) {
 // Regression check: APK filenames are normalized to safe ASCII object keys.
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
-  await installMocks(page);
+  const adminRequests = [];
+  page.on('dialog', dialog => dialog.accept());
+  await installMocks(page, { requests: adminRequests });
   await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(250);
   const names = await page.evaluate(() => [
