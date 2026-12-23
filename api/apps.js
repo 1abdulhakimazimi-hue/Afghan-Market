@@ -167,6 +167,6 @@ export default async function handler(req,res){
    ORDER BY CASE WHEN ${sort}='popular' THEN a.downloads END DESC,
     CASE WHEN ${sort}='rating' THEN COALESCE((SELECT AVG(r2.rating) FROM app_reviews r2 WHERE r2.app_id=a.id),0) END DESC,
     a.created_at DESC LIMIT ${limit} OFFSET ${offset}`;
-  return json(res,200,{apps:rows.map(a=>{const available=Boolean(a.apk_object_key)&&(!/^https?:\\/\\//i.test(a.apk_object_key)||validReleaseUrl(a.apk_object_key));const {apk_object_key,...app}=a;return {...app,download_available:available,download_url:`/api/apps?download_id=${encodeURIComponent(a.id)}`}})});
+  return json(res,200,{apps:rows.map(a=>{const available=Boolean(a.apk_object_key)&&(!/^https?:\/\//i.test(a.apk_object_key)||validReleaseUrl(a.apk_object_key));const {apk_object_key,...app}=a;return {...app,download_available:available,download_url:`/api/apps?download_id=${encodeURIComponent(a.id)}`}})});
  }catch(e){return json(res,500,{error:"خواندن فهرست برنامه‌ها ممکن نشد.",apps:[]});}
 }
