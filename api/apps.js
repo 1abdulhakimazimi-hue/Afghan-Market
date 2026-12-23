@@ -110,6 +110,14 @@ export default async function handler(req,res){
      upstream=await fetch(stored,{method:"GET",headers,redirect:"follow"});
     }catch{return json(res,502,{error:"اتصال به فایل برنامه برقرار نشد؛ دوباره تلاش کنید."});}
     const finalHost=new URL(upstream.url).hostname;
+    if(upstream.status===416){
+     res.statusCode=416;
+     const contentRange=upstream.headers.get("content-range");
+     if(contentRange)res.setHeader("Content-Range",contentRange);
+     res.setHeader("Accept-Ranges","bytes");
+     try{await upstream.body?.cancel();}catch{}
+     return res.end();
+    }
     if(!upstream.ok||!upstream.body||!(finalHost==="github.com"||finalHost==="release-assets.githubusercontent.com"||finalHost.endsWith(".githubusercontent.com"))){
      try{await upstream.body?.cancel();}catch{}
      return json(res,502,{error:"فایل APK در منبع سازنده قابل دریافت نیست."});
