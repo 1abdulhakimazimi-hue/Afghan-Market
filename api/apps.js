@@ -3,7 +3,7 @@ import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
 import { get as getBlob } from "@vercel/blob";
 import { jwtVerify } from "jose";
 import { Readable } from "node:stream";
-import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
+import { json, method, sameOrigin, cookie, enforceRateLimit } from "../lib/server/http.js";
 import { requireAdmin } from "../lib/server/admin.js";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -22,12 +22,15 @@ export default async function handler(req,res){
   if(req.method==="POST"){
    if(!sameOrigin(req))return json(res,403,{error:"درخواست از مبدأ مجاز نیست."});
    if(req.body?.type==="report"){
+    const rate=await enforceRateLimit(sql,req,"public-report",5,3600);
+    if(!rate.allowed){res.setHeader("Retry-After",String(rate.retryAfter));return json(res,429,{error:"تعداد گزارش‌ها از این اتصال بیش از حد مجاز است؛ بعداً دوباره تلاش کنید."});}
     const reportReason=String(req.body?.reason||"").trim().slice(0,1000),reportEmail=String(req.body?.reporter_email||"").trim().toLowerCase().slice(0,254);
     if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
     if(reportReason.length<10)return json(res,400,{error:"لطفاً دلیل گزارش را دست‌کم در ۱۰ حرف توضیح دهید."});
     if(reportEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportEmail))return json(res,400,{error:"ایمیل واردشده معتبر نیست."});
     try{
-     try{const setting=await sql`SELECT settings->>'user_reports_enabled' AS enabled FROM store_settings WHERE id=1 LIMIT 1`;if(setting[0]?.enabled==='false')return json(res,403,{error:"ثبت گزارش در حال حاضر غیرفعال است."});}catch{}
+     const setting=await sql`SELECT settings->>'user_reports_enabled' AS enabled FROM store_settings WHERE id=1 LIMIT 1`;
+     if(setting[0]?.enabled==='false')return json(res,403,{error:"ثبت گزارش در حال حاضر غیرفعال است."});
      const published=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
      if(!published.length)return json(res,404,{error:"برنامه پیدا نشد."});
      const rows=await sql`INSERT INTO reports(app_id,reporter_email,reason) VALUES(${appId},${reportEmail||null},${reportReason}) RETURNING id,created_at`;
@@ -39,7 +42,6 @@ export default async function handler(req,res){
     const title=String(req.body?.title||"").trim().slice(0,140),body=String(req.body?.body||"").trim().slice(0,3000);
     if(title.length<3||body.length<5)return json(res,400,{error:"عنوان و متن اطلاعیه را کامل وارد کنید."});
     try{
-     await sql`CREATE TABLE IF NOT EXISTS store_announcements(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),title VARCHAR(140) NOT NULL,body TEXT NOT NULL,created_by VARCHAR(254) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),published BOOLEAN NOT NULL DEFAULT true)`;
      const rows=await sql`INSERT INTO store_announcements(title,body,created_by) VALUES(${title},${body},${admin.email}) RETURNING id,title,body,created_at,published`;
      return json(res,201,{ok:true,announcement:rows[0],message:"اطلاعیه منتشر شد."});
     }catch{return json(res,500,{error:"ثبت اطلاعیه ناموفق بود."});}
@@ -48,6 +50,8 @@ export default async function handler(req,res){
    const token=cookie(req,"afghan_user"),secret=process.env.AUTH_SECRET||"";
    if(!token||secret.length<32)return json(res,401,{error:"برای ثبت نظر، ابتدا وارد حساب کاربری شوید."});
    let userId;try{const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{issuer:"afghan-store",audience:"afghan-store-user"});userId=payload.sub;if(!userId||payload.role!=="user")throw new Error("no user");}catch{return json(res,401,{error:"نشست شما معتبر نیست؛ دوباره وارد شوید."});}
+   const rate=await enforceRateLimit(sql,req,"app-review",10,3600,userId);
+   if(!rate.allowed){res.setHeader("Retry-After",String(rate.retryAfter));return json(res,429,{error:"تعداد ثبت نظر از این حساب بیش از حد مجاز است؛ بعداً دوباره تلاش کنید."});}
    const activeUser=await sql`SELECT id FROM users WHERE id=${userId} AND status='active' LIMIT 1`;
    if(!activeUser.length)return json(res,403,{error:"این حساب کاربری فعال نیست."});
    const rating=Number(req.body?.rating),review=String(req.body?.review_text||"").trim().slice(0,1200);
@@ -69,7 +73,6 @@ export default async function handler(req,res){
   }
   if(String(req.query?.announcements||"")==="1"){
    try{
-    await sql`CREATE TABLE IF NOT EXISTS store_announcements(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),title VARCHAR(140) NOT NULL,body TEXT NOT NULL,created_by VARCHAR(254) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),published BOOLEAN NOT NULL DEFAULT true)`;
     if(String(req.query?.admin||"")==="1"){
      const admin=await requireAdmin(req);if(!admin)return json(res,401,{error:"ابتدا وارد حساب مدیر شوید."});
      const rows=await sql`SELECT id,title,body,created_at,published FROM store_announcements ORDER BY created_at DESC LIMIT 100`;

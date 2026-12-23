@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { jwtVerify } from "jose";
-import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
+import { json, method, sameOrigin, cookie, enforceRateLimit } from "../lib/server/http.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -53,6 +53,13 @@ export default async function handler(req, res) {
   }
 
   const sql = neon(databaseUrl);
+  if (req.method === "POST") {
+    const rate = await enforceRateLimit(sql, req, "user-submission", 5, 3600, userId);
+    if (!rate.allowed) {
+      res.setHeader("Retry-After", String(rate.retryAfter));
+      return json(res, 429, { error: "تعداد درخواست‌های ثبت‌شده از این حساب بیش از حد مجاز است؛ بعداً دوباره تلاش کنید." });
+    }
+  }
   try {
     const activeUser = await sql`SELECT id FROM users WHERE id = ${userId} AND status = 'active' LIMIT 1`;
     if (!activeUser.length) {

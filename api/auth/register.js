@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
-import { json, method, sameOrigin } from "../../lib/server/http.js";
+import { json, method, sameOrigin, enforceRateLimit } from "../../lib/server/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["POST"])) return;
@@ -17,7 +17,8 @@ export default async function handler(req, res) {
   if (!databaseUrl || secret.length < 32) return json(res, 503, { error: "سرویس حساب کاربری هنوز در سرور تنظیم نشده است." });
   try {
     const sql = neon(databaseUrl);
-    await sql`CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique ON users (lower(email))`;
+    const rate = await enforceRateLimit(sql, req, "user-register", 5, 3600);
+    if (!rate.allowed) { res.setHeader("Retry-After", String(rate.retryAfter)); return json(res, 429, { error: "تعداد ثبت‌نام از این اتصال بیش از حد مجاز است؛ بعداً دوباره تلاش کنید." }); }
     const existing = await sql`SELECT id FROM users WHERE lower(email) = ${email} LIMIT 1`;
     if (existing.length) return json(res, 409, { error: "این ایمیل قبلاً ثبت‌نام شده است. وارد حساب خود شوید." });
     const passwordHash = await bcrypt.hash(password, 12);

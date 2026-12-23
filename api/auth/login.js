@@ -1,7 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
-import { json, method, sameOrigin } from "../../lib/server/http.js";
+import { json, method, sameOrigin, enforceRateLimit } from "../../lib/server/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["POST"])) return;
@@ -15,6 +15,8 @@ export default async function handler(req, res) {
   if (!databaseUrl || secret.length < 32) return json(res, 503, { error: "سرویس حساب کاربری هنوز در سرور تنظیم نشده است." });
   try {
     const sql = neon(databaseUrl);
+    const rate = await enforceRateLimit(sql, req, "user-login", 12, 900);
+    if (!rate.allowed) { res.setHeader("Retry-After", String(rate.retryAfter)); return json(res, 429, { error: "تلاش‌های ورود بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید." }); }
     const rows = await sql`SELECT id, display_name, email, password_hash, role, status FROM users WHERE lower(email) = ${email} LIMIT 1`;
     if (!rows.length || rows[0].status !== "active" || !(await bcrypt.compare(password, rows[0].password_hash)))
       return json(res, 401, { error: "ایمیل یا رمز عبور نادرست است." });
