@@ -44,9 +44,37 @@ Continue from branch `qa/autonomous-hardening-2026-12-24` in repository `1abdulh
 ## Continued investigation — 2026-12-24
 - Confirmed the repository's canonical GitHub owner from the linked Vercel Git context: `1abdulhakimazimi-hue`. Use `1abdulhakimazimi-hue/Afghan-Market` for connector operations; the earlier shortened owner spelling returned 404.
 - Rechecked Neon Object Storage through the Neon control-plane API: enabled=true, endpoint is the expected test-branch storage hostname, region us-east-2, path-style addressing required. The private bucket still has zero objects.
-- Neon presign endpoint returned a short-lived PUT URL, but its reported expiration was already in the past relative to the current session date. The URL was not used and no object was uploaded.
+- UTC/local-time interpretation correction: a later 3600-second Neon presign returned expiry `2026-12-23T23:36:14Z` while the session was at `2026-12-23T22:36:15Z`, so the URL was valid at issuance. The short-lived URLs were kept out of source control and logs; no transfer was performed.
 - Rechecked Vercel project creation: POST /v11/projects returned 403 Forbidden again. The connector explicitly recommends a Vercel CLI fallback, but no Vercel CLI is installed in this runtime. Do not retry the same API or use the existing linked project.
 - Added a no-secret GitHub Actions step to `.github/workflows/code-quality.yml` (commit `eb3be24533ba16545b2915d52d80563072d288e0`) to resolve the Neon test storage hostname and make an unauthenticated HTTPS request from a GitHub-hosted runner. This tests whether the previous DNS failure is local to this execution runtime. No credentials are passed. Workflow result still needs to be retrieved.
 - Reconfirmed Android source uses DownloadManager. It reports real progress and Android's automatic network pause/retry state, but it does not implement a user-operated pause/resume control. A true manual pause/resume feature requires a resumable partial-file downloader using HTTP Range (or an equivalent service); do not claim it exists yet.
 - `api/apps.js` supports 206/416 for GitHub release, private Blob, and S3 storage paths. Live end-to-end HTTP integration against the test DB and actual S3 object remains outstanding.
 - The Code Quality and Visual QA runs previously listed above passed before this additional DNS-probe workflow change. Do not treat those older run results as validation of the new workflow change.
+
+
+## Follow-up work — 2026-12-24 (latest)
+
+### Confirmed GitHub-hosted network probe
+- Code Quality run `51451905583` succeeded: https://github.com/1abdulhakimi-hue/Afghan-Market/actions/runs/51451905583
+- Runner resolved the Neon test storage hostname to `18.223.230.167`, `18.227.208.37`, `52.15.236.91` and reached HTTPS. Unsigned root request returned 403 as expected. This proves runner DNS/TLS reachability, not authenticated S3 transfer.
+- Local container still cannot resolve the host. A remote Neon Function deployment carrying signed URLs was blocked by the tool safety layer; no signed URL was put into a public commit or log. Bucket remains empty.
+
+### Android download changes
+- `MainActivity.java` now uses a resumable HTTP downloader instead of Android DownloadManager.
+- Manual pause/resume controls are present in a native bottom panel. Partial bytes are saved in app-private storage and reused after activity/process recreation.
+- Network failures retry with bounded backoff; if retries exhaust, the partial file remains available for manual resume.
+- Resume uses `Range` and a strong ETag with `If-Range`. If there is no strong ETag, the server ignores Range, or the entity tag changes, the client restarts from byte zero to avoid corrupt concatenation.
+- Server `api/apps.js` now forwards `If-Range` for GitHub release downloads and validates it against Blob/S3 ETags before returning 206; stale validators return a full 200 response.
+- Final file checks compare the expected total length when available and validate the ZIP/APK local-file header. This is not a full APK signature or malware check.
+- `FileProvider` supports external and internal fallback download paths.
+- First Code Quality attempt caught a literal `\\n` inserted in the Java content-length helper. Fixed in commit `f03fe787f6a5727446362b654b751f6fb86bb7e6`.
+- Latest Code Quality run `51455688695` succeeded: https://github.com/1abdulhakimi-hue/Afghan-Market/actions/runs/51455688695. It confirms Android Java compilation (`BUILD SUCCESSFUL`), JS syntax checks, npm audit 0 runtime vulnerabilities, existing unit tests, live GitHub Range 206 (64 bytes), and static scan 5,152 lines / 0 findings.
+
+### Remaining work and hard limits
+1. Real Neon Object Storage PUT/GET/Range and content-hash comparison remain uncompleted; bucket remains empty.
+2. Live HTTP integration of the actual API handler modules against Neon test DB remains uncompleted. SQL-level schema/CRUD tests from the earlier QA report are not equivalent to HTTP endpoint tests.
+3. Vercel separate-project creation remains blocked by 403. Do not deploy the QA branch to the existing Vercel project because its env vars may target production.
+4. No separate HTTP host is currently configured. Neon Functions was considered, but a safe secret handoff for signed URLs was blocked; do not put credentials in source or logs.
+5. Manual pause/resume and network reconnect have compiled but have not been tested on an emulator or physical Android device. Do not claim device-level behavior verified.
+6. The 5,152-line security inventory is automated static scanning, not a human line-by-line audit of every file.
+7. Do not build/publish APK, deploy public site, merge PR #20, or modify `main` / production resources.
