@@ -100,7 +100,12 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
   .shell.authenticated .premium-main{grid-template-columns:minmax(0,1fr)}
 }
 
-</style><link rel="icon" type="image/svg+xml" href="/assets/afghan-market-icon.svg"><link rel="stylesheet" href="/assets/apkpure-inspired.css"><link rel="stylesheet" href="/assets/storefront-v2.css"><link rel="apple-touch-icon" href="/assets/afghan-market-icon.svg"><link rel="manifest" href="/manifest.webmanifest"></head>
+</style><link rel="icon" type="image/svg+xml" href="/assets/afghan-market-icon.svg"><link rel="stylesheet" href="/assets/apkpure-inspired.css"><link rel="stylesheet" href="/assets/storefront-v2.css">
+<link rel="stylesheet" href="/assets/brand-system.css">
+<style>
+.premium-stats .metric-label,.premium-stats .metric small{color:#30435c!important}.premium-stats .metric strong{color:#142c49!important}
+@media(max-width:850px){body:has(.shell) .side{right:-280px!important;transform:none!important}body:has(.shell) .side.open{right:0!important;transform:none!important}}
+</style><link rel="apple-touch-icon" href="/assets/afghan-market-icon.svg"><link rel="manifest" href="/manifest.webmanifest"></head>
 <body>
 <div class="auth-gate" id="authGate">
   <form class="auth-card" id="loginForm">
@@ -172,7 +177,7 @@ async function loadPopularApps(){
 async function loadOverview(){
  const status=$('overviewStatus'); if(status)status.textContent='در حال دریافت آمار…';
  try{const r=await fetch('/api/admin/overview',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'آمار دریافت نشد');
- const x=d.stats||{};$('heroDownloads').textContent=Number(x.total_downloads||0).toLocaleString('fa-IR');$('heroApps').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('heroUsers').textContent=Number(x.total_users||0).toLocaleString('fa-IR');$('heroPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('healthTitle').textContent='فروشگاه فعال است';$('dbHealth').textContent='متصل';$('appHealth').textContent='در دسترس';setText('statApps',Number(x.published_apps||0).toLocaleString('fa-IR'));setText('statUsers',Number(x.total_users||0).toLocaleString('fa-IR'));setText('statReports',Number(x.total_reports||0).toLocaleString('fa-IR'));setText('statPending',Number(x.pending_apps||0).toLocaleString('fa-IR'));$('analyticsPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('analyticsPublished').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('analyticsReports').textContent=Number(x.total_reports||0).toLocaleString('fa-IR');$('analyticsDownloads').textContent=Number(x.total_downloads||0).toLocaleString('fa-IR');$('pendingBadge').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');if(status)status.textContent='اتصال موفق؛ آمار از پایگاه‌داده خوانده شد.';
+ const x=d.stats||{};setText('heroDownloads',Number(x.total_downloads||0).toLocaleString('fa-IR'));setText('heroApps',Number(x.published_apps||0).toLocaleString('fa-IR'));setText('heroUsers',Number(x.total_users||0).toLocaleString('fa-IR'));setText('heroPending',Number(x.pending_apps||0).toLocaleString('fa-IR'));setText('healthTitle','فروشگاه فعال است');setText('dbHealth','متصل');setText('appHealth','در دسترس');setText('statApps',Number(x.published_apps||0).toLocaleString('fa-IR'));setText('statUsers',Number(x.total_users||0).toLocaleString('fa-IR'));setText('statReports',Number(x.total_reports||0).toLocaleString('fa-IR'));setText('statPending',Number(x.pending_apps||0).toLocaleString('fa-IR'));setText('analyticsPending',Number(x.pending_apps||0).toLocaleString('fa-IR'));setText('analyticsPublished',Number(x.published_apps||0).toLocaleString('fa-IR'));setText('analyticsReports',Number(x.total_reports||0).toLocaleString('fa-IR'));setText('analyticsDownloads',Number(x.total_downloads||0).toLocaleString('fa-IR'));setText('pendingBadge',Number(x.pending_apps||0).toLocaleString('fa-IR'));if(status)status.textContent='اتصال موفق؛ آمار از پایگاه‌داده خوانده شد.';
  }catch(e){if(status)status.textContent=e.message;}
 }
 async function renderApps(){
@@ -218,7 +223,7 @@ async function renderSubs(){
  $('subBody').innerHTML='<tr><td colspan="7" class="empty">در حال دریافت درخواست‌ها…</td></tr>';
  try{const r=await fetch('/api/admin/submissions',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'دریافت درخواست‌ها ناموفق بود');submissions=d.submissions||[];
  $('subBody').innerHTML=submissions.length?submissions.map((s,i)=>'<tr><td><b>'+safe(s.name)+'</b></td><td>'+safe(s.owner_name||s.owner_email||'—')+'</td><td>'+safe(s.category||'—')+'</td><td>'+(s.file_size?Math.round(s.file_size/1048576)+' MB':'—')+'</td><td><div style="display:grid;grid-template-columns:repeat(3,42px);gap:4px">'+(Array.isArray(s.screenshots)?s.screenshots.slice(0,6):[]).map((url,j)=>'<a href="'+safe(url)+'" target="_blank" rel="noopener"><img src="'+safe(url)+'" alt="تصویر '+(j+1)+'" style="width:42px;height:62px;object-fit:cover;border-radius:5px;border:1px solid #789" loading="lazy"></a>').join('')+'</div></td><td><span class="pill">در انتظار</span></td><td><div class="actions"><button class="btn light" onclick="review('+i+',true)">تأیید</button><button class="btn danger" onclick="review('+i+',false)">رد</button></div></td></tr>').join(''):'<tr><td colspan="7" class="empty">درخواستی برای بررسی وجود ندارد.</td></tr>';
- $('statPending').textContent=submissions.length.toLocaleString('fa-IR');$('pendingBadge').textContent=submissions.length.toLocaleString('fa-IR');
+ setText('statPending',submissions.length.toLocaleString('fa-IR'));setText('pendingBadge',submissions.length.toLocaleString('fa-IR'));
  }catch(e){$('subBody').innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';}
 }
 async function review(i,approved){const s=submissions[i];let reason='';if(!approved){reason=prompt('دلیل رد درخواست را بنویسید:')||'';if(!reason.trim())return;}else if(!confirm('آیا برنامه «'+s.name+'» را تأیید و منتشر می‌کنید؟'))return;
