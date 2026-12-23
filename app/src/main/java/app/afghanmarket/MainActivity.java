@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
  private Button cancelButton;
  private boolean polling=false;
  private Uri pendingInstallUri;
+ private boolean installerLaunched=false;
  private String lastQueuedUrl="";
  private long lastQueuedAt=0;
 
@@ -109,8 +110,9 @@ public class MainActivity extends Activity {
   launchInstaller();
  }
  private void launchInstaller(){
-  if(pendingInstallUri==null)return;
+  if(pendingInstallUri==null||installerLaunched)return;
   try{
+   installerLaunched=true;
    Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);
    install.setData(pendingInstallUri);
    install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -120,6 +122,7 @@ public class MainActivity extends Activity {
    cancelButton.setText("بستن");
    cancelButton.setOnClickListener(v->hideDownloadPanel());
   }catch(Exception e){
+   installerLaunched=false;
    progressText.setText("بازکردن نصب‌کننده ناموفق بود: "+e.getMessage());
    cancelButton.setText("بستن");
   }
@@ -177,7 +180,7 @@ public class MainActivity extends Activity {
   super.onActivityResult(requestCode,resultCode,data);
   if(requestCode==REQUEST_INSTALL_PERMISSION){
    if(Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls())launchInstaller();
-   else{progressText.setText("اجازهٔ نصب فعال نشد؛ برای نصب آن را فعال کنید.");cancelButton.setText("تلاش دوباره");cancelButton.setOnClickListener(v->openDownloadedPackage());}
+   else{installerLaunched=false;progressText.setText("اجازهٔ نصب فعال نشد؛ برای نصب آن را فعال کنید.");cancelButton.setText("تلاش دوباره");cancelButton.setOnClickListener(v->openDownloadedPackage());}
   }
  }
  @Override protected void onResume(){super.onResume();if(pendingInstallUri!=null&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())launchInstaller();}
