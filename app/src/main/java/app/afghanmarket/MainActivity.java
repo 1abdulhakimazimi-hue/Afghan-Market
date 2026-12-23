@@ -163,7 +163,10 @@ public class MainActivity extends Activity {
    progressText.setText("دانلود لغو شد.");pauseButton.setText("بستن");cancelButton.setText("بستن");
   }
  }
- private long parseContentLength(HttpURLConnection connection){\n  try{String value=connection.getHeaderField("Content-Length");return value==null?-1:Long.parseLong(value.trim());}catch(Exception e){return -1;}\n }\n private long parseTotal(String contentRange){
+ private long parseContentLength(HttpURLConnection connection){
+  try{String value=connection.getHeaderField("Content-Length");return value==null?-1:Long.parseLong(value.trim());}catch(Exception e){return -1;}
+ }
+ private long parseTotal(String contentRange){
   if(contentRange==null)return -1;
   Matcher m=Pattern.compile("bytes\\s+(?:\\d+-\\d+|\\*)/(\\d+)",Pattern.CASE_INSENSITIVE).matcher(contentRange.trim());
   if(!m.matches())return -1;
