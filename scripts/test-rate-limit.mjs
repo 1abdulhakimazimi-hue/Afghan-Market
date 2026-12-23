@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { clientIp, consumeRateLimit } from "../lib/server/rate-limit.js";
 
-assert.equal(clientIp({ headers: { "x-forwarded-for": "198.51.100.4, 203.0.113.9" } }), "198.51.100.4");
 assert.equal(clientIp({ headers: { "x-real-ip": "192.0.2.8", "x-forwarded-for": "198.51.100.4" } }), "192.0.2.8");
-assert.equal(clientIp({ headers: { "x-forwarded-for": ["198.51.100.4", "203.0.113.9"] } }), "198.51.100.4");
+assert.equal(clientIp({ headers: { "x-forwarded-for": "198.51.100.4, 203.0.113.9" }, socket: { remoteAddress: "203.0.113.9" } }), "203.0.113.9");
+assert.equal(clientIp({ headers: { "x-forwarded-for": "198.51.100.4" } }), "unknown");
+assert.equal(clientIp({ headers: { "x-real-ip": "not-an-ip" }, socket: { remoteAddress: "203.0.113.9" } }), "203.0.113.9");
 
 let count = 0;
 let cleanupCalls = 0;
