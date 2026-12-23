@@ -7,7 +7,7 @@ const out = 'qa-screenshots';
 fs.mkdirSync(out, { recursive: true });
 
 const apps = [
-  { id: 101, name: '=HYPERLINK("https://example.invalid","test")', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', status: 'published', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg' },
+  { id: 101, name: '=1+1', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', status: 'published', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg' },
   { id: 102, name: 'تلگرام', category: 'شبکه اجتماعی', version: '12.1', rating: 4.8, downloads: 62500, developer_name: 'Telegram', description: 'پیام‌رسان سریع و امن.', status: 'published', download_available: true, download_url: '/mock/telegram.apk', icon_url: 'https://qa.local/telegram.svg' },
   { id: 103, name: 'یوتیوب', category: 'فیلم و سریال', version: '21.0', rating: 4.8, downloads: 43000, developer_name: 'Google', description: 'تماشای ویدیو و برنامه‌های آموزشی.', status: 'published', download_available: true, download_url: '/mock/youtube.apk', icon_url: 'https://qa.local/youtube.svg' },
   { id: 104, name: 'پابجی موبایل', category: 'بازی', version: '4.2', rating: 4.8, downloads: 38000, developer_name: 'KRAFTON', description: 'بازی چندنفره و رقابتی.', status: 'published', download_available: true, download_url: '/mock/pubg.apk', icon_url: 'https://qa.local/pubg.svg' },
@@ -166,7 +166,7 @@ for (const [name, url] of routes) {
   const download = await downloadPromise;
   const file = await download.path();
   const csv = fs.readFileSync(file, 'utf8');
-  if (!csv.includes("'=HYPERLINK")) failures.push('CSV export did not neutralize formula injection');
+  if (!csv.includes("'=1+1")) failures.push('CSV export did not neutralize formula injection');
   await page.close();
 }
 
