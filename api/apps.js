@@ -114,7 +114,7 @@ export default async function handler(req,res){
      try{await upstream.body?.cancel();}catch{}
      return json(res,502,{error:"فایل APK در منبع سازنده قابل دریافت نیست."});
     }
-    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    if(!req.headers?.range||/^bytes=0-/i.test(String(req.headers.range).trim()))await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
     res.statusCode=upstream.status===206?206:200;
     res.setHeader("Content-Type","application/vnd.android.package-archive");
     const fileName=decodeURIComponent(new URL(stored).pathname.split("/").pop()).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120)||"application.apk";
@@ -140,7 +140,7 @@ export default async function handler(req,res){
      res.setHeader("Accept-Ranges","bytes");
      return res.end();
     }
-    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    if(!req.headers?.range||/^bytes=0-/i.test(String(req.headers.range).trim()))await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
     res.statusCode=range?206:200;
     res.setHeader("Content-Type","application/vnd.android.package-archive");
     const fileName=String(object.blob.pathname.split("/").pop()||"application.apk").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120);
@@ -172,7 +172,7 @@ export default async function handler(req,res){
     }
     object=await client.send(new GetObjectCommand({...params,...(range?{Range:`bytes=${range.start}-${range.end}`}:{})}));
     if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
-    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    if(!req.headers?.range||/^bytes=0-/i.test(String(req.headers.range).trim()))await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
     res.statusCode=range?206:200;
     res.setHeader("Content-Type","application/vnd.android.package-archive");
     res.setHeader("Content-Disposition",`attachment; filename="afghan-market-${downloadId}.apk"`);
