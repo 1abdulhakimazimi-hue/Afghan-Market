@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
    progressText.setText("دانلود لغو شد.");pauseButton.setText("بستن");cancelButton.setText("بستن");
   }
  }
- private long parseTotal(String contentRange){
+ private long parseContentLength(HttpURLConnection connection){\n  try{String value=connection.getHeaderField("Content-Length");return value==null?-1:Long.parseLong(value.trim());}catch(Exception e){return -1;}\n }\n private long parseTotal(String contentRange){
   if(contentRange==null)return -1;
   Matcher m=Pattern.compile("bytes\\s+(?:\\d+-\\d+|\\*)/(\\d+)",Pattern.CASE_INSENSITIVE).matcher(contentRange.trim());
   if(!m.matches())return -1;
@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
      totalBytes=parseTotal(connection.getHeaderField("Content-Range"));
      if(totalBytes<0)throw new IOException("اندازهٔ کل فایل از سرور معتبر نیست.");
     }else{
-     long length=connection.getContentLengthLong();
+     long length=parseContentLength(connection);
      totalBytes=length>0?length:-1;
     }
     downloadedBytes=offset;
