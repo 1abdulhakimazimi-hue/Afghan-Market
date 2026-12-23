@@ -29,9 +29,9 @@ export default async function handler(req, res) {
     if (!rows.length) return json(res, 409, { error: "این ایمیل قبلاً ثبت‌نام شده است. وارد حساب خود شوید." });
     const user = rows[0];
     const token = await new SignJWT({ sub: user.id, role: user.role, email: user.email })
-      .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("365d")
+      .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d")
       .setIssuer("afghan-store").setAudience("afghan-store-user").sign(new TextEncoder().encode(secret));
-    res.setHeader("Set-Cookie", `afghan_user=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=31536000`);
+    res.setHeader("Set-Cookie", `afghan_user=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`);
     return json(res, 201, { ok: true, user: { name: user.display_name, email: user.email }, message: "ثبت‌نام موفق بود." });
   } catch (error) {
     if (error?.code === "23505") return json(res, 409, { error: "این ایمیل قبلاً ثبت‌نام شده است. وارد حساب خود شوید." });
