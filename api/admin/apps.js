@@ -1,5 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { get as getBlob } from "@vercel/blob";
+import { isApkZipHeader } from "../../lib/server/apk-validation.js";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { handleUpload } from "@vercel/blob/client";
 import { json, method, sameOrigin } from "../../lib/server/http.js";
@@ -59,10 +61,37 @@ export default async function handler(req, res) {
           };
         },
         onUploadCompleted: async ({ blob, tokenPayload }) => {
-          if (!blob?.pathname?.startsWith("apks/") || !blob.pathname.toLowerCase().endsWith(".apk")) {
+          if (!/^apks\\/[a-zA-Z0-9._-]{1,120}\\.apk$/i.test(blob?.pathname || "") || blob.pathname.includes("..")) {
             throw new Error("مسیر فایل APK معتبر نیست.");
           }
-          if (!tokenPayload) throw new Error("اطلاعات تأیید بارگذاری موجود نیست.");
+          let uploadClaims;
+          try { uploadClaims = JSON.parse(String(tokenPayload || "")); } catch {}
+          if (!uploadClaims || typeof uploadClaims.admin !== "string" || !uploadClaims.admin.includes("@")) {
+            throw new Error("اطلاعات تأیید بارگذاری معتبر نیست.");
+          }
+          const stored = await getBlob(blob.pathname, { access: "private" });
+          if (!stored || stored.statusCode !== 200 || !stored.stream) {
+            throw new Error("فایل بارگذاری‌شده از فضای خصوصی قابل بررسی نیست.");
+          }
+          const reader = stored.stream.getReader();
+          const header = new Uint8Array(4);
+          let filled = 0;
+          try {
+            while (filled < header.length) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+              const take = Math.min(chunk.length, header.length - filled);
+              header.set(chunk.subarray(0, take), filled);
+              filled += take;
+            }
+          } finally {
+            try { await reader.cancel(); } catch {}
+            try { reader.releaseLock(); } catch {}
+          }
+          if (!isApkZipHeader(header.subarray(0, filled))) {
+            throw new Error("فایل انتخاب‌شده ساختار اولیهٔ معتبر APK ندارد.");
+          }
         }
       });
       return json(res, 200, result);
