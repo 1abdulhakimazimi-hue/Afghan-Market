@@ -4,14 +4,14 @@ import { json, method, sameOrigin } from "../../lib/server/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["POST"])) return;
-  if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
-  const admin = await requireAdmin(req);
-  if (!admin) return json(res, 401, { error: "ابتدا وارد حساب مدیر شوید." });
   try {
     const result = await handleUpload({
       body: req.body,
       request: req,
       onBeforeGenerateToken: async (pathname) => {
+        if (!sameOrigin(req)) throw new Error("درخواست از مبدأ مجاز نیست.");
+        const admin = await requireAdmin(req);
+        if (!admin) throw new Error("ابتدا وارد حساب مدیر شوید.");
         if (!/^apks\/[a-zA-Z0-9._-]{1,120}\.apk$/i.test(pathname) || pathname.includes("..")) {
           throw new Error("نام فایل APK معتبر نیست.");
         }
