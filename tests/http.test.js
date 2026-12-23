@@ -25,3 +25,10 @@ test("enforceRateLimit returns the database decision and retry delay", async () 
   assert.match(captured.query, /INSERT INTO api_rate_limits/);
   assert.equal(typeof captured.values[0], "string");
 });
+
+test("enforceRateLimit accepts requests under the configured threshold", async () => {
+  const sql = async () => [{ allowed: true, retry_after: 12 }];
+  const result = await enforceRateLimit(sql, { headers: { "x-real-ip": "203.0.113.8" } }, "register", 5, 3600);
+  assert.equal(result.allowed, true);
+  assert.equal(result.retryAfter, 12);
+});
