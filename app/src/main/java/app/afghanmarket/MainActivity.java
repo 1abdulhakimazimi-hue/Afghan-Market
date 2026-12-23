@@ -2,18 +2,18 @@ package app.afghanmarket;
 
 import android.app.*;
 import android.content.*;
-import android.database.Cursor;
 import android.net.Uri;
 import android.os.*;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.*;
 import android.widget.*;
-import androidx.core.content.FileProvider;
-import java.io.File;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
  private static final String HOME="https://afghan-market-qwap.vercel.app/";
+ private static final int REQUEST_INSTALL_PERMISSION=7102;
  private WebView web;
  private DownloadManager dm;
  private long active=-1;
@@ -23,11 +23,14 @@ public class MainActivity extends Activity {
  private TextView progressText;
  private Button cancelButton;
  private boolean polling=false;
+ private Uri pendingInstallUri;
+ private String lastQueuedUrl="";
+ private long lastQueuedAt=0;
 
  private final Runnable progressPoll=new Runnable(){
   @Override public void run(){
    if(active<0||!polling)return;
-   try(Cursor cur=dm.query(new DownloadManager.Query().setFilterById(active))){
+   try( android.database.Cursor cur=dm.query(new DownloadManager.Query().setFilterById(active)) ){
     if(cur!=null&&cur.moveToFirst()){
      int status=cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
      long total=cur.getLong(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
@@ -35,24 +38,31 @@ public class MainActivity extends Activity {
      if(total>0){
       int percent=(int)Math.min(100,(done*100L)/total);
       progress.setIndeterminate(false);progress.setMax(100);progress.setProgress(percent);
-      progressText.setText("در حال دریافت برنامه: "+percent+"٪  |  "+format(done)+" از "+format(total));
+      progressText.setText("در حال دریافت: "+percent+"٪  |  "+format(done)+" از "+format(total));
      }else{
       progress.setIndeterminate(true);
-      progressText.setText("در حال دریافت برنامه از افغان مارکت…  |  "+format(done));
+      progressText.setText("در حال دریافت برنامه از افغان مارکت…  "+format(done));
      }
-     if(status==DownloadManager.STATUS_SUCCESSFUL){polling=false;progress.setProgress(100);progressText.setText("دانلود تکمیل شد؛ در حال بازکردن نصب‌کننده…");return;}
-     if(status==DownloadManager.STATUS_FAILED){polling=false;progressText.setText("دانلود ناموفق بود. لطفاً دوباره تلاش کنید.");cancelButton.setText("بستن");return;}
+     if(status==DownloadManager.STATUS_SUCCESSFUL){
+      polling=false;progress.setIndeterminate(false);progress.setProgress(100);
+      progressText.setText("دانلود کامل شد؛ آماده‌سازی نصب…");
+      openDownloadedPackage();return;
+     }
+     if(status==DownloadManager.STATUS_FAILED){
+      polling=false;progressText.setText("دانلود ناموفق بود. کد خطا: "+cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)));
+      cancelButton.setText("بستن");return;
+     }
     }
-   }catch(Exception e){polling=false;progressText.setText("بررسی وضعیت دانلود ممکن نشد.");}
-   if(polling)handler.postDelayed(this,500);
+   }catch(Exception e){polling=false;progressText.setText("خطا در بررسی دانلود: "+e.getMessage());cancelButton.setText("بستن");}
+   if(polling)handler.postDelayed(this,350);
   }
  };
 
  private String format(long bytes){
   if(bytes<0)return "نامشخص";
   if(bytes<1024)return bytes+" بایت";
-  if(bytes<1024*1024)return String.format(java.util.Locale.US,"%.0f کیلوبایت",bytes/1024.0);
-  return String.format(java.util.Locale.US,"%.1f مگابایت",bytes/(1024.0*1024.0));
+  if(bytes<1024*1024)return String.format(Locale.US,"%.0f کیلوبایت",bytes/1024.0);
+  return String.format(Locale.US,"%.1f مگابایت",bytes/(1024.0*1024.0));
  }
  private void showDownloadPanel(){
   downloadPanel.setVisibility(View.VISIBLE);
@@ -60,88 +70,118 @@ public class MainActivity extends Activity {
   progressText.setText("در حال آغاز دریافت از افغان مارکت…");
   cancelButton.setText("لغو دانلود");
  }
+ private void startDownload(String url,String userAgent,String contentDisposition,String mimeType){
+  long now=System.currentTimeMillis();
+  if(url.equals(lastQueuedUrl)&&now-lastQueuedAt<1800)return;
+  lastQueuedUrl=url;lastQueuedAt=now;
+  Uri uri=Uri.parse(url);
+  if(!"https".equalsIgnoreCase(uri.getScheme())||!HOME.startsWith(uri.getScheme()+"://"+uri.getHost()+"/")||
+     !"/api/apps".equals(uri.getPath())||uri.getQueryParameter("download_id")==null){
+   Toast.makeText(this,"فقط فایل‌های منتشرشده در افغان مارکت قابل دریافت است.",Toast.LENGTH_LONG).show();return;
+  }
+  if(active>=0)dm.remove(active);
+  DownloadManager.Request request=new DownloadManager.Request(uri);
+  request.setMimeType("application/vnd.android.package-archive");
+  String cookie=CookieManager.getInstance().getCookie(url);
+  if(cookie!=null)request.addRequestHeader("Cookie",cookie);
+  if(userAgent!=null)request.addRequestHeader("User-Agent",userAgent);
+  request.setTitle("دریافت برنامه از افغان مارکت");
+  request.setDescription("درصد دریافت در داخل افغان مارکت نمایش داده می‌شود");
+  request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+  request.setAllowedOverMetered(true);request.setAllowedOverRoaming(true);
+  request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"afghan-market-app.apk");
+  active=dm.enqueue(request);
+  showDownloadPanel();polling=true;handler.removeCallbacks(progressPoll);handler.post(progressPoll);
+ }
+ private void openDownloadedPackage(){
+  Uri uri=dm.getUriForDownloadedFile(active);
+  if(uri==null){progressText.setText("دانلود انجام شد، اما فایل قابل بازکردن نیست.");cancelButton.setText("بستن");return;}
+  pendingInstallUri=uri;
+  if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+   progressText.setText("برای نصب، اجازهٔ نصب از افغان مارکت را فعال کنید.");
+   cancelButton.setText("فعال‌کردن اجازهٔ نصب");
+   cancelButton.setOnClickListener(v->{
+    Intent settings=new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName()));
+    startActivityForResult(settings,REQUEST_INSTALL_PERMISSION);
+   });
+   return;
+  }
+  launchInstaller();
+ }
+ private void launchInstaller(){
+  if(pendingInstallUri==null)return;
+  try{
+   Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);
+   install.setData(pendingInstallUri);
+   install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+   install.putExtra(Intent.EXTRA_RETURN_RESULT,true);
+   startActivityForResult(install,REQUEST_INSTALL_PERMISSION);
+   progressText.setText("فایل آماده است؛ نصب را در پنجرهٔ اندروید تأیید کنید.");
+   cancelButton.setText("بستن");
+   cancelButton.setOnClickListener(v->hideDownloadPanel());
+  }catch(Exception e){
+   progressText.setText("بازکردن نصب‌کننده ناموفق بود: "+e.getMessage());
+   cancelButton.setText("بستن");
+  }
+ }
  private void hideDownloadPanel(){polling=false;downloadPanel.setVisibility(View.GONE);}
-
  private final BroadcastReceiver receiver=new BroadcastReceiver(){
   @Override public void onReceive(Context c,Intent i){
    if(i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1)!=active)return;
-   try(Cursor cur=dm.query(new DownloadManager.Query().setFilterById(active))){
-    if(cur==null||!cur.moveToFirst()||cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))!=DownloadManager.STATUS_SUCCESSFUL){
-     polling=false;progressText.setText("دانلود ناموفق بود؛ دوباره تلاش کنید.");cancelButton.setText("بستن");return;
-    }
-    polling=false;progress.setIndeterminate(false);progress.setProgress(100);
-    progressText.setText("دانلود تکمیل شد؛ در حال بازکردن نصب‌کننده…");
-    Uri downloaded=dm.getUriForDownloadedFile(active);
-    if(downloaded==null){progressText.setText("فایل دریافت شد؛ از بخش دانلودها آن را باز کنید.");cancelButton.setText("بستن");return;}
-    Intent install=new Intent(Intent.ACTION_VIEW).setDataAndType(downloaded,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
-    try{startActivity(install);}catch(Exception e){progressText.setText("فایل دریافت شد؛ برای نصب، روی فایل دانلودشده بزنید.");cancelButton.setText("بستن");}
-   }
+   handler.removeCallbacks(progressPoll);polling=true;progressPoll.run();
   }
  };
-
  @Override public void onCreate(Bundle b){
   super.onCreate(b);
   dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
-  IntentFilter f=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
-  if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(receiver,f);
-
+  IntentFilter filter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+  if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,filter,Context.RECEIVER_EXPORTED);else registerReceiver(receiver,filter);
   web=new WebView(this);
-  web.getSettings().setJavaScriptEnabled(true);
-  web.getSettings().setDomStorageEnabled(true);
-  web.getSettings().setAllowFileAccess(false);
-  web.setWebViewClient(new WebViewClient());
-  web.setWebChromeClient(new WebChromeClient());
-
-  downloadPanel=new LinearLayout(this);
-  downloadPanel.setOrientation(LinearLayout.VERTICAL);
-  downloadPanel.setPadding(18,14,18,14);
-  downloadPanel.setBackgroundColor(0xFF071B4E);
-  downloadPanel.setElevation(18);
-  progressText=new TextView(this);
-  progressText.setTextColor(0xFFFFFFFF);
-  progressText.setTextSize(14);
-  progressText.setGravity(Gravity.CENTER);
-  progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
-  progress.setMax(100);
-  cancelButton=new Button(this);
-  cancelButton.setText("لغو دانلود");
-  downloadPanel.addView(progressText,new LinearLayout.LayoutParams(-1,-2));
-  LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,18);pp.topMargin=10;pp.bottomMargin=8;
-  downloadPanel.addView(progress,pp);
-  downloadPanel.addView(cancelButton,new LinearLayout.LayoutParams(-1,-2));
-  downloadPanel.setVisibility(View.GONE);
-  cancelButton.setOnClickListener(v->{
-   if("بستن".contentEquals(cancelButton.getText())){hideDownloadPanel();return;}
-   if(active>=0){dm.remove(active);polling=false;progressText.setText("دانلود لغو شد.");cancelButton.setText("بستن");}
-  });
-
-  FrameLayout root=new FrameLayout(this);
-  root.addView(web,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams overlay=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
-  overlay.setMargins(12,0,12,16);
-  root.addView(downloadPanel,overlay);
-  setContentView(root);
-
-  web.setDownloadListener((url,ua,cd,mime,len)->{
-   if(url==null||!url.startsWith(HOME+"api/apps?download_id=")){
-    Toast.makeText(this,"فقط فایل‌های رسمی افغان مارکت قابل دریافت است.",Toast.LENGTH_LONG).show();return;
+  web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(false);
+  web.setWebViewClient(new WebViewClient(){
+   @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
+    Uri uri=request.getUrl();
+    if("https".equalsIgnoreCase(uri.getScheme())&&HOME.startsWith(uri.getScheme()+"://"+uri.getHost()+"/")&&
+       "/api/apps".equals(uri.getPath())&&uri.getQueryParameter("download_id")!=null){
+     startDownload(uri.toString(),null,null,null);return true;
+    }
+    return false;
    }
-   if(active>=0)dm.remove(active);
-   DownloadManager.Request q=new DownloadManager.Request(Uri.parse(url));
-   q.setMimeType("application/vnd.android.package-archive");
-   String cookie=CookieManager.getInstance().getCookie(url);
-   if(cookie!=null)q.addRequestHeader("Cookie",cookie);
-   q.setTitle("دریافت برنامه از افغان مارکت");
-   q.setDescription("پیشرفت دانلود در داخل افغان مارکت نمایش داده می‌شود");
-   q.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-   q.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"afghan-market-app.apk");
-   active=dm.enqueue(q);
-   showDownloadPanel();
-   polling=true;handler.post(progressPoll);
+   @Override public boolean shouldOverrideUrlLoading(WebView view,String url){
+    Uri uri=Uri.parse(url);
+    if("https".equalsIgnoreCase(uri.getScheme())&&HOME.startsWith(uri.getScheme()+"://"+uri.getHost()+"/")&&
+       "/api/apps".equals(uri.getPath())&&uri.getQueryParameter("download_id")!=null){
+     startDownload(url,null,null,null);return true;
+    }
+    return false;
+   }
   });
+  web.setWebChromeClient(new WebChromeClient());
+  web.setDownloadListener((url,ua,cd,mime,len)->startDownload(url,ua,cd,mime));
+  downloadPanel=new LinearLayout(this);downloadPanel.setOrientation(LinearLayout.VERTICAL);
+  downloadPanel.setPadding(18,14,18,14);downloadPanel.setBackgroundColor(0xFF062B1B);downloadPanel.setElevation(18);
+  progressText=new TextView(this);progressText.setTextColor(0xFFFFFFFF);progressText.setTextSize(14);progressText.setGravity(Gravity.CENTER);
+  progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);
+  if(Build.VERSION.SDK_INT>=21)progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF18A957));
+  cancelButton=new Button(this);cancelButton.setText("لغو دانلود");
+  downloadPanel.addView(progressText,new LinearLayout.LayoutParams(-1,-2));
+  LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,18);pp.topMargin=10;pp.bottomMargin=8;downloadPanel.addView(progress,pp);
+  downloadPanel.addView(cancelButton,new LinearLayout.LayoutParams(-1,-2));downloadPanel.setVisibility(View.GONE);
+  cancelButton.setOnClickListener(v->{if(active>=0&&polling){dm.remove(active);polling=false;progressText.setText("دانلود لغو شد.");cancelButton.setText("بستن");}else hideDownloadPanel();});
+  FrameLayout root=new FrameLayout(this);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
+  FrameLayout.LayoutParams overlay=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);overlay.setMargins(12,0,12,16);root.addView(downloadPanel,overlay);
+  setContentView(root);
   if(b==null)web.loadUrl(HOME);else web.restoreState(b);
  }
- @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);web.saveState(b);}
+ @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+  super.onActivityResult(requestCode,resultCode,data);
+  if(requestCode==REQUEST_INSTALL_PERMISSION){
+   if(Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls())launchInstaller();
+   else{progressText.setText("اجازهٔ نصب فعال نشد؛ برای نصب آن را فعال کنید.");cancelButton.setText("تلاش دوباره");cancelButton.setOnClickListener(v->openDownloadedPackage());}
+  }
+ }
+ @Override protected void onResume(){super.onResume();if(pendingInstallUri!=null&&Build.VERSION.SDK_INT>=26&&getPackageManager().canRequestPackageInstalls())launchInstaller();}
+ @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);if(web!=null)web.saveState(b);}
  @Override public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();}
  @Override protected void onDestroy(){polling=false;handler.removeCallbacks(progressPoll);try{unregisterReceiver(receiver);}catch(Exception ignored){}if(web!=null)web.destroy();super.onDestroy();}
 }
