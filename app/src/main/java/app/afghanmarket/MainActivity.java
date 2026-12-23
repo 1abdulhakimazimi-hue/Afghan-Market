@@ -226,16 +226,16 @@ public class MainActivity extends Activity {
      output.flush();
     }
     if(cancelRequested)break;
-    if(pauseRequested){setPausedUi("دانلود متوقف شد؛ فایل موقت نگهداری شد.");return;}
+    if(pauseRequested){isDownloading=false;setPausedUi("دانلود متوقف شد؛ فایل موقت نگهداری شد.");return;}
     long actual=partialFile.length();
     if(totalBytes>0&&actual!=totalBytes)throw new IOException("حجم فایل کامل نیست؛ ادامهٔ دریافت دوباره تلاش می‌شود.");
     finishDownload(totalBytes);return;
    }catch(Exception error){
     if(cancelRequested)break;
-    if(pauseRequested){setPausedUi("دانلود متوقف شد؛ فایل موقت نگهداری شد.");return;}
+    if(pauseRequested){isDownloading=false;setPausedUi("دانلود متوقف شد؛ فایل موقت نگهداری شد.");return;}
     retries++;
     if(retries>MAX_RETRIES){
-     setPausedUi("اتصال برقرار نشد؛ برای ادامه، دوباره بزنید.");
+     isDownloading=false;setPausedUi("اتصال برقرار نشد؛ برای ادامه، دوباره بزنید.");
      return;
     }
     long delay=Math.min(15000L,1000L*(1L<<Math.min(retries-1,4)));
