@@ -131,7 +131,7 @@ export default async function handler(req,res){
     try{object=await getBlob(stored,{access:"private"});}
     catch{return json(res,502,{error:"دریافت فایل APK از فضای ذخیره‌سازی ناموفق بود."});}
     if(!object||object.statusCode!==200||!object.stream)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
-    const size=Number(object.blob?.size);
+    const size=object.blob?.size==null?NaN:Number(object.blob.size);
     const rangeHeader=req.headers?.range;
     const range=rangeHeader?parseByteRange(rangeHeader,size):null;
     if(rangeHeader&&(!range||range.invalid)){
