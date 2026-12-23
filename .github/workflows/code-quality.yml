@@ -33,6 +33,7 @@ jobs:
           node scripts/test-release-download.mjs
           node scripts/test-apk-validation.mjs
           node scripts/test-auth-session.mjs
+          node scripts/test-storage-presign.mjs
           node scripts/security-audit.mjs
           python3 - <<'PY'
           import pathlib
