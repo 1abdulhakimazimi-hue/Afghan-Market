@@ -1,0 +1,172 @@
+import { neon } from "@neondatabase/serverless";
+import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { get as getBlob } from "@vercel/blob";
+import { jwtVerify } from "jose";
+import { Readable } from "node:stream";
+import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
+import { requireAdmin } from "../lib/server/admin.js";
+
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function validReleaseUrl(value){try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="github.com"&&/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[^/]+\.apk$/i.test(u.pathname);}catch{return false;}}
+function storageClient(){
+ const {S3_ENDPOINT,S3_BUCKET,S3_ACCESS_KEY_ID,S3_SECRET_ACCESS_KEY}=process.env;
+ return S3_ENDPOINT&&S3_BUCKET&&S3_ACCESS_KEY_ID&&S3_SECRET_ACCESS_KEY
+  ?new S3Client({region:process.env.S3_REGION||"us-east-1",endpoint:S3_ENDPOINT,forcePathStyle:true,credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}}):null;
+}
+export default async function handler(req,res){
+ if(!method(req,res,["GET","POST"]))return;
+ const databaseUrl=process.env.DATABASE_URL||process.env.POSTGRES_URL;
+ if(!databaseUrl)return json(res,503,{error:"فروشگاه هنوز به دیتابیس وصل نشده است.",apps:[]});
+ try{
+  const sql=neon(databaseUrl),downloadId=String(req.query?.download_id||"").trim(),appId=String(req.query?.app_id||req.body?.app_id||"").trim();
+  if(req.method==="POST"){
+   if(!sameOrigin(req))return json(res,403,{error:"درخواست از مبدأ مجاز نیست."});
+   if(req.body?.type==="report"){
+    const reportReason=String(req.body?.reason||"").trim().slice(0,1000),reportEmail=String(req.body?.reporter_email||"").trim().toLowerCase().slice(0,254);
+    if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
+    if(reportReason.length<10)return json(res,400,{error:"لطفاً دلیل گزارش را دست‌کم در ۱۰ حرف توضیح دهید."});
+    if(reportEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportEmail))return json(res,400,{error:"ایمیل واردشده معتبر نیست."});
+    try{
+     try{const setting=await sql`SELECT settings->>'user_reports_enabled' AS enabled FROM store_settings WHERE id=1 LIMIT 1`;if(setting[0]?.enabled==='false')return json(res,403,{error:"ثبت گزارش در حال حاضر غیرفعال است."});}catch{}
+     const published=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
+     if(!published.length)return json(res,404,{error:"برنامه پیدا نشد."});
+     const rows=await sql`INSERT INTO reports(app_id,reporter_email,reason) VALUES(${appId},${reportEmail||null},${reportReason}) RETURNING id,created_at`;
+     return json(res,201,{ok:true,report:rows[0],message:"گزارش شما ثبت شد و برای بررسی به مدیر فرستاده شد."});
+    }catch{return json(res,500,{error:"ثبت گزارش انجام نشد؛ دوباره تلاش کنید."});}
+   }
+   if(req.body?.type==="announcement"){
+    const admin=await requireAdmin(req);if(!admin)return json(res,401,{error:"ابتدا وارد حساب مدیر شوید."});
+    const title=String(req.body?.title||"").trim().slice(0,140),body=String(req.body?.body||"").trim().slice(0,3000);
+    if(title.length<3||body.length<5)return json(res,400,{error:"عنوان و متن اطلاعیه را کامل وارد کنید."});
+    try{
+     await sql`CREATE TABLE IF NOT EXISTS store_announcements(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),title VARCHAR(140) NOT NULL,body TEXT NOT NULL,created_by VARCHAR(254) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),published BOOLEAN NOT NULL DEFAULT true)`;
+     const rows=await sql`INSERT INTO store_announcements(title,body,created_by) VALUES(${title},${body},${admin.email}) RETURNING id,title,body,created_at,published`;
+     return json(res,201,{ok:true,announcement:rows[0],message:"اطلاعیه منتشر شد."});
+    }catch{return json(res,500,{error:"ثبت اطلاعیه ناموفق بود."});}
+   }
+   if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
+   const token=cookie(req,"afghan_user"),secret=process.env.AUTH_SECRET||"";
+   if(!token||secret.length<32)return json(res,401,{error:"برای ثبت نظر، ابتدا وارد حساب کاربری شوید."});
+   let userId;try{const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{issuer:"afghan-store",audience:"afghan-store-user"});userId=payload.sub;if(!userId||payload.role!=="user")throw new Error("no user");}catch{return json(res,401,{error:"نشست شما معتبر نیست؛ دوباره وارد شوید."});}
+   const activeUser=await sql`SELECT id FROM users WHERE id=${userId} AND status='active' LIMIT 1`;
+   if(!activeUser.length)return json(res,403,{error:"این حساب کاربری فعال نیست."});
+   const rating=Number(req.body?.rating),review=String(req.body?.review_text||"").trim().slice(0,1200);
+   if(!Number.isInteger(rating)||rating<1||rating>5)return json(res,400,{error:"امتیاز باید بین ۱ تا ۵ باشد."});
+   const exists=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
+   if(!exists.length)return json(res,404,{error:"برنامه پیدا نشد."});
+   const saved=await sql`INSERT INTO app_reviews(app_id,user_id,rating,review_text) VALUES(${appId},${userId},${rating},${review})
+    ON CONFLICT(app_id,user_id) DO UPDATE SET rating=EXCLUDED.rating,review_text=EXCLUDED.review_text,updated_at=now()
+    RETURNING id,rating,review_text,created_at,updated_at`;
+   return json(res,200,{ok:true,review:saved[0],message:"نظر شما ثبت شد."});
+  }
+  if(String(req.query?.reviews||"")==="1"){
+   if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
+   const published=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
+   if(!published.length)return json(res,404,{error:"برنامه پیدا نشد."});
+   const rows=await sql`SELECT r.id,r.rating,r.review_text,r.created_at,r.updated_at,u.display_name AS user_name
+    FROM app_reviews r JOIN users u ON u.id=r.user_id WHERE r.app_id=${appId} ORDER BY r.updated_at DESC LIMIT 100`;
+   return json(res,200,{reviews:rows});
+  }
+  if(String(req.query?.announcements||"")==="1"){
+   try{
+    await sql`CREATE TABLE IF NOT EXISTS store_announcements(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),title VARCHAR(140) NOT NULL,body TEXT NOT NULL,created_by VARCHAR(254) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),published BOOLEAN NOT NULL DEFAULT true)`;
+    if(String(req.query?.admin||"")==="1"){
+     const admin=await requireAdmin(req);if(!admin)return json(res,401,{error:"ابتدا وارد حساب مدیر شوید."});
+     const rows=await sql`SELECT id,title,body,created_at,published FROM store_announcements ORDER BY created_at DESC LIMIT 100`;
+     return json(res,200,{announcements:rows});
+    }
+    const rows=await sql`SELECT id,title,body,created_at FROM store_announcements WHERE published=true ORDER BY created_at DESC LIMIT 50`;
+    return json(res,200,{announcements:rows});
+   }catch{return json(res,500,{error:"دریافت اطلاعیه‌ها ناموفق بود."});}
+  }
+  if(downloadId){
+   if(!UUID.test(downloadId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
+   const found=await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
+   if(!found.length||!found[0].apk_object_key)return json(res,404,{error:"فایل دانلود پیدا نشد."});
+   const stored=found[0].apk_object_key;
+   if(validReleaseUrl(stored)){
+    let upstream;
+    try{
+     const headers={Accept:"application/octet-stream","User-Agent":"Afghan-Market-Android-Store"};
+     if(req.headers?.range)headers.Range=String(req.headers.range);
+     upstream=await fetch(stored,{method:"GET",headers,redirect:"follow"});
+    }catch{return json(res,502,{error:"اتصال به فایل برنامه برقرار نشد؛ دوباره تلاش کنید."});}
+    const finalHost=new URL(upstream.url).hostname;
+    if(!upstream.ok||!upstream.body||!(finalHost==="github.com"||finalHost==="release-assets.githubusercontent.com"||finalHost.endsWith(".githubusercontent.com"))){
+     try{await upstream.body?.cancel();}catch{}
+     return json(res,502,{error:"فایل APK در منبع سازنده قابل دریافت نیست."});
+    }
+    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    res.statusCode=upstream.status===206?206:200;
+    res.setHeader("Content-Type","application/vnd.android.package-archive");
+    const fileName=decodeURIComponent(new URL(stored).pathname.split("/").pop()).replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120)||"application.apk";
+    res.setHeader("Content-Disposition",`attachment; filename="${fileName}"`);
+    res.setHeader("Cache-Control","private, no-store");
+    res.setHeader("X-Content-Type-Options","nosniff");
+    for(const key of ["content-length","content-range","accept-ranges"])if(upstream.headers.get(key))res.setHeader(key==="content-length"?"Content-Length":key==="content-range"?"Content-Range":"Accept-Ranges",upstream.headers.get(key));
+    Readable.fromWeb(upstream.body).on("error",()=>res.destroy()).pipe(res);
+    return;
+   }
+   if(/^https?:\/\//i.test(stored))return json(res,400,{error:"نشانی فایل APK معتبر نیست."});
+   if(stored.startsWith("apks/")){
+    let object;
+    try{object=await getBlob(stored,{access:"private"});}
+    catch{return json(res,502,{error:"دریافت فایل APK از فضای ذخیره‌سازی ناموفق بود."});}
+    if(!object||object.statusCode!==200||!object.stream)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
+    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    res.statusCode=200;
+    res.setHeader("Content-Type","application/vnd.android.package-archive");
+    const fileName=String(object.blob.pathname.split("/").pop()||"application.apk").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120);
+    res.setHeader("Content-Disposition",`attachment; filename="${fileName}"`);
+    res.setHeader("Cache-Control","private, no-store");
+    res.setHeader("X-Content-Type-Options","nosniff");
+    if(object.blob.size)res.setHeader("Content-Length",String(object.blob.size));
+    Readable.fromWeb(object.stream).on("error",()=>res.destroy()).pipe(res);
+    return;
+   }
+   const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
+   const object=await client.send(new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored}));
+   if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
+   await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+   res.statusCode=200;
+   res.setHeader("Content-Type","application/vnd.android.package-archive");
+   res.setHeader("Content-Disposition",`attachment; filename="afghan-market-${downloadId}.apk"`);
+   res.setHeader("Cache-Control","private, no-store");
+   if(object.ContentLength)res.setHeader("Content-Length",String(object.ContentLength));
+   if(object.ETag)res.setHeader("ETag",object.ETag);
+   if(typeof object.Body.pipe==="function"){
+    object.Body.on("error",()=>{if(!res.headersSent)json(res,502,{error:"دریافت فایل از فضای ذخیره‌سازی ناموفق شد."});else res.destroy();});
+    object.Body.pipe(res);return;
+   }
+   const bytes=await object.Body.transformToByteArray();return res.end(Buffer.from(bytes));
+  }
+  if(appId){
+   if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
+   const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,a.apk_object_key,
+    COALESCE(bp.developer_name,bp.business_name,u.display_name,'تیم افغان مارکت') AS developer_name,
+    COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
+    (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count,
+    '/api/apps?download_id='||a.id::text AS download_url,
+    a.apk_object_key
+    FROM apps a LEFT JOIN users u ON u.id=a.owner_id LEFT JOIN business_profiles bp ON bp.user_id=a.owner_id WHERE a.id=${appId} AND a.status='published' LIMIT 1`;
+   if(!rows.length)return json(res,404,{error:"این برنامه پیدا نشد."});
+   const {apk_object_key,...app}=rows[0];
+   const downloadAvailable=Boolean(apk_object_key)&&(!/^https?:\/\//i.test(apk_object_key)||validReleaseUrl(apk_object_key));
+   return json(res,200,{app:{...app,download_available:downloadAvailable}});
+  }
+  const category=String(req.query?.category||"").trim(),search=String(req.query?.q||"").trim().slice(0,100);
+  const sort=["popular","rating","newest"].includes(String(req.query?.sort||""))?String(req.query.sort):"newest";
+  const limit=Math.max(1,Math.min(200,Number.parseInt(req.query?.limit,10)||100));
+  const offset=Math.max(0,Math.min(10000,Number.parseInt(req.query?.offset,10)||0));
+  const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,
+   COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
+   (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count
+   FROM apps a WHERE a.status='published'
+   AND (${category}='' OR a.category=${category})
+   AND (${search}='' OR a.name ILIKE ${'%'+search+'%'} OR a.description ILIKE ${'%'+search+'%'})
+   ORDER BY CASE WHEN ${sort}='popular' THEN a.downloads END DESC,
+    CASE WHEN ${sort}='rating' THEN COALESCE((SELECT AVG(r2.rating) FROM app_reviews r2 WHERE r2.app_id=a.id),0) END DESC,
+    a.created_at DESC LIMIT ${limit} OFFSET ${offset}`;
+  return json(res,200,{apps:rows.map(a=>{const available=Boolean(a.apk_object_key)&&(!/^https?:\/\//i.test(a.apk_object_key)||validReleaseUrl(a.apk_object_key));const {apk_object_key,...app}=a;return {...app,download_available:available,download_url:`/api/apps?download_id=${encodeURIComponent(a.id)}`}})});
+ }catch(e){return json(res,500,{error:"خواندن فهرست برنامه‌ها ممکن نشد.",apps:[]});}
+}
