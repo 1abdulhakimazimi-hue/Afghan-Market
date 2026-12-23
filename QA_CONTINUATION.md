@@ -11,31 +11,31 @@ Continue from branch `qa/autonomous-hardening-2026-12-24` in repository `1abdulh
 ## Current branch work
 - Strict GitHub release redirect allowlist and URL validation.
 - Range/206 handling for Blob and S3 APK downloads, with Content-Range validation.
-- Neon S3 presigned upload route, staging key, APK signature check, server-owned copy to published key, and staging cleanup.
+- Neon S3 presigned upload route, staging key, APK ZIP header check, server-owned copy to published key, and staging cleanup.
 - Same-origin logout; 30-day user sessions.
-- Native download speed/byte progress in app page and download history.
-- Tests for byte ranges, redirect safety, APK ZIP signature, logout origin, S3 presigning, plus repository-wide static security inventory.
-- Read `QA_REPORT.md` for current details.
+- Native download speed/byte progress and paused/automatic retry status in the store UI.
+- Tests for byte ranges, redirect safety, APK ZIP signature, logout origin, S3 presigning, live GitHub release range, and repository-wide static security inventory.
+- Read `QA_REPORT.md` for current details and links.
 
-## Neon test environment
-- Project ID: `morning-water-10720466`
-- Branch ID: `br-bitter-frog-boex0wqi`
-- Database: `neondb`
-- Region: `us-east-2`
-- Tables: 10; indexes: 24; pgcrypto present.
-- QA rows cleaned; all test table counts zero.
-- Private bucket `afghan-market-connection-test` exists and is empty.
+## Last confirmed checks
+- Code Quality passed: run 51449391428.
+- Visual QA passed: run 51449391512.
+- Static scan: 75 text files / 5,108 lines; 0 findings.
+- 12-page mobile Visual QA passed; speed/history/paused state checks passed.
+- A live 64-byte GitHub APK Range request passed with HTTP 206.
+- Neon test DB: 10 tables, 24 indexes, pgcrypto; all QA data cleaned.
+- Neon private storage bucket exists but remains empty because the runtime DNS could not resolve the storage host.
 
 ## Blockers
-- Direct transfer to Neon Storage failed because the execution environment could not resolve its hostname.
 - Creating a separate Vercel project was denied with 403.
-- The existing Vercel project has environment variables shared across Preview/Production; do not deploy QA there.
-- No live HTTP API runtime is currently connected to the Neon test branch.
-- No APK was built or installed.
+- The existing Vercel project has Preview/Production environment variables not proven to be test-only; do not deploy QA there.
+- No Vercel CLI is installed in the execution runtime.
+- No live HTTP API runtime is connected to the Neon test branch.
+- No real Neon S3 transfer or Android install has been completed.
 
 ## Immediate next actions
-1. Check the newest Code Quality and Visual QA workflow runs on this branch; fix any failures and rerun.
-2. Update `QA_REPORT.md` with final workflow IDs, exact static audit counts, and the final branch commit.
-3. Only proceed with live API/storage tests after an isolated preview runtime is available with test-only credentials. Never reuse unknown existing Preview/Production variables.
-4. Verify that main and PR #20 remain unchanged and open/draft.
-5. Keep the branch unmerged and undeployed.
+1. If a separate Vercel project becomes available, configure only test Neon connection/storage credentials there, protected by SSO, then deploy this branch as Preview only.
+2. Run live HTTP tests for register/login/admin/submission/download APIs against the test DB.
+3. Upload a synthetic APK test file to Neon S3, verify GET, Range 206, resumed download, and cleanup.
+4. Perform Android install and interrupted-download tests using a test APK.
+5. Keep the branch unmerged and undeployed until the owner explicitly approves.
