@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { get as getBlob } from "@vercel/blob";
 import { jwtVerify } from "jose";
 import { Readable } from "node:stream";
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
@@ -67,6 +68,22 @@ export default async function handler(req,res){
     return;
    }
    if(/^https?:\/\//i.test(stored))return json(res,400,{error:"نشانی فایل APK معتبر نیست."});
+   if(stored.startsWith("apks/")){
+    let object;
+    try{object=await getBlob(stored,{access:"private",headers:req.headers?.range?{Range:String(req.headers.range)}:undefined});}
+    catch{return json(res,502,{error:"دریافت فایل APK از فضای ذخیره‌سازی ناموفق بود."});}
+    if(!object||object.statusCode!==200||!object.stream)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
+    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+    res.statusCode=200;
+    res.setHeader("Content-Type","application/vnd.android.package-archive");
+    const fileName=String(object.blob.pathname.split("/").pop()||"application.apk").replace(/[^a-zA-Z0-9._-]/g,"_").slice(0,120);
+    res.setHeader("Content-Disposition",`attachment; filename="${fileName}"`);
+    res.setHeader("Cache-Control","private, no-store");
+    res.setHeader("X-Content-Type-Options","nosniff");
+    if(object.blob.size)res.setHeader("Content-Length",String(object.blob.size));
+    Readable.fromWeb(object.stream).on("error",()=>res.destroy()).pipe(res);
+    return;
+   }
    const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
    const object=await client.send(new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored}));
    if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
