@@ -77,7 +77,8 @@ for (const [name, url] of routes) {
     width: document.documentElement.clientWidth,
     scrollWidth: document.documentElement.scrollWidth,
     height: document.documentElement.scrollHeight,
-    title: document.title
+    title: document.title,
+    settingsNav: document.querySelector('.top .nav') ? { width: document.querySelector('.top .nav').getBoundingClientRect().width, scrollWidth: document.querySelector('.top .nav').scrollWidth, display: getComputedStyle(document.querySelector('.top .nav')).display } : null
   }));
   await page.screenshot({ path: path.join(out, name + '-mobile.png'), fullPage: true });
   if (metrics.scrollWidth > metrics.width + 1) failures.push(name + ': horizontal overflow ' + metrics.scrollWidth + ' > ' + metrics.width);
@@ -87,12 +88,12 @@ for (const [name, url] of routes) {
   if (name === 'admin') {
     const metricStyles = await page.locator('.premium-stats .metric').evaluateAll(els => els.map(el => ({ cls: el.className, background: getComputedStyle(el).backgroundImage, color: getComputedStyle(el).color, text: el.innerText })));
     console.log('ADMIN_METRIC_STYLES ' + JSON.stringify(metricStyles));
-    await page.locator('#menu').click();
-    await page.waitForTimeout(200);
+    const sideState = await page.evaluate(() => { document.getElementById('menu')?.click(); const side = document.getElementById('side'); return { className: side?.className, transform: side ? getComputedStyle(side).transform : null, rect: side ? side.getBoundingClientRect().toJSON() : null }; });
+    console.log('ADMIN_SIDE_STATE ' + JSON.stringify(sideState));
+    await page.waitForTimeout(250);
     for (const section of ['overview','apps','submissions','users','reports','analytics','settings']) {
-      const button = page.locator('#nav button[data-page="' + section + '"]');
-      if (await button.count()) {
-        await button.click();
+      const clicked = await page.evaluate(section => { const button = document.querySelector('#nav button[data-page="' + section + '"]'); if (!button) return false; button.click(); return true; }, section);
+      if (clicked) {
         await page.waitForTimeout(250);
         await page.screenshot({ path: path.join(out, 'admin-' + section + '-mobile.png'), fullPage: true });
       }

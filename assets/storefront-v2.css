@@ -246,3 +246,12 @@ body:has(.shell){padding:0!important;background:#f2f6fd!important}
  .topbar .admin-slogan{display:none!important}
  .topbar .profile{width:100%!important;justify-content:flex-end!important;gap:7px!important}
 }
+
+@media(max-width:760px){
+ body:has(.group) .top{overflow:hidden!important}
+ body:has(.group) .top .wrap{width:calc(100% - 24px)!important;max-width:100%!important;margin:0 auto!important;min-width:0!important}
+ body:has(.group) .top .nav{display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;gap:7px!important;width:100%!important;min-width:0!important}
+ body:has(.group) .top .nav .app-brand{flex:1 1 100%!important;min-width:0!important;width:100%!important;justify-content:center!important}
+ body:has(.group) .top .nav>a:not(.app-brand){flex:1 1 calc(50% - 5px)!important;max-width:100%!important;min-width:0!important;text-align:center!important;white-space:nowrap!important;padding:7px 8px!important;font-size:11px!important}
+ body:has(.group) .top .nav>*{max-width:100%!important;min-width:0!important}
+}
