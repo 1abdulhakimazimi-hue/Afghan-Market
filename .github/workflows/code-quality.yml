@@ -18,6 +18,8 @@ jobs:
           node-version: 20
       - name: بررسی نصب وابستگی‌ها
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: بررسی آسیب‌پذیری وابستگی‌های اجرایی
+        run: npm audit --omit=dev --audit-level=high
       - name: بررسی کد مشترک رابط کاربری و فایل تنظیمات نصب
         run: |
           set -e
