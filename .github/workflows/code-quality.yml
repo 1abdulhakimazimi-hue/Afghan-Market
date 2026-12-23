@@ -2,7 +2,7 @@ name: Afghan Market Code Quality
 
 on:
   push:
-    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign]
+    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign]
   pull_request:
     branches: [main]
 
