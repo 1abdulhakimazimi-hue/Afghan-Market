@@ -256,7 +256,7 @@ export default async function handler(req, res) {
   if (!name || !category || !version || (!objectKey && !downloadUrl)) {
     return json(res, 400, { error: "نام، دسته‌بندی، نسخه و فایل APK الزامی است." });
   }
-  if (objectKey && !validObjectKey(objectKey)) {
+  if (objectKey && (!validObjectKey(objectKey) || !objectKey.startsWith("apks/"))) {
     return json(res, 400, { error: "شناسه فایل ذخیره‌شده معتبر نیست." });
   }
   if (!objectKey && !validApkUrl(downloadUrl)) {
