@@ -125,6 +125,19 @@ async function qaRoute(request, url) {
       throw error;
     }
   }
+  if (url.pathname === "/__qa/result" && request.method === "POST") {
+    const input = await request.json();
+    const runId = String(input.run_id || "").slice(0, 100);
+    const ok = input.ok === true;
+    const output = Array.isArray(input.output) ? input.output.slice(0, 40).map(x => String(x).slice(0, 300)) : [];
+    const error = String(input.error || "").slice(0, 300);
+    if (!/^[a-zA-Z0-9-]{8,100}$/.test(runId)) return Response.json({ error: "شناسهٔ اجرای QA معتبر نیست." }, { status: 400 });
+    const sql = database();
+    const id = randomUUID();
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+      VALUES ('qa-runner@afghan-market.invalid', 'qa_http_suite_result', 'qa', ${id}, ${JSON.stringify({ run_id: runId, ok, output, error })}::jsonb)`;
+    return Response.json({ ok: true, recorded: true });
+  }
   if (url.pathname === "/__qa/cleanup" && request.method === "POST") {
     const input = await request.json();
     const email = String(input.owner_email || "").trim().toLowerCase();
