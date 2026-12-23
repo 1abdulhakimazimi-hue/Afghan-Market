@@ -43,3 +43,11 @@ body:has(#appName) .write-review{border-color:var(--am-line)!important}
  body:not(:has(.quick-actions)):not(:has(.shell)) header .am-header-actions{display:flex!important;gap:6px!important;margin-inline-start:auto!important}
  body:not(:has(.quick-actions)):not(:has(.shell)) header #amMenuBtn{display:grid!important;flex:0 0 38px!important}
 }
+
+/* Dashboard readability and mobile polish */
+body:has(.shell) .metric-label,body:has(.shell) .metric small,body:has(.shell) .metric .metric-top span:not(.metric-icon){color:#61728b!important}
+body:has(.shell) .metric strong{color:#172e4d!important}
+body:has(.shell) .admin-promo-card{background:linear-gradient(145deg,#0878f9,#073b9a)!important;color:#fff!important}
+body:has(.shell) .admin-promo-card h2,body:has(.shell) .admin-promo-card p,body:has(.shell) .admin-promo-card>span{color:#fff!important}
+body:has(.shell) .admin-promo-card>span{color:#ffdc58!important}
+body:has(.shell) #amVoiceWelcome{display:none!important}

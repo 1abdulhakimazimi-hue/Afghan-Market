@@ -157,7 +157,7 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
 </main></section></div>
 <script>
 let apps=[],submissions=[];
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);const setText=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
 function safe(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function loadPopularApps(){
  const box=$('popularApps');if(!box)return;
@@ -172,7 +172,7 @@ async function loadPopularApps(){
 async function loadOverview(){
  const status=$('overviewStatus'); if(status)status.textContent='در حال دریافت آمار…';
  try{const r=await fetch('/api/admin/overview',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'آمار دریافت نشد');
- const x=d.stats||{};$('heroDownloads').textContent=Number(x.total_downloads||0).toLocaleString('fa-IR');$('heroApps').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('heroUsers').textContent=Number(x.total_users||0).toLocaleString('fa-IR');$('heroPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('healthTitle').textContent='فروشگاه فعال است';$('dbHealth').textContent='متصل';$('appHealth').textContent='در دسترس';$('statApps').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('statUsers').textContent=Number(x.total_users||0).toLocaleString('fa-IR');$('statReports').textContent=Number(x.total_reports||0).toLocaleString('fa-IR');$('statPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('analyticsPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('analyticsPublished').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('analyticsReports').textContent=Number(x.total_reports||0).toLocaleString('fa-IR');$('analyticsDownloads').textContent=Number(x.total_downloads||0).toLocaleString('fa-IR');$('pendingBadge').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');if(status)status.textContent='اتصال موفق؛ آمار از پایگاه‌داده خوانده شد.';
+ const x=d.stats||{};$('heroDownloads').textContent=Number(x.total_downloads||0).toLocaleString('fa-IR');$('heroApps').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('heroUsers').textContent=Number(x.total_users||0).toLocaleString('fa-IR');$('heroPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('healthTitle').textContent='فروشگاه فعال است';$('dbHealth').textContent='متصل';$('appHealth').textContent='در دسترس';setText('statApps',Number(x.published_apps||0).toLocaleString('fa-IR'));setText('statUsers',Number(x.total_users||0).toLocaleString('fa-IR'));setText('statReports',Number(x.total_reports||0).toLocaleString('fa-IR'));setText('statPending',Number(x.pending_apps||0).toLocaleString('fa-IR'));$('analyticsPending').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');$('analyticsPublished').textContent=Number(x.published_apps||0).toLocaleString('fa-IR');$('analyticsReports').textContent=Number(x.total_reports||0).toLocaleString('fa-IR');$('analyticsDownloads').textContent=Number(x.total_downloads||0).toLocaleString('fa-IR');$('pendingBadge').textContent=Number(x.pending_apps||0).toLocaleString('fa-IR');if(status)status.textContent='اتصال موفق؛ آمار از پایگاه‌داده خوانده شد.';
  }catch(e){if(status)status.textContent=e.message;}
 }
 async function renderApps(){
