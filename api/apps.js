@@ -85,7 +85,7 @@ export default async function handler(req,res){
     return;
    }
    const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
-   const object=await client.send(new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored}));
+   const object=await client.send(new GetObjectCommand({Bucket:process.env.S3_BUCKET,Key:stored.startsWith("r2:")?stored.slice(3):stored}));
    if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
    await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
    res.statusCode=200;
