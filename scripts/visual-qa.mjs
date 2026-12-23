@@ -31,7 +31,9 @@ const routes = [
   ['admin', '/admin.html']
 ];
 
-async function installMocks(page) {
+async function installMocks(page, options = {}) {
+  let authenticated = options.authenticated ?? true;
+  const requests = options.requests || [];
   await page.route('https://qa.local/**', async route => {
     const name = new URL(route.request().url()).pathname.split('/').pop();
     const icons = {
@@ -48,20 +50,32 @@ async function installMocks(page) {
     const url = new URL(req.url());
     const p = url.pathname;
     let data = {};
+    let body = {};
+    try { body = req.postDataJSON() || {}; } catch {}
+    requests.push({ method: req.method(), path: p, body });
     if (p === '/api/admin/session') data = { authenticated: true };
     else if (p === '/api/admin/overview') data = { stats: { total_downloads: 87500, published_apps: 42, total_users: 52300, pending_apps: 3, total_reports: 8 } };
-    else if (p === '/api/admin/apps') data = { apps };
+    else if (p === '/api/admin/apps') data = req.method() === 'GET' ? { apps } : { ok: true, app: { id: 'qa-app', name: body.name || 'برنامه آزمایشی', status: 'published' } };
     else if (p === '/api/admin/submissions') data = { submissions: [] };
     else if (p === '/api/admin/users') data = { users: [] };
-    else if (p === '/api/admin/reports') data = { reports: [] };
-    else if (p === '/api/admin/settings') data = { settings: {} };
+    else if (p === '/api/admin/reports') data = req.method() === 'GET' ? { reports: [{ id: 'qa-report', reporter_email: 'qa@example.test', app_name: 'برنامه آزمایشی', reason: 'گزارش آزمایشی برای بررسی دکمه‌های پنل.', created_at: new Date().toISOString(), status: 'open' }] } : { ok: true };
+    else if (p === '/api/admin/settings') data = req.method() === 'GET' ? { settings: {} } : { ok: true, settings: body };
     else if (p === '/api/apps') {
-      if (url.searchParams.has('announcements')) data = { announcements: [{ id: 1, title: 'به افغان مارکت خوش آمدید', body: 'نسخه تازه فروشگاه آماده بررسی است.', created_at: new Date().toISOString() }] };
+      if (req.method() === 'POST') data = { ok: true, message: body.type === 'report' ? 'گزارش آزمایشی ثبت شد.' : 'نظر آزمایشی ثبت شد.', review: { rating: body.rating || 5 } };
+      else if (url.searchParams.has('announcements')) data = { announcements: [{ id: 1, title: 'به افغان مارکت خوش آمدید', body: 'نسخه تازه فروشگاه آماده بررسی است.', created_at: new Date().toISOString() }] };
       else if (url.searchParams.has('reviews')) data = { reviews: [] };
       else if (url.searchParams.has('app_id')) data = { app: apps[0] };
       else data = { apps };
-    } else if (p === '/api/auth/session') data = { authenticated: true, user: { name: 'کاربر نمونه', email: 'user@example.com' } };
-    else if (p === '/api/submissions') data = { profile: { business_name: 'سازنده نمونه' }, apps: [] };
+    } else if (p === '/api/auth/session') {
+      if (req.method() === 'DELETE') { authenticated = false; data = { ok: true }; }
+      else data = authenticated ? { authenticated: true, user: { name: 'کاربر نمونه', email: 'user@example.com' } } : { authenticated: false };
+    } else if (p === '/api/auth/login' || p === '/api/auth/register') {
+      authenticated = true;
+      data = { ok: true, user: { name: body.name || 'کاربر نمونه', email: body.email || 'qa@example.test' }, message: 'ورود و ثبت‌نام آزمایشی موفق بود.' };
+    } else if (p === '/api/submissions') {
+      if (url.searchParams.has('business_profile')) data = req.method() === 'POST' ? { ok: true, message: 'حساب تجاری آزمایشی ذخیره شد.', business: { business_name: body.business_name || 'تیم آزمایشی', developer_name: body.developer_name || 'سازنده آزمایشی', contact_email: body.contact_email || 'qa@example.test', status: 'active' } } : { business: { business_name: 'تیم آزمایشی', developer_name: 'سازنده آزمایشی', contact_email: 'qa@example.test', status: 'active' } };
+      else data = req.method() === 'POST' ? { ok: true, message: 'درخواست آزمایشی ثبت شد.', submission: { id: 'qa-submission', status: 'pending' } } : { profile: { business_name: 'سازنده نمونه' }, apps: [] };
+    }
     await route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(data) });
   });
 }
@@ -106,6 +120,18 @@ for (const [name, url] of routes) {
         await page.waitForTimeout(200);
         const visible = await page.locator('#page-' + section).evaluate(el => !el.classList.contains('hidden'));
         if (!visible) failures.push('admin section did not open: ' + section);
+        if (section === 'reports') {
+          const reviewButton = page.locator('[data-report="qa-report"][data-status="reviewed"]');
+          if (await reviewButton.count()) await reviewButton.click();
+          else failures.push('admin report review action was not rendered');
+        }
+        if (section === 'settings') {
+          await page.locator('#settingStoreName').fill('افغان مارکت آزمایشی');
+          await page.locator('#saveSettings').click();
+          await page.waitForTimeout(150);
+          const status = await page.locator('#settingsStatus').innerText();
+          if (!status.includes('با موفقیت ذخیره شد')) failures.push('admin settings save action did not complete');
+        }
         await page.screenshot({ path: path.join(out, 'admin-' + section + '-mobile.png'), fullPage: true });
       } else {
         failures.push('admin navigation button missing: ' + section);
@@ -136,6 +162,86 @@ for (const [name, url] of routes) {
   const open = await page.locator('#accountModal').evaluate(el => el.classList.contains('open') && el.getAttribute('aria-hidden') === 'false');
   if (!open) failures.push('login query did not open the account modal');
   if (errors.length) failures.push('login query: ' + errors.join(' | '));
+  await page.close();
+}
+
+// Regression check: registration mode and mocked registration submission work.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const requests = [];
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await installMocks(page, { authenticated: false, requests });
+  await page.goto(base + '/?login=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(250);
+  await page.locator('[data-auth-tab="register"]').click();
+  const nameVisible = await page.locator('#accountNameLabel').evaluate(el => !el.classList.contains('hidden'));
+  if (!nameVisible) failures.push('registration tab did not reveal the name field');
+  await page.locator('#accountName').fill('کاربر آزمایشی');
+  await page.locator('#accountEmail').fill('qa@example.test');
+  await page.locator('#accountPassword').fill('TestPass123!');
+  await page.locator('#accountSubmit').click();
+  await page.waitForTimeout(250);
+  if (!requests.some(x => x.method === 'POST' && x.path === '/api/auth/register')) failures.push('registration did not submit to the registration API');
+  if (errors.length) failures.push('registration flow: ' + errors.join(' | '));
+  await page.close();
+}
+
+// Regression check: app download progress states, favorite, report and review controls.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const requests = [];
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await installMocks(page, { requests });
+  await page.goto(base + '/app.html?id=101', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(350);
+  await page.evaluate(() => window.AfghanMarketDownloadState('downloading', 47));
+  const progress = await page.locator('#downloadProgress').evaluate(el => ({ hidden: el.hidden, width: document.getElementById('downloadProgressFill').style.width, text: document.getElementById('download').textContent }));
+  if (progress.hidden || progress.width !== '47%' || !progress.text.includes('۴۷')) failures.push('download progress UI did not reflect the reported percentage');
+  await page.locator('#favoriteToggle').click();
+  if (await page.locator('#favoriteToggle').getAttribute('aria-pressed') !== 'true') failures.push('favorite toggle did not update its state');
+  await page.locator('#reportReason').fill('این یک گزارش آزمایشی برای بررسی فرم است.');
+  await page.locator('#reportSubmit').click();
+  await page.waitForTimeout(150);
+  if (!(await page.locator('#reportMessage').innerText()).includes('گزارش آزمایشی ثبت شد')) failures.push('app report form did not show success');
+  await page.locator('#reviewText').fill('نظر آزمایشی برای بررسی فرم ثبت نظر.');
+  await page.locator('#reviewSubmit').click();
+  await page.waitForTimeout(200);
+  if (!(await page.locator('#reviewMessage').innerText()).includes('نظر آزمایشی ثبت شد')) failures.push('app review form did not show success');
+  await page.evaluate(() => window.AfghanMarketDownloadState('installed', 100));
+  if (!(await page.locator('#download').getAttribute('class')).includes('installed')) failures.push('installed download state was not applied');
+  if (!requests.some(x => x.method === 'POST' && x.path === '/api/apps' && x.body.type === 'report')) failures.push('app report request was not sent');
+  if (!requests.some(x => x.method === 'POST' && x.path === '/api/apps' && x.body.rating)) failures.push('app review request was not sent');
+  if (errors.length) failures.push('app detail interactions: ' + errors.join(' | '));
+  await page.close();
+}
+
+// Regression check: APK filenames are normalized to safe ASCII object keys.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await installMocks(page);
+  await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(250);
+  const names = await page.evaluate(() => [
+    safeApkUploadFilename('My App.APK'),
+    safeApkUploadFilename('برنامه تست.apk'),
+    safeApkUploadFilename('../evil.apk')
+  ]);
+  if (names[0] !== 'My-App.apk' || names[1] !== 'application.apk' || names[2] !== 'evil.apk') failures.push('APK filename normalization failed: ' + JSON.stringify(names));
+  await page.close();
+}
+
+// Regression check: mobile navigation menu opens and closes.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await installMocks(page);
+  await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(250);
+  await page.locator('#amMenuBtn').click();
+  if (!(await page.locator('#amMenu').evaluate(el => el.classList.contains('open')))) failures.push('mobile navigation menu did not open');
+  await page.locator('#amMenuBtn').click();
+  if (await page.locator('#amMenu').evaluate(el => el.classList.contains('open'))) failures.push('mobile navigation menu did not close');
   await page.close();
 }
 
