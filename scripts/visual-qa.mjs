@@ -88,16 +88,6 @@ for (const [name, url] of routes) {
   if (name === 'admin') {
     const metricStyles = await page.locator('.premium-stats .metric').evaluateAll(els => els.map(el => ({ cls: el.className, background: getComputedStyle(el).backgroundImage, color: getComputedStyle(el).color, text: el.innerText })));
     console.log('ADMIN_METRIC_STYLES ' + JSON.stringify(metricStyles));
-    const sideState = await page.evaluate(() => { document.getElementById('menu')?.click(); const side = document.getElementById('side'); return { className: side?.className, transform: side ? getComputedStyle(side).transform : null, rect: side ? side.getBoundingClientRect().toJSON() : null }; });
-    console.log('ADMIN_SIDE_STATE ' + JSON.stringify(sideState));
-    await page.waitForTimeout(250);
-    for (const section of ['overview','apps','submissions','users','reports','analytics','settings']) {
-      const clicked = await page.evaluate(section => { const button = document.querySelector('#nav button[data-page="' + section + '"]'); if (!button) return false; button.click(); return true; }, section);
-      if (clicked) {
-        await page.waitForTimeout(250);
-        await page.screenshot({ path: path.join(out, 'admin-' + section + '-mobile.png'), fullPage: true });
-      }
-    }
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(500);
