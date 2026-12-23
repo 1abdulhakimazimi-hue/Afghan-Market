@@ -22,6 +22,14 @@ jobs:
         run: |
           set -e
           for file in assets/*.js; do echo "Checking $file"; node --check "$file"; done
+          python3 - <<'PY'
+          import pathlib
+          for file in pathlib.Path('.').rglob('*.css'):
+            source = file.read_text(encoding='utf-8')
+            if source.count('{') != source.count('}'):
+              raise SystemExit(f"Unbalanced CSS braces: {file}")
+            print(f"Balanced CSS: {file}")
+          PY
           node -e "for (const f of ['package.json','vercel.json','manifest.webmanifest']) JSON.parse(require('node:fs').readFileSync(f, 'utf8'))"
           python3 - <<'PY'
           import pathlib, xml.etree.ElementTree as ET
