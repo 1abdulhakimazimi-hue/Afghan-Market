@@ -4,4 +4,18 @@ function loadNoticeCount(){fetch('/api/apps?announcements=1',{cache:'no-store'})
 function makeDock(){if(document.querySelector('.mobile-dock'))return;const nav=document.createElement('nav');nav.className='mobile-dock';nav.setAttribute('aria-label','منوی پایین');nav.innerHTML=links.map(([icon,label,url])=>'<a href="'+url+'" class="'+(path===url?'active':'')+'"><span class="dock-icon">'+icon+'</span>'+label+'</a>').join('');document.body.appendChild(nav)}
 function enhanceExistingHeader(){const h=document.querySelector('header');if(!h)return;const nav=h.querySelector('.nav')||h.querySelector('.am-header-inner')||h.firstElementChild;if(!nav)return;if(!nav.querySelector('#amMenuBtn')){const menuButton=document.createElement('button');menuButton.type='button';menuButton.id='amMenuBtn';menuButton.className='am-icon-btn';menuButton.setAttribute('aria-label','بازکردن منو');menuButton.textContent='☰';nav.prepend(menuButton);let menu=nav.querySelector('#amMenu');if(!menu){menu=document.createElement('nav');menu.className='am-menu';menu.id='amMenu';menu.innerHTML='<a href="/">خانه</a><a href="/apps.html">برنامه‌ها و بازی‌ها</a><a href="/categories.html">دسته‌بندی‌ها</a><a href="/downloads.html">دانلودهای من</a><a href="/favorites.html">علاقه‌مندی‌ها</a><a href="/dashboard.html">پروفایل</a><a href="/settings.html">تنظیمات</a><a href="/about.html">درباره افغان مارکت</a><a href="/contact.html">تماس با ما</a>';nav.appendChild(menu)}menuButton.addEventListener('click',()=>menu.classList.toggle('open'))}if(!h.querySelector('.am-header-actions')){const box=document.createElement('div');box.className='am-header-actions';box.innerHTML='<a class="am-icon-btn" href="/apps.html" aria-label="جستجو">⌕</a><a class="am-icon-btn" href="/notifications.html" aria-label="اعلان‌ها">♧<span class="am-notice-count" id="amNoticeCount"></span></a>';nav.appendChild(box)}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{makeHeader();enhanceExistingHeader();makeDock();if(path!=='/notifications.html')loadNoticeCount()});else{makeHeader();enhanceExistingHeader();makeDock();loadNoticeCount()}
+const priorDownloadState=window.AfghanMarketDownloadState;
+window.AfghanMarketDownloadState=function(state,percent){
+ try{
+  const id=localStorage.getItem('am_active_download_id')||new URLSearchParams(location.search).get('id');
+  if(id){
+   const key='am_download_history',rows=JSON.parse(localStorage.getItem(key)||'[]');
+   const current=rows.find(x=>String(x.id)===String(id))||{id,name:'برنامه',date:new Date().toISOString()};
+   current.status=state;current.progress=Math.max(0,Math.min(100,Number(percent)||0));current.updated_at=new Date().toISOString();
+   localStorage.setItem(key,JSON.stringify([current,...rows.filter(x=>String(x.id)!==String(id))].slice(0,100)));
+   if(['installed','install_cancelled','failed'].includes(state))localStorage.removeItem('am_active_download_id');
+  }
+ }catch{}
+ if(typeof priorDownloadState==='function')priorDownloadState(state,percent);
+};
 })();
