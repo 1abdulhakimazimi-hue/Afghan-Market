@@ -11,7 +11,8 @@ export default async function handler(req, res) {
   const password = String(req.body?.password || "");
   if (name.length < 2 || name.length > 80) return json(res, 400, { error: "نام باید بین ۲ تا ۸۰ حرف باشد." });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json(res, 400, { error: "ایمیل معتبر وارد کنید." });
-  if (password.length < 8 || password.length > 200) return json(res, 400, { error: "رمز عبور باید حداقل ۸ حرف باشد." });
+  if (password.length < 8 || password.length > 200) return json(res, 400, { error: "رمز عبور باید دست‌کم ۸ حرف باشد." });
+  if (Buffer.byteLength(password, "utf8") > 72) return json(res, 400, { error: "رمز عبور برای ثبت‌نام نباید بیشتر از ۷۲ بایت باشد؛ این محدودیت الگوریتم رمزگذاری فعلی است." });
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   const secret = process.env.AUTH_SECRET || "";
   if (!databaseUrl || secret.length < 32) return json(res, 503, { error: "سرویس حساب کاربری هنوز در سرور تنظیم نشده است." });
