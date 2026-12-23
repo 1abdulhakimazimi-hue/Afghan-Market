@@ -88,6 +88,24 @@ for (const [name, url] of routes) {
   if (name === 'admin') {
     const metricStyles = await page.locator('.premium-stats .metric').evaluateAll(els => els.map(el => ({ cls: el.className, background: getComputedStyle(el).backgroundImage, color: getComputedStyle(el).color, text: el.innerText })));
     console.log('ADMIN_METRIC_STYLES ' + JSON.stringify(metricStyles));
+    await page.evaluate(() => document.getElementById('menu')?.click());
+    await page.waitForTimeout(200);
+    for (const section of ['overview','apps','submissions','users','reports','analytics','settings']) {
+      const clicked = await page.evaluate(section => {
+        const button = document.querySelector('#nav button[data-page="' + section + '"]');
+        if (!button) return false;
+        button.click();
+        return true;
+      }, section);
+      if (clicked) {
+        await page.waitForTimeout(200);
+        const visible = await page.locator('#page-' + section).evaluate(el => !el.classList.contains('hidden'));
+        if (!visible) failures.push('admin section did not open: ' + section);
+        await page.screenshot({ path: path.join(out, 'admin-' + section + '-mobile.png'), fullPage: true });
+      } else {
+        failures.push('admin navigation button missing: ' + section);
+      }
+    }
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(500);
