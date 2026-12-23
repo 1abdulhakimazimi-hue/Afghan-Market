@@ -7,7 +7,7 @@ const out = 'qa-screenshots';
 fs.mkdirSync(out, { recursive: true });
 
 const apps = [
-  { id: 101, name: '=1+1', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', status: 'published', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg' },
+  { id: 101, name: '=1+1', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', status: 'published', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg', screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'] },
   { id: 102, name: 'تلگرام', category: 'شبکه اجتماعی', version: '12.1', rating: 4.8, downloads: 62500, developer_name: 'Telegram', description: 'پیام‌رسان سریع و امن.', status: 'published', download_available: true, download_url: '/mock/telegram.apk', icon_url: 'https://qa.local/telegram.svg' },
   { id: 103, name: 'یوتیوب', category: 'فیلم و سریال', version: '21.0', rating: 4.8, downloads: 43000, developer_name: 'Google', description: 'تماشای ویدیو و برنامه‌های آموزشی.', status: 'published', download_available: true, download_url: '/mock/youtube.apk', icon_url: 'https://qa.local/youtube.svg' },
   { id: 104, name: 'پابجی موبایل', category: 'بازی', version: '4.2', rating: 4.8, downloads: 38000, developer_name: 'KRAFTON', description: 'بازی چندنفره و رقابتی.', status: 'published', download_available: true, download_url: '/mock/pubg.apk', icon_url: 'https://qa.local/pubg.svg' },
@@ -56,7 +56,7 @@ async function installMocks(page, options = {}) {
     if (p === '/api/admin/session') data = { authenticated: true };
     else if (p === '/api/admin/overview') data = { stats: { total_downloads: 87500, published_apps: 42, total_users: 52300, pending_apps: 3, total_reports: 8 } };
     else if (p === '/api/admin/apps') data = req.method() === 'GET' ? { apps } : { ok: true, app: { id: 'qa-app', name: body.name || 'برنامه آزمایشی', status: 'published' } };
-    else if (p === '/api/admin/submissions') data = { submissions: [] };
+    else if (p === '/api/admin/submissions') data = { submissions: [{ id: 'qa-submission', name: 'برنامه آزمایشی', owner_name: 'کاربر آزمایشی', category: 'ابزار', version: '1.0', file_size: 1024, screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'], status: 'pending' }] };
     else if (p === '/api/admin/users') data = { users: [] };
     else if (p === '/api/admin/reports') data = req.method() === 'GET' ? { reports: [{ id: 'qa-report', reporter_email: 'qa@example.test', app_name: 'برنامه آزمایشی', reason: 'گزارش آزمایشی برای بررسی دکمه‌های پنل.', created_at: new Date().toISOString(), status: 'open' }] } : { ok: true };
     else if (p === '/api/admin/settings') data = req.method() === 'GET' ? { settings: {} } : { ok: true, settings: body };
@@ -120,6 +120,10 @@ for (const [name, url] of routes) {
         await page.waitForTimeout(200);
         const visible = await page.locator('#page-' + section).evaluate(el => !el.classList.contains('hidden'));
         if (!visible) failures.push('admin section did not open: ' + section);
+        if (section === 'submissions') {
+          const screenshotLinks = await page.locator('#subBody a').evaluateAll(els => els.map(el => el.href));
+          if (screenshotLinks.length !== 1 || !screenshotLinks[0].startsWith('https://qa.local/')) failures.push('admin submissions rendered an unsafe screenshot URL');
+        }
         if (section === 'reports') {
           const reviewButton = page.locator('[data-report="qa-report"][data-status="reviewed"]');
           if (await reviewButton.count()) await reviewButton.click();
@@ -228,6 +232,8 @@ for (const [name, url] of routes) {
   await installMocks(page, { requests });
   await page.goto(base + '/app.html?id=101', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(350);
+  const screenshotLinks = await page.locator('#screenshots a').evaluateAll(els => els.map(el => el.href));
+  if (screenshotLinks.length !== 1 || !screenshotLinks[0].startsWith('https://qa.local/')) failures.push('app detail page rendered an unsafe screenshot URL');
   await page.evaluate(() => window.AfghanMarketDownloadState('downloading', 47));
   const progress = await page.locator('#downloadProgress').evaluate(el => ({ hidden: el.hidden, width: document.getElementById('downloadProgressFill').style.width, text: document.getElementById('download').textContent }));
   if (progress.hidden || progress.width !== '47%' || !progress.text.includes('۴۷')) failures.push('download progress UI did not reflect the reported percentage');
