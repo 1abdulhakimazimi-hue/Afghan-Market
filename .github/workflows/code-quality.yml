@@ -2,7 +2,7 @@ name: Afghan Market Code Quality
 
 on:
   push:
-    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign]
+    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign, audit-review-fixes-2026-12-23]
   pull_request:
     branches: [main]
 
@@ -21,7 +21,7 @@ jobs:
       - name: بررسی کد مشترک رابط کاربری و فایل تنظیمات نصب
         run: |
           set -e
-          for file in assets/*.js; do echo "Checking $file"; node --check "$file"; done
+          find assets scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' file; do echo "Checking $file"; node --check "$file"; done
           python3 - <<'PY'
           import pathlib
           for file in pathlib.Path('.').rglob('*.css'):
@@ -43,6 +43,17 @@ jobs:
             ET.parse(file)
             print(f"Valid XML: {file}")
           PY
+      - name: آماده‌سازی Java و Gradle برای بررسی اندروید
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: آماده‌سازی Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: کامپایل کد اندروید بدون ساخت APK
+        run: gradle compileDebugJavaWithJavac
       - name: بررسی نحو فایل‌های JavaScript سرور
         run: |
           set -e

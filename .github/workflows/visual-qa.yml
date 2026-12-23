@@ -2,7 +2,7 @@ name: Afghan Market Visual QA
 
 on:
   push:
-    branches: [complete-storefront-redesign]
+    branches: [complete-storefront-redesign, audit-review-fixes-2026-12-23]
     paths:
       - '*.html'
       - 'assets/**'

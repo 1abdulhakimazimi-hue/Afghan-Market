@@ -7,7 +7,7 @@ const out = 'qa-screenshots';
 fs.mkdirSync(out, { recursive: true });
 
 const apps = [
-  { id: 101, name: 'واتساپ', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', status: 'published', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg' },
+  { id: 101, name: '=HYPERLINK("https://example.invalid","test")', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', status: 'published', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg' },
   { id: 102, name: 'تلگرام', category: 'شبکه اجتماعی', version: '12.1', rating: 4.8, downloads: 62500, developer_name: 'Telegram', description: 'پیام‌رسان سریع و امن.', status: 'published', download_available: true, download_url: '/mock/telegram.apk', icon_url: 'https://qa.local/telegram.svg' },
   { id: 103, name: 'یوتیوب', category: 'فیلم و سریال', version: '21.0', rating: 4.8, downloads: 43000, developer_name: 'Google', description: 'تماشای ویدیو و برنامه‌های آموزشی.', status: 'published', download_available: true, download_url: '/mock/youtube.apk', icon_url: 'https://qa.local/youtube.svg' },
   { id: 104, name: 'پابجی موبایل', category: 'بازی', version: '4.2', rating: 4.8, downloads: 38000, developer_name: 'KRAFTON', description: 'بازی چندنفره و رقابتی.', status: 'published', download_available: true, download_url: '/mock/pubg.apk', icon_url: 'https://qa.local/pubg.svg' },
@@ -122,6 +122,51 @@ for (const [name, url] of routes) {
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(out, 'home-desktop.png'), fullPage: true });
   }
+  await page.close();
+}
+
+// Regression check: the dashboard link must open the account modal.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await installMocks(page);
+  await page.goto(base + '/?login=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(300);
+  const open = await page.locator('#accountModal').evaluate(el => el.classList.contains('open') && el.getAttribute('aria-hidden') === 'false');
+  if (!open) failures.push('login query did not open the account modal');
+  if (errors.length) failures.push('login query: ' + errors.join(' | '));
+  await page.close();
+}
+
+// Regression check: disabled store announcements are not fetched or displayed.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const announcementRequests = [];
+  page.on('request', request => { if (request.url().includes('/api/apps?announcements=1')) announcementRequests.push(request.url()); });
+  await page.addInitScript(() => localStorage.setItem('am_notices', 'false'));
+  await installMocks(page);
+  await page.goto(base + '/notifications.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(250);
+  const message = await page.locator('#noticeEmpty').innerText();
+  if (!message.includes('خاموش است')) failures.push('disabled notifications preference was not applied');
+  if (announcementRequests.length) failures.push('disabled notifications still requested announcement data');
+  await page.close();
+}
+
+// Regression check: CSV export neutralizes formula-leading app names.
+{
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await installMocks(page);
+  await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(400);
+  await page.locator('#nav button[data-page="analytics"]').click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#export').click();
+  const download = await downloadPromise;
+  const file = await download.path();
+  const csv = fs.readFileSync(file, 'utf8');
+  if (!csv.includes("'=HYPERLINK")) failures.push('CSV export did not neutralize formula injection');
   await page.close();
 }
 
