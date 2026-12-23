@@ -111,7 +111,7 @@ export default async function handler(req,res){
     FROM apps a LEFT JOIN users u ON u.id=a.owner_id LEFT JOIN business_profiles bp ON bp.user_id=a.owner_id WHERE a.id=${appId} AND a.status='published' LIMIT 1`;
    if(!rows.length)return json(res,404,{error:"این برنامه پیدا نشد."});
    const {apk_object_key,...app}=rows[0];
-   const downloadAvailable=Boolean(apk_object_key)&&(!/^https?:\\/\\//i.test(apk_object_key)||validReleaseUrl(apk_object_key));
+   const downloadAvailable=Boolean(apk_object_key)&&(!/^https?:\/\//i.test(apk_object_key)||validReleaseUrl(apk_object_key));
    return json(res,200,{app:{...app,download_available:downloadAvailable}});
   }
   const category=String(req.query?.category||"").trim(),search=String(req.query?.q||"").trim().slice(0,100);
