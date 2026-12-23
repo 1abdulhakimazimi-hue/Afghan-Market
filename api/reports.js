@@ -15,6 +15,10 @@ export default async function handler(req,res){
  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return json(res,400,{error:"ایمیل واردشده معتبر نیست."});
  try{
   const sql=neon(databaseUrl);
+  try {
+   const setting=await sql`SELECT settings->>'user_reports_enabled' AS enabled FROM store_settings WHERE id=1 LIMIT 1`;
+   if(setting[0]?.enabled==='false')return json(res,403,{error:"ثبت گزارش در حال حاضر غیرفعال است."});
+  } catch { /* use enabled-by-default until settings have been created */ }
   const app=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
   if(!app.length)return json(res,404,{error:"برنامه پیدا نشد."});
   const rows=await sql`INSERT INTO reports(app_id,reporter_email,reason) VALUES(${appId},${email||null},${reason}) RETURNING id,created_at`;
