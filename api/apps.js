@@ -90,10 +90,12 @@ export default async function handler(req,res){
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
     (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count,
     '/api/apps?download_id='||a.id::text AS download_url,
-    (a.apk_object_key IS NOT NULL) AS download_available
+    a.apk_object_key
     FROM apps a LEFT JOIN users u ON u.id=a.owner_id LEFT JOIN business_profiles bp ON bp.user_id=a.owner_id WHERE a.id=${appId} AND a.status='published' LIMIT 1`;
    if(!rows.length)return json(res,404,{error:"این برنامه پیدا نشد."});
-   return json(res,200,{app:rows[0]});
+   const {apk_object_key,...app}=rows[0];
+   const downloadAvailable=Boolean(apk_object_key)&&(!/^https?:\\/\\//i.test(apk_object_key)||validReleaseUrl(apk_object_key));
+   return json(res,200,{app:{...app,download_available:downloadAvailable}});
   }
   const category=String(req.query?.category||"").trim(),search=String(req.query?.q||"").trim().slice(0,100);
   const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.icon_url,a.downloads,a.created_at,
