@@ -25,9 +25,9 @@ import android.widget.Toast
 import android.app.AlertDialog
 import android.provider.Settings
 import android.graphics.Color
-import androidx.activity.ComponentActivity
+import android.app.Activity
 
-class MainActivity : ComponentActivity() {
+class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var downloads: DownloadManager
     private val handler = Handler(Looper.getMainLooper())
