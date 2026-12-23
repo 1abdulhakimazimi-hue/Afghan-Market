@@ -1,6 +1,8 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { cookie, json, method, sameOrigin } from "../../lib/server/http.js";
+import { neon } from "@neondatabase/serverless";
+import { clientIp, consumeRateLimit } from "../../lib/server/rate-limit.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
@@ -17,6 +19,19 @@ export default async function handler(req, res) {
         return json(res, 503, { error: "تنظیمات امن مدیر در سرور تکمیل نشده است." });
       if (!email || !password || email.length > 254 || password.length > 200)
         return json(res, 400, { error: "ایمیل و رمز عبور را درست وارد کنید." });
+      const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+      if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده برای کنترل امن ورود مدیر تنظیم نشده است." });
+      let ipLimit, adminLimit;
+      try {
+        const sql = neon(databaseUrl);
+        ipLimit = await consumeRateLimit(sql, "admin-login-ip", clientIp(req), 6, 900);
+        adminLimit = await consumeRateLimit(sql, "admin-login-account", adminEmail, 5, 900);
+      } catch {
+        return json(res, 503, { error: "سامانهٔ امنیتی ورود مدیر موقتاً در دسترس نیست؛ بعداً تلاش کنید." });
+      }
+      if (!ipLimit.allowed || !adminLimit.allowed) {
+        return json(res, 429, { error: "تلاش‌های ورود مدیر بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.", retry_after: Math.max(ipLimit.retryAfterSeconds, adminLimit.retryAfterSeconds) });
+      }
       let passwordOk = false;
       try { passwordOk = await bcrypt.compare(password, passwordHash); } catch {}
       if (email !== adminEmail || !passwordOk)

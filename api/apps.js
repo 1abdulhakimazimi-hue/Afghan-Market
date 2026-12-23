@@ -5,6 +5,7 @@ import { jwtVerify } from "jose";
 import { Readable } from "node:stream";
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
 import { requireAdmin } from "../lib/server/admin.js";
+import { clientIp, consumeRateLimit } from "../lib/server/rate-limit.js";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function validReleaseUrl(value){try{const u=new URL(value);return u.protocol==="https:"&&u.hostname==="github.com"&&/^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[^/]+\.apk$/i.test(u.pathname);}catch{return false;}}
@@ -26,6 +27,10 @@ export default async function handler(req,res){
     if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
     if(reportReason.length<10)return json(res,400,{error:"لطفاً دلیل گزارش را دست‌کم در ۱۰ حرف توضیح دهید."});
     if(reportEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportEmail))return json(res,400,{error:"ایمیل واردشده معتبر نیست."});
+    let reportLimit;
+    try { reportLimit = await consumeRateLimit(sql, "app-report-ip", clientIp(req), 5, 3600); }
+    catch { return json(res,503,{error:"سامانهٔ امنیتی ثبت گزارش موقتاً در دسترس نیست."}); }
+    if(!reportLimit.allowed)return json(res,429,{error:"تعداد گزارش‌های ثبت‌شده بیش از حد مجاز است؛ بعداً دوباره تلاش کنید.",retry_after:reportLimit.retryAfterSeconds});
     try{
      try{const setting=await sql`SELECT settings->>'user_reports_enabled' AS enabled FROM store_settings WHERE id=1 LIMIT 1`;if(setting[0]?.enabled==='false')return json(res,403,{error:"ثبت گزارش در حال حاضر غیرفعال است."});}catch{}
      const published=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
@@ -39,7 +44,6 @@ export default async function handler(req,res){
     const title=String(req.body?.title||"").trim().slice(0,140),body=String(req.body?.body||"").trim().slice(0,3000);
     if(title.length<3||body.length<5)return json(res,400,{error:"عنوان و متن اطلاعیه را کامل وارد کنید."});
     try{
-     await sql`CREATE TABLE IF NOT EXISTS store_announcements(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),title VARCHAR(140) NOT NULL,body TEXT NOT NULL,created_by VARCHAR(254) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),published BOOLEAN NOT NULL DEFAULT true)`;
      const rows=await sql`INSERT INTO store_announcements(title,body,created_by) VALUES(${title},${body},${admin.email}) RETURNING id,title,body,created_at,published`;
      return json(res,201,{ok:true,announcement:rows[0],message:"اطلاعیه منتشر شد."});
     }catch{return json(res,500,{error:"ثبت اطلاعیه ناموفق بود."});}
@@ -50,6 +54,10 @@ export default async function handler(req,res){
    let userId;try{const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{issuer:"afghan-store",audience:"afghan-store-user"});userId=payload.sub;if(!userId||payload.role!=="user")throw new Error("no user");}catch{return json(res,401,{error:"نشست شما معتبر نیست؛ دوباره وارد شوید."});}
    const activeUser=await sql`SELECT id FROM users WHERE id=${userId} AND status='active' LIMIT 1`;
    if(!activeUser.length)return json(res,403,{error:"این حساب کاربری فعال نیست."});
+   let reviewLimit;
+   try { reviewLimit = await consumeRateLimit(sql, "app-review-user", userId, 10, 900); }
+   catch { return json(res,503,{error:"سامانهٔ امنیتی ثبت نظر موقتاً در دسترس نیست."}); }
+   if(!reviewLimit.allowed)return json(res,429,{error:"تعداد نظرهای ثبت‌شده در این بازه بیش از حد مجاز است.",retry_after:reviewLimit.retryAfterSeconds});
    const rating=Number(req.body?.rating),review=String(req.body?.review_text||"").trim().slice(0,1200);
    if(!Number.isInteger(rating)||rating<1||rating>5)return json(res,400,{error:"امتیاز باید بین ۱ تا ۵ باشد."});
    const exists=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
@@ -69,7 +77,6 @@ export default async function handler(req,res){
   }
   if(String(req.query?.announcements||"")==="1"){
    try{
-    await sql`CREATE TABLE IF NOT EXISTS store_announcements(id UUID PRIMARY KEY DEFAULT gen_random_uuid(),title VARCHAR(140) NOT NULL,body TEXT NOT NULL,created_by VARCHAR(254) NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),published BOOLEAN NOT NULL DEFAULT true)`;
     if(String(req.query?.admin||"")==="1"){
      const admin=await requireAdmin(req);if(!admin)return json(res,401,{error:"ابتدا وارد حساب مدیر شوید."});
      const rows=await sql`SELECT id,title,body,created_at,published FROM store_announcements ORDER BY created_at DESC LIMIT 100`;
@@ -81,6 +88,10 @@ export default async function handler(req,res){
   }
   if(downloadId){
    if(!UUID.test(downloadId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
+   let downloadLimit;
+   try { downloadLimit = await consumeRateLimit(sql, "apk-download-ip", clientIp(req), 30, 60); }
+   catch { return json(res,503,{error:"سامانهٔ امنیتی دریافت فایل موقتاً در دسترس نیست."}); }
+   if(!downloadLimit.allowed)return json(res,429,{error:"تعداد دریافت‌ها در این بازه بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.",retry_after:downloadLimit.retryAfterSeconds});
    const found=await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
    if(!found.length||!found[0].apk_object_key)return json(res,404,{error:"فایل دانلود پیدا نشد."});
    const stored=found[0].apk_object_key;
