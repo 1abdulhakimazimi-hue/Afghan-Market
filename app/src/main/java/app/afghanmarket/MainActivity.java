@@ -56,6 +56,17 @@ public class MainActivity extends Activity {
       progress.setIndeterminate(true);
       progressText.setText("در حال دریافت برنامه…");setPageDownloadState("downloading",0,done,total,currentSpeedBytesPerSecond);
      }
+     if(status==DownloadManager.STATUS_PAUSED){
+      int reason=cur.getInt(cur.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+      String pauseMessage=reason==DownloadManager.PAUSED_WAITING_FOR_NETWORK
+       ?"اینترنت قطع شده؛ دانلود پس از اتصال دوباره ادامه می‌یابد."
+       :reason==DownloadManager.PAUSED_QUEUED_FOR_WIFI
+       ?"دانلود منتظر اتصال وای‌فای است."
+       :"دانلود موقتاً متوقف شده و دوباره تلاش می‌کند.";
+      progressText.setText(pauseMessage);
+      int pausedPercent=total>0?(int)Math.min(100,(done*100L)/total):0;
+      setPageDownloadState("paused",pausedPercent,done,total,0);
+     }
      if(status==DownloadManager.STATUS_SUCCESSFUL){
       polling=false;progress.setIndeterminate(false);progress.setProgress(100);
       progressText.setText("در حال آماده‌سازی نصب…");setPageDownloadState("preparing",100);
