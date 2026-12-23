@@ -2,6 +2,7 @@ plugins { id 'com.android.application' }
 
 def signingStoreFile = System.getenv('ANDROID_KEYSTORE_PATH')
 def signingStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def signingKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
 def signingKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
 
 android {
@@ -18,11 +19,11 @@ android {
 
  signingConfigs {
   release {
-   if (signingStoreFile && signingStorePassword && signingKeyAlias) {
+   if (signingStoreFile && signingStorePassword && signingKeyPassword && signingKeyAlias) {
     storeFile file(signingStoreFile)
     storePassword signingStorePassword
     keyAlias signingKeyAlias
-    keyPassword signingStorePassword
+    keyPassword signingKeyPassword
    }
   }
  }
@@ -30,7 +31,7 @@ android {
  buildTypes {
   release {
    minifyEnabled false
-   if (signingStoreFile && signingStorePassword && signingKeyAlias) {
+   if (signingStoreFile && signingStorePassword && signingKeyPassword && signingKeyAlias) {
     signingConfig signingConfigs.release
    }
   }
