@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { parseByteRange, readByteRange } from "../lib/server/byte-range.js";
+import { parseByteRange, readByteRange, isValidContentRange } from "../lib/server/byte-range.js";
 
 assert.deepEqual(parseByteRange("bytes=0-3", 10), { start: 0, end: 3, length: 4 });
 assert.deepEqual(parseByteRange("bytes=3-", 10), { start: 3, end: 9, length: 7 });
@@ -9,6 +9,14 @@ for (const value of ["items=0-1", "bytes=10-11", "bytes=5-2", "bytes=-0", "bytes
   assert.equal(parseByteRange(value, 10).invalid, true, value);
 }
 assert.equal(parseByteRange("bytes=0-0", 0).invalid, true);
+
+const validRange = { start: 2, end: 5, length: 4 };
+assert.equal(isValidContentRange("bytes 2-5/10", validRange, 10), true);
+assert.equal(isValidContentRange("bytes 1-5/10", validRange, 10), false);
+assert.equal(isValidContentRange("bytes 2-5/11", validRange, 10), false);
+assert.equal(isValidContentRange("bytes */10", validRange, 10), false);
+assert.equal(isValidContentRange(null, validRange, 10), false);
+
 
 const source = new ReadableStream({
   start(controller) {
