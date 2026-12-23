@@ -23,20 +23,24 @@ export default async function handler(req,res){
    if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
    const token=cookie(req,"afghan_user"),secret=process.env.AUTH_SECRET||"";
    if(!token||secret.length<32)return json(res,401,{error:"برای ثبت نظر، ابتدا وارد حساب کاربری شوید."});
-   let userId;try{const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{issuer:"afghan-store",audience:"afghan-store-user"});userId=payload.sub;if(!userId)throw new Error("no user");}catch{return json(res,401,{error:"نشست شما معتبر نیست؛ دوباره وارد شوید."});}
+   let userId;try{const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{issuer:"afghan-store",audience:"afghan-store-user"});userId=payload.sub;if(!userId||payload.role!=="user")throw new Error("no user");}catch{return json(res,401,{error:"نشست شما معتبر نیست؛ دوباره وارد شوید."});}
+   const activeUser=await sql`SELECT id FROM users WHERE id=${userId} AND status='active' LIMIT 1`;
+   if(!activeUser.length)return json(res,403,{error:"این حساب کاربری فعال نیست."});
    const rating=Number(req.body?.rating),review=String(req.body?.review_text||"").trim().slice(0,1200);
    if(!Number.isInteger(rating)||rating<1||rating>5)return json(res,400,{error:"امتیاز باید بین ۱ تا ۵ باشد."});
    const exists=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
    if(!exists.length)return json(res,404,{error:"برنامه پیدا نشد."});
    const saved=await sql`INSERT INTO app_reviews(app_id,user_id,rating,review_text) VALUES(${appId},${userId},${rating},${review})
     ON CONFLICT(app_id,user_id) DO UPDATE SET rating=EXCLUDED.rating,review_text=EXCLUDED.review_text,updated_at=now()
-    RETURNING id,rating,review_text,created_at`;
+    RETURNING id,rating,review_text,created_at,updated_at`;
    return json(res,200,{ok:true,review:saved[0],message:"نظر شما ثبت شد."});
   }
   if(String(req.query?.reviews||"")==="1"){
    if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
-   const rows=await sql`SELECT r.id,r.rating,r.review_text,r.created_at,u.display_name AS user_name
-    FROM app_reviews r JOIN users u ON u.id=r.user_id WHERE r.app_id=${appId} ORDER BY r.created_at DESC LIMIT 100`;
+   const published=await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
+   if(!published.length)return json(res,404,{error:"برنامه پیدا نشد."});
+   const rows=await sql`SELECT r.id,r.rating,r.review_text,r.created_at,r.updated_at,u.display_name AS user_name
+    FROM app_reviews r JOIN users u ON u.id=r.user_id WHERE r.app_id=${appId} ORDER BY r.updated_at DESC LIMIT 100`;
    return json(res,200,{reviews:rows});
   }
   if(downloadId){
