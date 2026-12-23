@@ -110,6 +110,7 @@ export default async function handler(req,res){
     try{
      const headers={Accept:"application/octet-stream","User-Agent":"Afghan-Market-Android-Store"};
      if(req.headers?.range)headers.Range=String(req.headers.range);
+     if(req.headers?.["if-range"])headers["If-Range"]=String(req.headers["if-range"]);
      upstream=await fetchRelease(stored,{headers});
     }catch{return json(res,502,{error:"اتصال امن به فایل برنامه برقرار نشد؛ نشانی یا مسیر انتقال را بررسی کنید."});}
     if(upstream.status===416){
@@ -131,7 +132,7 @@ export default async function handler(req,res){
     res.setHeader("Content-Disposition",`attachment; filename="${fileName}"`);
     res.setHeader("Cache-Control","private, no-store");
     res.setHeader("X-Content-Type-Options","nosniff");
-    for(const key of ["content-length","content-range","accept-ranges"])if(upstream.headers.get(key))res.setHeader(key==="content-length"?"Content-Length":key==="content-range"?"Content-Range":"Accept-Ranges",upstream.headers.get(key));
+    for(const key of ["content-length","content-range","accept-ranges","etag"])if(upstream.headers.get(key))res.setHeader(key==="content-length"?"Content-Length":key==="content-range"?"Content-Range":key==="etag"?"ETag":"Accept-Ranges",upstream.headers.get(key));
     Readable.fromWeb(upstream.body).on("error",()=>res.destroy()).pipe(res);
     return;
    }
@@ -143,7 +144,9 @@ export default async function handler(req,res){
     if(!object||object.statusCode!==200||!object.stream)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
     const size=object.blob?.size==null?NaN:Number(object.blob.size);
     const rangeHeader=req.headers?.range;
-    const range=rangeHeader?parseByteRange(rangeHeader,size):null;
+    let range=rangeHeader?parseByteRange(rangeHeader,size):null;
+    const ifRange=String(req.headers?.["if-range"]||"").trim();
+    if(range&&ifRange&&(!object.blob?.etag||ifRange.startsWith("W/")||ifRange!==object.blob.etag))range=null;
     if(rangeHeader&&(!range||range.invalid)){
      res.statusCode=416;
      res.setHeader("Content-Range",`bytes */${Number.isSafeInteger(size)&&size>=0?size:"*"}`);
@@ -170,9 +173,9 @@ export default async function handler(req,res){
    let object;
    try{
     const params={Bucket:process.env.S3_BUCKET,Key:stored};
-    let range=null,objectSize=null;
+    let range=null,objectSize=null,metadata=null;
     if(req.headers?.range){
-     const metadata=await client.send(new HeadObjectCommand(params));
+     metadata=await client.send(new HeadObjectCommand(params));
      objectSize=Number(metadata.ContentLength);
      if(!Number.isSafeInteger(objectSize)||objectSize<0)return json(res,502,{error:"اندازه فایل APK در فضای ذخیره‌سازی معتبر نیست."});
      range=parseByteRange(String(req.headers.range),objectSize);
@@ -182,6 +185,8 @@ export default async function handler(req,res){
       res.setHeader("Accept-Ranges","bytes");
       return res.end();
      }
+     const ifRange=String(req.headers?.["if-range"]||"").trim();
+     if(ifRange&&(!metadata.ETag||ifRange.startsWith("W/")||ifRange!==metadata.ETag))range=null;
     }
     object=await client.send(new GetObjectCommand({...params,...(range?{Range:`bytes=${range.start}-${range.end}`}:{})}));
     if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
