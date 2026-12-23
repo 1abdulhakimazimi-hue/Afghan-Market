@@ -165,6 +165,21 @@ for (const [name, url] of routes) {
   await page.close();
 }
 
+// Regression check: mocked login submission works.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const requests = [];
+  await installMocks(page, { authenticated: false, requests });
+  await page.goto(base + '/?login=1', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(200);
+  await page.locator('#accountEmail').fill('qa-login@example.test');
+  await page.locator('#accountPassword').fill('TestPass123!');
+  await page.locator('#accountSubmit').click();
+  await page.waitForTimeout(200);
+  if (!requests.some(x => x.method === 'POST' && x.path === '/api/auth/login')) failures.push('login form did not submit to the login API');
+  await page.close();
+}
+
 // Regression check: registration mode and mocked registration submission work.
 {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -184,6 +199,23 @@ for (const [name, url] of routes) {
   await page.waitForTimeout(250);
   if (!requests.some(x => x.method === 'POST' && x.path === '/api/auth/register')) failures.push('registration did not submit to the registration API');
   if (errors.length) failures.push('registration flow: ' + errors.join(' | '));
+  await page.locator('#businessName').fill('تیم آزمایشی');
+  await page.locator('#developerName').fill('سازنده آزمایشی');
+  await page.locator('#businessEmail').fill('qa@example.test');
+  await page.locator('#businessSave').click();
+  await page.waitForTimeout(150);
+  if (!requests.some(x => x.method === 'POST' && x.path === '/api/submissions' && x.body.business_name)) failures.push('business profile form did not submit');
+  await page.locator('#developerSubmitForm [name="name"]').fill('برنامه آزمایشی');
+  await page.locator('#developerSubmitForm [name="version"]').fill('1.0.0');
+  await page.locator('#developerSubmitForm [name="category"]').selectOption({ label: 'ابزار' });
+  await page.locator('#developerSubmitForm [name="download_url"]').fill('https://github.com/example/repo/releases/download/v1/test.apk');
+  await page.locator('#developerSubmitForm [name="description"]').fill('توضیح آزمایشی معتبر برای بررسی ارسال برنامه.');
+  await page.locator('#developerSubmitButton').click();
+  await page.waitForTimeout(200);
+  if (!requests.some(x => x.method === 'POST' && x.path === '/api/submissions' && x.body.download_url)) failures.push('developer app submission form did not submit');
+  await page.locator('#accountLogout').click();
+  await page.waitForTimeout(150);
+  if (!requests.some(x => x.method === 'DELETE' && x.path === '/api/auth/session')) failures.push('account logout did not call the session API');
   await page.close();
 }
 
