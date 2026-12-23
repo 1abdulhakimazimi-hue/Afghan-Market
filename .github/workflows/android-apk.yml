@@ -2,13 +2,6 @@ name: Build Afghan Market Android APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'app/**'
-      - 'build.gradle'
-      - 'settings.gradle'
-      - 'gradle.properties'
-      - '.github/workflows/android-apk.yml'
 
 jobs:
   release:
