@@ -158,7 +158,7 @@ export default async function handler(req,res){
   const sort=["popular","rating","newest"].includes(String(req.query?.sort||""))?String(req.query.sort):"newest";
   const limit=Math.max(1,Math.min(200,Number.parseInt(req.query?.limit,10)||100));
   const offset=Math.max(0,Math.min(10000,Number.parseInt(req.query?.offset,10)||0));
-  const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,
+  const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,
    COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
    (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count
    FROM apps a WHERE a.status='published'
