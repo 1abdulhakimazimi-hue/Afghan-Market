@@ -2,19 +2,9 @@ import { neon } from "@neondatabase/serverless";
 import { jwtVerify } from "jose";
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
 import { consumeRateLimit } from "../lib/server/rate-limit.js";
+import { validReleaseUrl } from "../lib/server/release-download.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-function validReleaseUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      url.hostname === "github.com" &&
-      /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[^/]+\.apk$/i.test(url.pathname);
-  } catch {
-    return false;
-  }
-}
 
 function validHttpsUrl(value) {
   try {
