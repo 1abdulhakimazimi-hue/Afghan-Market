@@ -35,7 +35,7 @@ jobs:
             sleep 1
           done
       - name: گرفتن تصویر از صفحات واقعی پروژه
-        run: node scripts/visual-qa.mjs
+        run: NODE_OPTIONS=--trace-deprecation node scripts/visual-qa.mjs
       - name: ذخیره تصویرهای بررسی
         if: always()
         uses: actions/upload-artifact@v4
