@@ -7,11 +7,11 @@ const out = 'qa-screenshots';
 fs.mkdirSync(out, { recursive: true });
 
 const apps = [
-  { id: 101, name: 'واتساپ', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', download_available: true, download_url: '/mock/whatsapp.apk' },
-  { id: 102, name: 'تلگرام', category: 'شبکه اجتماعی', version: '12.1', rating: 4.8, downloads: 62500, developer_name: 'Telegram', description: 'پیام‌رسان سریع و امن.', download_available: true, download_url: '/mock/telegram.apk' },
-  { id: 103, name: 'یوتیوب', category: 'فیلم و سریال', version: '21.0', rating: 4.8, downloads: 43000, developer_name: 'Google', description: 'تماشای ویدیو و برنامه‌های آموزشی.', download_available: true, download_url: '/mock/youtube.apk' },
-  { id: 104, name: 'پابجی موبایل', category: 'بازی', version: '4.2', rating: 4.8, downloads: 38000, developer_name: 'KRAFTON', description: 'بازی چندنفره و رقابتی.', download_available: true, download_url: '/mock/pubg.apk' },
-  { id: 105, name: 'اینستاگرام', category: 'شبکه اجتماعی', version: '410.0', rating: 4.7, downloads: 32000, developer_name: 'Instagram', description: 'اشتراک‌گذاری عکس و ویدیو.', download_available: true, download_url: '/mock/instagram.apk' }
+  { id: 101, name: 'واتساپ', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg' },
+  { id: 102, name: 'تلگرام', category: 'شبکه اجتماعی', version: '12.1', rating: 4.8, downloads: 62500, developer_name: 'Telegram', description: 'پیام‌رسان سریع و امن.', download_available: true, download_url: '/mock/telegram.apk', icon_url: 'https://qa.local/telegram.svg' },
+  { id: 103, name: 'یوتیوب', category: 'فیلم و سریال', version: '21.0', rating: 4.8, downloads: 43000, developer_name: 'Google', description: 'تماشای ویدیو و برنامه‌های آموزشی.', download_available: true, download_url: '/mock/youtube.apk', icon_url: 'https://qa.local/youtube.svg' },
+  { id: 104, name: 'پابجی موبایل', category: 'بازی', version: '4.2', rating: 4.8, downloads: 38000, developer_name: 'KRAFTON', description: 'بازی چندنفره و رقابتی.', download_available: true, download_url: '/mock/pubg.apk', icon_url: 'https://qa.local/pubg.svg' },
+  { id: 105, name: 'اینستاگرام', category: 'شبکه اجتماعی', version: '410.0', rating: 4.7, downloads: 32000, developer_name: 'Instagram', description: 'اشتراک‌گذاری عکس و ویدیو.', download_available: true, download_url: '/mock/instagram.apk', icon_url: 'https://qa.local/instagram.svg' }
 ];
 
 const browser = await chromium.launch({ headless: true });
@@ -32,6 +32,17 @@ const routes = [
 ];
 
 async function installMocks(page) {
+  await page.route('https://qa.local/**', async route => {
+    const name = new URL(route.request().url()).pathname.split('/').pop();
+    const icons = {
+      'whatsapp.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#22c568"/><circle cx="50" cy="47" r="31" fill="none" stroke="#fff" stroke-width="7"/><path d="M29 70 24 83l15-5M40 35q4 16 19 23l7-7 9 5q-1 13-15 12Q38 62 34 43q-2-9 6-13z" fill="#fff"/></svg>',
+      'telegram.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#229ed9"/><path d="m18 48 61-25-12 57-20-17-12 11 2-18z" fill="#fff"/><path d="m37 56 31-23-23 29" fill="#b9e8ff"/></svg>',
+      'youtube.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#f12626"/><path d="M37 25h26q17 0 17 17v16q0 17-17 17H37Q20 75 20 58V42q0-17 17-17z" fill="#fff"/><path d="m44 37 23 13-23 14z" fill="#f12626"/></svg>',
+      'pubg.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#25364b"/><path d="M18 22h64v56H18z" fill="#d9a64a"/><text x="50" y="58" font-size="21" font-family="Arial" font-weight="900" text-anchor="middle" fill="#17283c">PUBG</text></svg>',
+      'instagram.svg': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#feda75"/><stop offset=".45" stop-color="#d62976"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs><rect width="100" height="100" rx="22" fill="url(#g)"/><rect x="24" y="24" width="52" height="52" rx="16" fill="none" stroke="#fff" stroke-width="7"/><circle cx="50" cy="50" r="13" fill="none" stroke="#fff" stroke-width="7"/><circle cx="68" cy="33" r="4" fill="#fff"/></svg>'
+    };
+    await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: icons[name] || icons['whatsapp.svg'] });
+  });
   await page.route('**/api/**', async route => {
     const req = route.request();
     const url = new URL(req.url());
@@ -74,6 +85,10 @@ for (const [name, url] of routes) {
   console.log(JSON.stringify({ page: name, ...metrics, errors }));
 
   if (name === 'admin') {
+    const metricStyles = await page.locator('.premium-stats .metric').evaluateAll(els => els.map(el => ({ cls: el.className, background: getComputedStyle(el).backgroundImage, color: getComputedStyle(el).color, text: el.innerText })));
+    console.log('ADMIN_METRIC_STYLES ' + JSON.stringify(metricStyles));
+    await page.locator('#menu').click();
+    await page.waitForTimeout(200);
     for (const section of ['overview','apps','submissions','users','reports','analytics','settings']) {
       const button = page.locator('#nav button[data-page="' + section + '"]');
       if (await button.count()) {
