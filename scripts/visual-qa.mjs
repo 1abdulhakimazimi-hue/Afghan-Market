@@ -83,8 +83,10 @@ async function installMocks(page, options = {}) {
 for (const [name, url] of routes) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const errors = [];
+  const requests = [];
   page.on('pageerror', error => errors.push(error.message));
-  await installMocks(page);
+  if (name === 'admin') page.on('dialog', dialog => dialog.accept());
+  await installMocks(page, { requests });
   await page.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForTimeout(700);
   const metrics = await page.evaluate(() => ({
@@ -102,6 +104,7 @@ for (const [name, url] of routes) {
   console.log(JSON.stringify({ page: name, ...metrics, errors }));
 
   if (name === 'admin') {
+    const adminRequests = requests;
     const metricStyles = await page.locator('.premium-stats .metric').evaluateAll(els => els.map(el => ({ cls: el.className, background: getComputedStyle(el).backgroundImage, color: getComputedStyle(el).color, text: el.innerText })));
     console.log('ADMIN_METRIC_STYLES ' + JSON.stringify(metricStyles));
     await page.evaluate(() => document.getElementById('menu')?.click());
