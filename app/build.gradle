@@ -1,7 +1,43 @@
 plugins { id 'com.android.application' }
+
+def signingStoreFile = System.getenv('ANDROID_KEYSTORE_PATH')
+def signingStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def signingKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
+def signingKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+
 android {
  namespace 'app.afghanmarket'
  compileSdk 35
- defaultConfig { applicationId 'app.afghanmarket'; minSdk 23; targetSdk 28; versionCode 3; versionName '1.0.2' }
+
+ defaultConfig {
+  applicationId 'app.afghanmarket'
+  minSdk 23
+  targetSdk 28
+  versionCode 4
+  versionName '1.0.3'
+ }
+
+ signingConfigs {
+  release {
+   if (signingStoreFile && signingStorePassword && signingKeyAlias && signingKeyPassword) {
+    storeFile file(signingStoreFile)
+    storePassword signingStorePassword
+    keyAlias signingKeyAlias
+    keyPassword signingKeyPassword
+   }
+  }
+ }
+
+ buildTypes {
+  release {
+   minifyEnabled false
+   if (signingStoreFile && signingStorePassword && signingKeyAlias && signingKeyPassword) {
+    signingConfig signingConfigs.release
+   }
+  }
+ }
 }
-dependencies { implementation 'androidx.core:core:1.15.0' }
+
+dependencies {
+ implementation 'androidx.core:core:1.15.0'
+}
