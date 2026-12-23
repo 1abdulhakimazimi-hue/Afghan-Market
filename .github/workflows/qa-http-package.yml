@@ -1,0 +1,30 @@
+name: Afghan Market QA HTTP Function Package
+on:
+  push:
+    branches: [qa/autonomous-hardening-2026-12-24]
+    paths:
+      - 'qa-http/**'
+      - '.github/workflows/qa-http-package.yml'
+permissions:
+  contents: read
+jobs:
+  package-function:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install runtime dependencies and esbuild
+        run: npm install --ignore-scripts --no-audit --no-fund && npm install --no-save --ignore-scripts --no-audit --no-fund esbuild
+      - name: Bundle real Afghan Market API handlers
+        run: |
+          mkdir -p dist
+          npx esbuild qa-http/index.mjs --bundle --platform=node --target=node24 --format=esm --outfile=dist/index.mjs --banner:js='import{createRequire}from"node:module";const require=createRequire(import.meta.url);'
+          cd dist
+          zip -q ../qa-http-function.zip index.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: afghan-market-qa-http-function
+          path: qa-http-function.zip
+          if-no-files-found: error
