@@ -60,7 +60,7 @@ for (const [name, url] of routes) {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await installMocks(page);
-  await page.goto(base + url, { waitUntil: 'networkidle', timeout: 45000 });
+  await page.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForTimeout(700);
   const metrics = await page.evaluate(() => ({
     width: document.documentElement.clientWidth,
@@ -83,13 +83,13 @@ for (const [name, url] of routes) {
       }
     }
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(base + '/admin.html', { waitUntil: 'networkidle' });
+    await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(out, 'admin-dashboard-desktop.png'), fullPage: true });
   }
   if (name === 'home') {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.goto(base + '/', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(out, 'home-desktop.png'), fullPage: true });
   }
