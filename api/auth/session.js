@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { jwtVerify } from "jose";
-import { json, method, cookie } from "../../lib/server/http.js";
+import { json, method, cookie, sameOrigin } from "../../lib/server/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "DELETE"])) return;
