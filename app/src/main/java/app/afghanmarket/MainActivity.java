@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
  private String lastQueuedUrl="";
  private long lastQueuedAt=0;
 
+ private File getDownloadDir(){File dir=getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);return dir!=null?dir:getFilesDir();}
  private void saveDownloadState(){
   if(downloadState!=null)downloadState.edit().putString("download_url",activeUrl).apply();
  }
@@ -122,8 +123,8 @@ public class MainActivity extends Activity {
   }
   String previous=downloadState.getString("download_url","");
   activeUrl=url;
-  partialFile=new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"afghan-market-resume.apk.part");
-  completedFile=new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"afghan-market-resume.apk");
+  partialFile=new File(getDownloadDir(),"afghan-market-resume.apk.part");
+  completedFile=new File(getDownloadDir(),"afghan-market-resume.apk");
   if(!url.equals(previous)){
    if(partialFile.exists())partialFile.delete();
    if(completedFile.exists())completedFile.delete();
@@ -197,7 +198,7 @@ public class MainActivity extends Activity {
     if(status==416){
      long serverTotal=parseTotal(connection.getHeaderField("Content-Range"));
      if(serverTotal>=0&&serverTotal==offset){finishDownload(serverTotal);return;}
-     partialFile.delete();retries++;continue;
+     partialFile.delete();downloadState.edit().remove("download_etag").apply();retries++;continue;
     }
     if(offset>0&&status==200){
      connection.disconnect();activeConnection=null;partialFile.delete();downloadState.edit().remove("download_etag").apply();retries++;continue;
@@ -283,7 +284,9 @@ public class MainActivity extends Activity {
    });
   }catch(Exception error){
    isDownloading=false;
-   setPausedUi("صحت فایل تأیید نشد: "+error.getMessage());
+   if(partialFile!=null&&partialFile.exists())partialFile.delete();
+   downloadState.edit().remove("download_etag").apply();
+   setPausedUi("صحت فایل تأیید نشد؛ برای دریافت دوباره ادامه را بزنید.");
   }
  }
  private void openDownloadedPackage(){
@@ -373,8 +376,8 @@ public class MainActivity extends Activity {
   setContentView(root);
   if(b==null)web.loadUrl(HOME);else web.restoreState(b);
   activeUrl=downloadState.getString("download_url","");
-  partialFile=new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"afghan-market-resume.apk.part");
-  completedFile=new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"afghan-market-resume.apk");
+  partialFile=new File(getDownloadDir(),"afghan-market-resume.apk.part");
+  completedFile=new File(getDownloadDir(),"afghan-market-resume.apk");
   if(!activeUrl.isEmpty()&&validDownloadUrl(activeUrl)&&partialFile.exists()){
    long done=partialFile.length();downloadedBytes=done;
    showDownloadPanel("دانلود قبلی آمادهٔ ادامه است.");
