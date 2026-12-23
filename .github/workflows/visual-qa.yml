@@ -22,7 +22,7 @@ jobs:
       - name: آماده‌سازی Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: 22
       - name: نصب مرورگر آزمایشی
         run: |
           npm install --no-save playwright
