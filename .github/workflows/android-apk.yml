@@ -41,7 +41,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/afghan-market-release.jks"
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode --ignore-garbage > "$RUNNER_TEMP/afghan-market-release.jks"
           test -s "$RUNNER_TEMP/afghan-market-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/afghan-market-release.jks" -storepass "$STORE_PASSWORD" >/dev/null
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/afghan-market-release.jks" >> "$GITHUB_ENV"
