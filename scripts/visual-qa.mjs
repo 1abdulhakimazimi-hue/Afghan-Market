@@ -268,6 +268,8 @@ for (const [name, url] of routes) {
   if (!(await page.locator('#reviewMessage').innerText()).includes('نظر آزمایشی ثبت شد')) failures.push('app review form did not show success');
   await page.evaluate(() => window.AfghanMarketDownloadState('installed', 100));
   if (!(await page.locator('#download').getAttribute('class')).includes('installed')) failures.push('installed download state was not applied');
+  await page.evaluate(() => window.AfghanMarketDownloadState('paused', 47, 1048576, 10485760, 0));
+  if (!(await page.locator('#downloadHint').innerText()).includes('خودکار')) failures.push('paused download state did not explain automatic resume');
   await page.evaluate(() => window.AfghanMarketDownloadState('downloading', 47, 1048576, 10485760, 524288));
   const speedHint = await page.locator('#downloadHint').innerText();
   const storedSpeed = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('am_download_history') || '[]')[0] || null; } catch { return null; } });
