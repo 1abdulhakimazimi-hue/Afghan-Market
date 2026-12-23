@@ -3,7 +3,7 @@ import { S3Client, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s
 import { get as getBlob } from "@vercel/blob";
 import { jwtVerify } from "jose";
 import { Readable } from "node:stream";
-import { parseByteRange, readByteRange } from "../lib/server/byte-range.js";
+import { parseByteRange, readByteRange, isValidContentRange } from "../lib/server/byte-range.js";
 import { fetchRelease, validReleaseUrl } from "../lib/server/release-download.js";
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
 import { requireAdmin } from "../lib/server/admin.js";
@@ -166,19 +166,25 @@ export default async function handler(req,res){
    let object;
    try{
     const params={Bucket:process.env.S3_BUCKET,Key:stored};
-    let range=null;
+    let range=null,objectSize=null;
     if(req.headers?.range){
      const metadata=await client.send(new HeadObjectCommand(params));
-     range=parseByteRange(String(req.headers.range),Number(metadata.ContentLength));
+     objectSize=Number(metadata.ContentLength);
+     if(!Number.isSafeInteger(objectSize)||objectSize<0)return json(res,502,{error:"اندازه فایل APK در فضای ذخیره‌سازی معتبر نیست."});
+     range=parseByteRange(String(req.headers.range),objectSize);
      if(!range||range.invalid){
       res.statusCode=416;
-      res.setHeader("Content-Range",`bytes */${Number(metadata.ContentLength)}`);
+      res.setHeader("Content-Range",`bytes */${objectSize}`);
       res.setHeader("Accept-Ranges","bytes");
       return res.end();
      }
     }
     object=await client.send(new GetObjectCommand({...params,...(range?{Range:`bytes=${range.start}-${range.end}`}:{})}));
     if(!object.Body)return json(res,404,{error:"محتوای فایل APK پیدا نشد."});
+    if(range&&(object.$metadata?.httpStatusCode!==206||!isValidContentRange(object.ContentRange,range,objectSize))){
+     try{await object.Body.destroy?.();}catch{}
+     return json(res,502,{error:"فضای ذخیره‌سازی پاسخ ادامهٔ دانلود را درست تأیید نکرد."});
+    }
     if(!req.headers?.range||/^bytes=0-/i.test(String(req.headers.range).trim()))await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
     res.statusCode=range?206:200;
     res.setHeader("Content-Type","application/vnd.android.package-archive");
