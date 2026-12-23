@@ -277,6 +277,11 @@ async function changeReport(id,status){
 function showPage(p){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('crumb').textContent=({overview:'داشبورد',apps:'مدیریت برنامه‌ها',submissions:'درخواست‌های نشر',users:'مدیریت کاربران',reports:'گزارش تخلف',analytics:'آمار و گزارش‌ها',settings:'تنظیمات فروشگاه'})[p]||p;$('side').classList.remove('open');if(p==='apps')renderApps();if(p==='submissions')renderSubs();if(p==='users')renderUsers();if(p==='reports')renderReports();if(p==='overview'||p==='analytics')loadOverview();if(p==='settings')loadSettings();}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showPage(b.dataset.goto));$('menu').onclick=()=>$('side').classList.toggle('open');
 $('appSearch').oninput=renderApps;$('appFilter').onchange=renderApps;$('userSearch').oninput=renderUsers;$('userStatusFilter').onchange=renderUsers;
+function safeApkUploadFilename(name){
+ const raw=String(name||'application.apk').split(/[\\/]/).pop().replace(/\\.apk$/i,'');
+ const stem=raw.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'').slice(0,100);
+ return (stem||'application')+'.apk';
+}
 $('newApp').onclick=async()=>{
  const name=prompt('نام برنامه:');if(!name?.trim())return;
  const category=prompt('دسته‌بندی (مثلاً ابزار، بازی، آموزشی):');if(!category?.trim())return;
@@ -289,7 +294,8 @@ $('newApp').onclick=async()=>{
    if(!file.name.toLowerCase().endsWith('.apk'))throw new Error('فقط فایل APK انتخاب کنید.');
    if(file.size<1||file.size>Math.max(10,Math.min(1024,Number($('settingMaxApk')?.value)||300))*1024*1024)throw new Error('اندازه فایل از سقف تعیین‌شده در تنظیمات فروشگاه بیشتر است.');
    const {upload}=await import('https://esm.sh/@vercel/blob@2.0.0/client');
-   const blob=await upload('apks/'+file.name,file,{access:'private',handleUploadUrl:'/api/admin/apps'});
+   const safeFilename=safeApkUploadFilename(file.name);
+   const blob=await upload('apks/'+safeFilename,file,{access:'private',handleUploadUrl:'/api/admin/apps'});
    const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:blob.pathname})});
    const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
    alert('فایل APK در فضای ذخیره‌سازی امن ثبت شد و برنامه آمادهٔ بررسی است.');await renderApps();await loadOverview();
