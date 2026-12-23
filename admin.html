@@ -282,13 +282,11 @@ $('newApp').onclick=async()=>{
   const file=picker.files?.[0];if(!file)return;
   try{
    if(!file.name.toLowerCase().endsWith('.apk'))throw new Error('فقط فایل APK انتخاب کنید.');
-   const sign=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'upload_url',file_name:file.name,content_type:'application/vnd.android.package-archive',size:file.size})});
-   const signed=await sign.json();if(!sign.ok)throw new Error(signed.error||'ساخت پیوند بارگذاری ناموفق بود.');
-   const put=await fetch(signed.upload_url,{method:'PUT',headers:signed.headers,body:file});
-   if(!put.ok)throw new Error('بارگذاری فایل به فضای ابری انجام نشد. تنظیمات اجازهٔ بارگذاری را بررسی کنید.');
-   const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:signed.object_key})});
+   const {upload}=await import('https://esm.sh/@vercel/blob@2.0.0/client');
+   const blob=await upload('apks/'+file.name,file,{access:'private',handleUploadUrl:'/api/admin/apk-upload'});
+   const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:blob.pathname})});
    const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
-   alert('فایل APK در فضای ابری ذخیره و برنامه ثبت شد.');await renderApps();await loadOverview();
+   alert('فایل APK در فضای ذخیره‌سازی امن ثبت شد و برنامه آمادهٔ بررسی است.');await renderApps();await loadOverview();
   }catch(e){alert(e.message||'خطا در بارگذاری برنامه.');}
  };
  picker.click();
