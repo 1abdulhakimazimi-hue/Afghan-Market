@@ -3,20 +3,13 @@ import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, Delete
 import { randomUUID } from "node:crypto";
 import { get as getBlob } from "@vercel/blob";
 import { isApkZipHeader } from "../../lib/server/apk-validation.js";
+import { validReleaseUrl } from "../../lib/server/release-download.js";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { handleUpload } from "@vercel/blob/client";
 import { json, method, sameOrigin } from "../../lib/server/http.js";
 import { requireAdmin } from "../../lib/server/admin.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-function validApkUrl(value) {
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" &&
-      url.hostname === "github.com" &&
-      /^\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/releases\/download\/[A-Za-z0-9_.-]+\/[^/]+\.apk$/i.test(url.pathname);
-  } catch { return false; }
-}
 function storageClient(){
   const {S3_ENDPOINT,S3_BUCKET,S3_ACCESS_KEY_ID,S3_SECRET_ACCESS_KEY}=process.env;
   if(!S3_ENDPOINT||!S3_BUCKET||!S3_ACCESS_KEY_ID||!S3_SECRET_ACCESS_KEY)return null;
@@ -256,7 +249,7 @@ export default async function handler(req, res) {
     if (name !== null && !name || category !== null && !category || version !== null && !version) {
       return json(res, 400, { error: "نام، دسته‌بندی و نسخه نمی‌توانند خالی باشند." });
     }
-    if (downloadUrl !== null && !validApkUrl(downloadUrl)) {
+    if (downloadUrl !== null && !validReleaseUrl(downloadUrl)) {
       return json(res, 400, { error: "لینک باید لینک مستقیم APK از GitHub Releases باشد." });
     }
     try {
@@ -291,7 +284,7 @@ export default async function handler(req, res) {
   if (objectKey && (!validObjectKey(objectKey) || !objectKey.startsWith("apks/"))) {
     return json(res, 400, { error: "شناسه فایل ذخیره‌شده معتبر نیست." });
   }
-  if (!objectKey && !validApkUrl(downloadUrl)) {
+  if (!objectKey && !validReleaseUrl(downloadUrl)) {
     return json(res, 400, { error: "لینک باید لینک مستقیم APK از GitHub Releases باشد." });
   }
   const storedValue = objectKey || downloadUrl;
