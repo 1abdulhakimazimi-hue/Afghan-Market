@@ -7,11 +7,11 @@ const out = 'qa-screenshots';
 fs.mkdirSync(out, { recursive: true });
 
 const apps = [
-  { id: 101, name: 'واتساپ', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg' },
-  { id: 102, name: 'تلگرام', category: 'شبکه اجتماعی', version: '12.1', rating: 4.8, downloads: 62500, developer_name: 'Telegram', description: 'پیام‌رسان سریع و امن.', download_available: true, download_url: '/mock/telegram.apk', icon_url: 'https://qa.local/telegram.svg' },
-  { id: 103, name: 'یوتیوب', category: 'فیلم و سریال', version: '21.0', rating: 4.8, downloads: 43000, developer_name: 'Google', description: 'تماشای ویدیو و برنامه‌های آموزشی.', download_available: true, download_url: '/mock/youtube.apk', icon_url: 'https://qa.local/youtube.svg' },
-  { id: 104, name: 'پابجی موبایل', category: 'بازی', version: '4.2', rating: 4.8, downloads: 38000, developer_name: 'KRAFTON', description: 'بازی چندنفره و رقابتی.', download_available: true, download_url: '/mock/pubg.apk', icon_url: 'https://qa.local/pubg.svg' },
-  { id: 105, name: 'اینستاگرام', category: 'شبکه اجتماعی', version: '410.0', rating: 4.7, downloads: 32000, developer_name: 'Instagram', description: 'اشتراک‌گذاری عکس و ویدیو.', download_available: true, download_url: '/mock/instagram.apk', icon_url: 'https://qa.local/instagram.svg' }
+  { id: 101, name: 'واتساپ', category: 'شبکه اجتماعی', version: '2.26.1', rating: 4.7, downloads: 87500, developer_name: 'Meta', description: 'پیام‌رسانی و تماس با دوستان و خانواده.', status: 'published', download_available: true, download_url: '/mock/whatsapp.apk', icon_url: 'https://qa.local/whatsapp.svg' },
+  { id: 102, name: 'تلگرام', category: 'شبکه اجتماعی', version: '12.1', rating: 4.8, downloads: 62500, developer_name: 'Telegram', description: 'پیام‌رسان سریع و امن.', status: 'published', download_available: true, download_url: '/mock/telegram.apk', icon_url: 'https://qa.local/telegram.svg' },
+  { id: 103, name: 'یوتیوب', category: 'فیلم و سریال', version: '21.0', rating: 4.8, downloads: 43000, developer_name: 'Google', description: 'تماشای ویدیو و برنامه‌های آموزشی.', status: 'published', download_available: true, download_url: '/mock/youtube.apk', icon_url: 'https://qa.local/youtube.svg' },
+  { id: 104, name: 'پابجی موبایل', category: 'بازی', version: '4.2', rating: 4.8, downloads: 38000, developer_name: 'KRAFTON', description: 'بازی چندنفره و رقابتی.', status: 'published', download_available: true, download_url: '/mock/pubg.apk', icon_url: 'https://qa.local/pubg.svg' },
+  { id: 105, name: 'اینستاگرام', category: 'شبکه اجتماعی', version: '410.0', rating: 4.7, downloads: 32000, developer_name: 'Instagram', description: 'اشتراک‌گذاری عکس و ویدیو.', status: 'published', download_available: true, download_url: '/mock/instagram.apk', icon_url: 'https://qa.local/instagram.svg' }
 ];
 
 const browser = await chromium.launch({ headless: true });
