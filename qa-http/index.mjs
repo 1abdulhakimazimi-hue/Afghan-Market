@@ -158,6 +158,9 @@ async function qaRoute(request, url) {
   return Response.json({ error: "مسیر آزمایشی پیدا نشد." }, { status: 404 });
 }
 export default async function handler(request) {
+  const expectedKey = process.env.QA_HTTP_KEY || "";
+  const suppliedKey = request.headers.get("x-qa-key") || "";
+  if (expectedKey.length < 32 || suppliedKey !== expectedKey) return new Response(null, { status: 404 });
   const url = new URL(request.url);
   if (url.pathname.startsWith("/__qa/")) {
     try { return await qaRoute(request, url); }
