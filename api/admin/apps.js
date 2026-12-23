@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { handleUpload } from "@vercel/blob/client";
 import { json, method, sameOrigin } from "../../lib/server/http.js";
 import { requireAdmin } from "../../lib/server/admin.js";
 
@@ -25,6 +26,42 @@ function validObjectKey(value) {
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "POST", "PATCH"])) return;
+
+  // Vercel Blob client-upload token requests and signed completion callbacks
+  // share this existing admin route to stay within the serverless-function limit.
+  if (req.method === "POST" && ["blob.generate-client-token", "blob.upload-completed"].includes(req.body?.type)) {
+    try {
+      const result = await handleUpload({
+        body: req.body,
+        request: req,
+        onBeforeGenerateToken: async (pathname) => {
+          if (!sameOrigin(req)) throw new Error("درخواست از مبدأ مجاز نیست.");
+          const uploadAdmin = await requireAdmin(req);
+          if (!uploadAdmin) throw new Error("ابتدا وارد حساب مدیر شوید.");
+          if (!/^apks\/[a-zA-Z0-9._-]{1,120}\.apk$/i.test(pathname) || pathname.includes("..")) {
+            throw new Error("نام فایل APK معتبر نیست.");
+          }
+          return {
+            access: "private",
+            addRandomSuffix: true,
+            allowedContentTypes: ["application/vnd.android.package-archive", "application/octet-stream"],
+            maximumSizeInBytes: 300 * 1024 * 1024,
+            tokenPayload: JSON.stringify({ admin: uploadAdmin.email })
+          };
+        },
+        onUploadCompleted: async ({ blob, tokenPayload }) => {
+          if (!blob?.pathname?.startsWith("apks/") || !blob.pathname.toLowerCase().endsWith(".apk")) {
+            throw new Error("مسیر فایل APK معتبر نیست.");
+          }
+          if (!tokenPayload) throw new Error("اطلاعات تأیید بارگذاری موجود نیست.");
+        }
+      });
+      return json(res, 200, result);
+    } catch (error) {
+      return json(res, 400, { error: error?.message || "بارگذاری فایل APK ناموفق بود." });
+    }
+  }
+
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "ابتدا وارد حساب مدیر شوید." });
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -42,22 +79,6 @@ export default async function handler(req, res) {
   }
 
   if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
-
-  if (req.method === "POST" && req.body?.action === "upload_url") {
-    const fileName=String(req.body?.file_name||"").split(/[\\/]/).pop().replace(/[^a-zA-Z0-9._-]/g,"_").slice(-100);
-    const contentType=String(req.body?.content_type||"");
-    const size=Number(req.body?.size||0);
-    if(!fileName.toLowerCase().endsWith(".apk") || contentType!=="application/vnd.android.package-archive" || !Number.isSafeInteger(size) || size<1 || size>300*1024*1024)
-      return json(res,400,{error:"فقط فایل APK معتبر تا سقف ۳۰۰ مگابایت پذیرفته می‌شود."});
-    const client=storageClient();
-    if(!client)return json(res,503,{error:"اتصال فضای ذخیره‌سازی در سرور تنظیم نشده است."});
-    const objectKey=`apks/${crypto.randomUUID()}-${fileName}`;
-    try{
-      const command=new PutObjectCommand({Bucket:process.env.S3_BUCKET,Key:objectKey,ContentType:contentType,ContentLength:size});
-      const uploadUrl=await getSignedUrl(client,command,{expiresIn:600});
-      return json(res,200,{ok:true,object_key:objectKey,upload_url:uploadUrl,headers:{"Content-Type":contentType}});
-    }catch{return json(res,500,{error:"ساخت پیوند بارگذاری امن انجام نشد."});}
-  }
 
   if (req.method === "PATCH") {
     const id = String(req.body?.id || "");
