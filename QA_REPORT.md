@@ -64,3 +64,38 @@
 
 ## Approval boundary
 This branch is for review only. Do not merge or deploy it until live API, Neon storage transfer, and Android install tests are complete and the owner explicitly approves.
+
+
+## Follow-up verification — 2026-12-24
+
+### Network reachability to Neon Object Storage
+- GitHub Actions Code Quality run `51451905583` succeeded. From the GitHub-hosted runner, the Neon test storage hostname resolved to `18.223.230.167`, `18.227.208.37`, and `52.15.236.91`.
+- An unauthenticated HTTPS request reached the storage endpoint and returned HTTP `403`, which is expected for an unsigned request. This proves DNS and HTTPS reachability from the runner only; it does not prove authenticated storage access.
+- Local container DNS still fails with `Temporary failure in name resolution`.
+- Neon presigned PUT and GET URLs can be minted and their expiry timestamps are now correctly interpreted as UTC. A secure executable handoff to a network-enabled runner was not available: the attempted remote function deployment carrying the short-lived signed URLs was blocked. The URLs were not committed to the repository or exposed in logs. No object was uploaded or downloaded; the test bucket remains empty.
+
+### Android resumable download implementation
+- Replaced Android DownloadManager usage with a native HTTP downloader that writes to a private `.part` file, supports manual pause/resume, retries network interruptions, and resumes with `Range` plus strong `If-Range` ETag validation.
+- If the server ignores Range, the ETag changes, or no strong ETag is available, the client restarts from byte zero rather than appending potentially mismatched content.
+- The downloader checks the final byte count when supplied by the server and checks the APK ZIP local-file header before opening Android's installer. This is a basic integrity check, not full APK signature verification or malware scanning.
+- FileProvider now supports both external app-download storage and the internal fallback path.
+- The first compile attempt exposed a literal newline escaping error in the content-length helper. It was corrected. The latest Code Quality run below confirms the corrected Java source compiles.
+- Manual pause/resume, real network interruption/reconnection, final install, and device-level behavior have not yet been exercised on an emulator or physical Android device.
+
+### Latest full Code Quality result
+- Run `51455688695` completed successfully: https://github.com/1abdulhakimi-hue/Afghan-Market/actions/runs/51455688695
+- Android `compileDebugJavaWithJavac`: `BUILD SUCCESSFUL`.
+- `npm audit --omit=dev`: 0 vulnerabilities.
+- Rate-limit, byte-range/streaming, release URL/redirect safety, APK ZIP header, same-origin logout, and Neon S3 presigned PUT construction tests passed.
+- Live GitHub APK release range test passed: HTTP 206 for 64 bytes.
+- Static security inventory scanned 5,152 lines and reported zero findings. This is an automated static inventory, not a complete human line-by-line audit.
+- Eleven inline JavaScript blocks were syntax-checked.
+
+### Still blocked / not claimed as complete
+- Real Neon Object Storage PUT, GET, byte-range GET, and checksum comparison.
+- Live HTTP integration of the production API handler modules against the Neon test database (registration, login/logout, admin, submissions, reviews, reports, and download).
+- A separately deployed HTTP runtime: Vercel project creation still returns 403; the existing Vercel project's environment variables are not proven test-only and remain unused.
+- Android emulator/device test of pause/resume, interrupted connection, resumed bytes, and installation.
+- Full manual line-by-line review of every repository file.
+
+No production site, `main`, PR #20, production database, or real user data was changed. No public deployment or APK build/publish was performed.
