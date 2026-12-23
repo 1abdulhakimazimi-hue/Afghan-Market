@@ -150,7 +150,8 @@ async function qaRoute(request, url) {
       await sql`DELETE FROM users WHERE id=ANY(${ids}::uuid[])`;
     }
     await sql`DELETE FROM reports WHERE lower(coalesce(reporter_email,''))=${email}`;
-    await sql`DELETE FROM audit_logs WHERE lower(actor_email)=${email}`;
+    const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+    await sql`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM request_rate_limits`;
     const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps`;
     return Response.json({ ok: true, deleted_users: ids.length, deleted_apps: appRows.length, remaining: remaining[0] });
