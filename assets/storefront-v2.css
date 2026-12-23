@@ -117,3 +117,12 @@ html[data-am-theme="dark"] .mobile-dock{background:#142344f2!important;border-co
 .btn:not(.light),.auth-card button{background:var(--am-blue)!important;color:#fff!important}
 .auth-card input:focus{outline:3px solid #0754d922!important;border-color:var(--am-blue)!important}
 th{background:#edf4ff!important;color:#18376e!important}
+
+/* Reference alignment: four quick actions and a four-column category/app grid */
+.quick-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 20px}
+.quick-action{display:flex;align-items:center;justify-content:center;gap:9px;min-height:58px;padding:10px 8px;border:1px solid #d6b64e;border-radius:15px;background:linear-gradient(145deg,#103f91,#061b55);color:#fff;box-shadow:0 7px 18px #00143d55,inset 0 1px #ffffff25;font-size:12px;font-weight:800}
+.quick-action span{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#ffca28;color:#08245f;font-size:20px}
+.categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.app-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:760px){.quick-actions{gap:7px}.quick-action{min-height:54px;gap:5px;padding:8px 4px;font-size:10px;flex-direction:column}.quick-action span{width:30px;height:30px;font-size:18px}.categories{grid-template-columns:repeat(4,minmax(0,1fr))!important}.app-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:480px){.quick-actions{margin:10px 0 16px}.quick-action{min-height:52px;font-size:9px}.categories{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}.category{padding:9px 3px!important}.category .emoji{width:34px;height:34px;font-size:18px}.category b{font-size:9px}.category small{font-size:7px}.app-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important}.app-card,.app-grid>.app{padding:7px 4px!important}.app-card .appicon,.app-grid>.app .appicon{width:52px!important;height:52px!important;flex-basis:52px!important}.app-card h3,.app-grid>.app h3{font-size:9px!important}}
