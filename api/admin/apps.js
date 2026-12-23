@@ -41,11 +41,20 @@ export default async function handler(req, res) {
           if (!/^apks\/[a-zA-Z0-9._-]{1,120}\.apk$/i.test(pathname) || pathname.includes("..")) {
             throw new Error("نام فایل APK معتبر نیست.");
           }
+          let maxApkMb = 300;
+          const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+          if (databaseUrl) {
+            try {
+              const settingRows = await neon(databaseUrl)`SELECT settings->>'max_apk_mb' AS max_apk_mb FROM store_settings WHERE id = 1 LIMIT 1`;
+              const configured = Number(settingRows[0]?.max_apk_mb);
+              if (Number.isFinite(configured) && configured >= 10 && configured <= 1024) maxApkMb = configured;
+            } catch { /* use safe default until store settings exist */ }
+          }
           return {
             access: "private",
             addRandomSuffix: true,
             allowedContentTypes: ["application/vnd.android.package-archive", "application/octet-stream"],
-            maximumSizeInBytes: 300 * 1024 * 1024,
+            maximumSizeInBytes: maxApkMb * 1024 * 1024,
             tokenPayload: JSON.stringify({ admin: uploadAdmin.email })
           };
         },

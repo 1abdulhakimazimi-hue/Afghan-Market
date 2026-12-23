@@ -124,6 +124,7 @@ public class MainActivity extends Activity {
   if(pendingInstallUri==null||installerLaunched)return;
   try{
    installerLaunched=true;
+   setPageDownloadState("installing",100);
    Intent install=new Intent(Intent.ACTION_INSTALL_PACKAGE);
    install.setDataAndType(pendingInstallUri,APK_MIME);
    install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);

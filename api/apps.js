@@ -119,13 +119,18 @@ export default async function handler(req,res){
    return json(res,200,{app:{...app,download_available:downloadAvailable}});
   }
   const category=String(req.query?.category||"").trim(),search=String(req.query?.q||"").trim().slice(0,100);
-  const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.icon_url,a.downloads,a.created_at,
+  const sort=["popular","rating","newest"].includes(String(req.query?.sort||""))?String(req.query.sort):"newest";
+  const limit=Math.max(1,Math.min(200,Number.parseInt(req.query?.limit,10)||100));
+  const offset=Math.max(0,Math.min(10000,Number.parseInt(req.query?.offset,10)||0));
+  const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,
    COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
    (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count
    FROM apps a WHERE a.status='published'
    AND (${category}='' OR a.category=${category})
    AND (${search}='' OR a.name ILIKE ${'%'+search+'%'} OR a.description ILIKE ${'%'+search+'%'})
-   ORDER BY a.created_at DESC LIMIT 100`;
+   ORDER BY CASE WHEN ${sort}='popular' THEN a.downloads END DESC,
+    CASE WHEN ${sort}='rating' THEN COALESCE((SELECT AVG(r2.rating) FROM app_reviews r2 WHERE r2.app_id=a.id),0) END DESC,
+    a.created_at DESC LIMIT ${limit} OFFSET ${offset}`;
   return json(res,200,{apps:rows.map(a=>({...a,download_url:`/api/apps?download_id=${encodeURIComponent(a.id)}`}))});
  }catch(e){return json(res,500,{error:"خواندن فهرست برنامه‌ها ممکن نشد.",apps:[]});}
 }
