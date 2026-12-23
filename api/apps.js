@@ -162,6 +162,7 @@ export default async function handler(req,res){
     stream.on("error",()=>res.destroy()).pipe(res);
     return;
    }
+   if(!stored.startsWith("s3-apks/"))return json(res,400,{error:"شناسه فایل ذخیره‌شده معتبر نیست."});
    const client=storageClient();if(!client)return json(res,503,{error:"ذخیره‌سازی فایل هنوز وصل نشده است."});
    let object;
    try{
