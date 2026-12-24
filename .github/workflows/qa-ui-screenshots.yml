@@ -1,0 +1,47 @@
+name: Afghan Market QA Browser Screenshots
+
+on:
+  push:
+    branches: [qa/autonomous-hardening-2026-12-24]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - name: دریافت کد شاخه آزمایشی
+        uses: actions/checkout@v4
+      - name: بررسی پیوندها و فایل‌های محلی صفحات
+        run: python3 scripts/audit-pages.py
+      - name: نصب مرورگر Chromium
+        run: npx --yes playwright@1.56.1 install --with-deps chromium
+      - name: اجرای وب‌سرور محلی فقط برای صفحات استاتیک
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/afghan-market-static.log 2>&1 &
+          echo $! > /tmp/afghan-market-static.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/afghan-market-static.log
+          exit 1
+      - name: گرفتن تصویر واقعی از صفحات در Chromium
+        run: |
+          set -e
+          mkdir -p qa-ui-screenshots
+          for page in index apps app categories dashboard settings downloads favorites notifications admin about contact; do
+            url="http://127.0.0.1:4173/"
+            if [ "$page" != "index" ]; then url="$url$page.html"; fi
+            echo "Capturing $page"
+            npx --yes playwright@1.56.1 screenshot --browser chromium --viewport-size="1440,1000" --full-page --wait-for-timeout=1200 "$url" "qa-ui-screenshots/$page.png"
+          done
+      - name: ذخیره تصاویر مرورگر
+        uses: actions/upload-artifact@v4
+        with:
+          name: afghan-market-qa-ui-screenshots
+          path: qa-ui-screenshots/
+          if-no-files-found: error
+          retention-days: 7
