@@ -1,12 +1,59 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0754d9"><title>کیف پول من | افغان مارکت</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f4f7f5;color:#17251e;font-family:Tahoma,Arial,sans-serif;line-height:1.7}.wrap{max-width:980px;margin:28px auto;padding:16px}.card{background:#fff;border:1px solid #e4ebe6;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 10px 30px #153d2910}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.balance{font-size:26px;font-weight:bold;color:#087b4b}.muted{color:#758279;font-size:12px}.field{width:100%;padding:11px;border:1px solid #dfe7e1;border-radius:9px;margin:5px 0 12px;font:inherit}.btn{border:0;border-radius:9px;background:#087b4b;color:white;padding:11px 16px;font:inherit;cursor:pointer}.table{width:100%;border-collapse:collapse;font-size:12px}.table td,.table th{text-align:right;border-bottom:1px solid #edf1ee;padding:10px}.notice{background:#fff9e8;border:1px solid #f0dfb2;padding:12px;border-radius:10px;font-size:12px}@media(max-width:650px){.grid{grid-template-columns:1fr}}
-</style></head><body><main class="wrap"><h1>کیف پول من</h1><p class="muted">درآمد سهم شما، پاداش‌ها و درخواست برداشت</p><div id="walletError" class="notice" hidden></div><div class="grid"><section class="card"><small class="muted">مجموع درآمد ثبت‌شده</small><div class="balance" id="earned">—</div></section><section class="card"><small class="muted">در انتظار بررسی برداشت</small><div class="balance" id="reserved">—</div></section><section class="card"><small class="muted">قابل درخواست برداشت</small><div class="balance" id="available">—</div></section></div><section class="card"><h2>درخواست برداشت</h2><p class="notice">فعلاً فقط درخواست ثبت می‌شود. هیچ انتقال بانکی انجام نمی‌شود. شماره کارت، رمز یا اطلاعات محرمانهٔ بانکی را وارد نکنید.</p><form id="payoutForm"><label>مبلغ (AFN)</label><input class="field" id="payoutAmount" type="number" min="1" step=".01" required><label>روش تماس/دریافت در آینده</label><select class="field" id="destinationType"><option value="manual_contact">تماس برای هماهنگی</option><option value="bank_future">اتصال بانکی در آینده</option></select><label>توضیح غیرمحرمانه</label><input class="field" id="destinationHint" maxlength="120" placeholder="مثلاً ایمیل یا راه تماس امن" required><button class="btn">ثبت درخواست</button><span id="payoutMessage" class="muted"></span></form></section><section class="card"><h2>تاریخچهٔ تراکنش‌ها</h2><div style="overflow:auto"><table class="table"><thead><tr><th>تاریخ</th><th>منبع</th><th>شرح</th><th>مبلغ</th><th>وضعیت</th></tr></thead><tbody id="walletEntries"></tbody></table></div></section><section class="card"><h2>درخواست‌های برداشت قبلی</h2><div style="overflow:auto"><table class="table"><thead><tr><th>تاریخ</th><th>مبلغ</th><th>وضعیت</th><th>یادداشت مدیر</th></tr></thead><tbody id="walletPayouts"></tbody></table></div></section><section class="card"><h2>همکاری در فروش و معرفی دوستان</h2><p class="muted">کد معرفی خود را به دیگران بدهید. پاداش فقط پس از خرید معتبر و تأییدشده محاسبه می‌شود.</p><div class="grid"><div><small class="muted">کد معرفی شما</small><div class="balance" id="referralCode">—</div><button class="btn" type="button" id="copyReferral">کپی کد</button></div><div><small class="muted">معرفی‌ها</small><div class="balance" id="referralCount">—</div></div><div><small class="muted">تبدیل به خرید معتبر</small><div class="balance" id="referralConverted">—</div></div></div><form id="applyReferral"><label>کد معرفی دوست</label><input class="field" id="referralInput" maxlength="80" required><button class="btn">ثبت کد معرفی</button><span id="referralMessage" class="muted"></span></form></section></main><script>
-const $=id=>document.getElementById(id),fmt=n=>(Number(n||0)/100).toLocaleString('fa-IR',{maximumFractionDigits:2})+' ؋';
-const names={ads_banner:'تبلیغات بنری',ads_video:'تبلیغات ویدیویی',app_sale_commission:'کمیسیون فروش برنامه',featured_listing:'معرفی ویژه',subscription:'اشتراک ویژه',business_promotion:'تبلیغ کسب‌وکار',paid_service:'خدمات پولی',affiliate:'همکاری در فروش'};
-async function loadWallet(){try{const r=await fetch('/api/wallet',{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'کیف پول دریافت نشد');$('earned').textContent=fmt(d.earned_minor);$('reserved').textContent=fmt(d.reserved_minor);$('available').textContent=fmt(d.available_minor);$('walletEntries').innerHTML=d.entries.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('fa-IR')+'</td><td>'+(names[x.source_key]||x.source_key)+'</td><td>'+String(x.description||'').replace(/[<>&]/g,'')+'</td><td>'+fmt(x.amount_minor)+'</td><td>'+x.entry_type+'</td></tr>').join('')||'<tr><td colspan="5">تراکنشی وجود ندارد.</td></tr>';$('walletPayouts').innerHTML=d.payouts.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleDateString('fa-IR')+'</td><td>'+fmt(x.amount_minor)+'</td><td>'+x.status+'</td><td>'+(x.admin_note||'—')+'</td></tr>').join('')||'<tr><td colspan="4">درخواستی وجود ندارد.</td></tr>';}catch(e){$('walletError').hidden=false;$('walletError').textContent=e.message;}}
-$('payoutForm').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/wallet',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({amount_minor:Math.round(Number($('payoutAmount').value)*100),idempotency_key:'wallet:'+crypto.randomUUID(),destination_type:$('destinationType').value,destination_hint:$('destinationHint').value.trim()})}),d=await r.json();if(!r.ok)throw Error(d.error);$('payoutMessage').textContent=d.message;$('payoutForm').reset();await loadWallet();loadReferrals();}catch(e){$('payoutMessage').textContent=e.message;}};
-loadWallet();
-async function loadReferrals(){try{const r=await fetch('/api/referrals',{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error);$('referralCode').textContent=d.referral_code;$('referralCount').textContent=String(d.referrals||0);$('referralConverted').textContent=String(d.converted||0);}catch(e){$('referralMessage').textContent=e.message;}}
-$('copyReferral').onclick=async()=>{try{await navigator.clipboard.writeText($('referralCode').textContent);$('referralMessage').textContent='کد کپی شد.';}catch{$('referralMessage').textContent='کپی خودکار ممکن نیست؛ کد را دستی انتخاب کنید.';}};
-$('applyReferral').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/referrals',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({referral_code:$('referralInput').value.trim()})}),d=await r.json();if(!r.ok)throw Error(d.error);$('referralMessage').textContent=d.message;$('applyReferral').reset();}catch(e){$('referralMessage').textContent=e.message;}};
-</script></body></html>
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0754d9">
+<title>کیف پول من | افغان مارکت</title>
+<link rel="icon" type="image/svg+xml" href="/assets/afghan-market-icon.svg">
+<link rel="stylesheet" href="/assets/apkpure-inspired.css"><link rel="stylesheet" href="/assets/storefront-v2.css"><link rel="stylesheet" href="/assets/approved-reference.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fc;color:#142441;font-family:Tahoma,Arial,sans-serif;line-height:1.8}
+.wrap{width:min(920px,calc(100% - 28px));margin:auto}.top{background:linear-gradient(120deg,#07152f,#1769ed);color:#fff;padding:18px 0}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:12px}.nav a{color:white;text-decoration:none;border:1px solid #ffffff55;border-radius:10px;padding:7px 12px;font-size:12px}
+h1{font-size:23px;margin:18px 0 3px}.sub{color:#d8e5ff;font-size:12px;margin:0}
+main{padding:22px 0 50px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:#fff;border:1px solid #e1e8f4;border-radius:16px;padding:17px;box-shadow:0 8px 25px #183a7009}
+.label{color:#77869d;font-size:12px}.value{font-size:23px;font-weight:900;color:#123467;margin-top:5px}.note{font-size:11px;color:#77869d}
+.notice{background:#fff8e9;border:1px solid #f3dfb3;color:#7a5415;padding:13px;border-radius:13px;font-size:12px;margin:0 0 14px}
+.section{margin-top:20px}.section h2{font-size:16px;margin:0 0 10px}.tablewrap{overflow:auto;background:white;border:1px solid #e1e8f4;border-radius:14px}
+table{width:100%;border-collapse:collapse;min-width:500px;font-size:12px}th,td{text-align:right;padding:11px;border-bottom:1px solid #edf1f7}th{background:#f7f9fd;color:#52637d}
+.empty{padding:20px;text-align:center;color:#77869d;font-size:12px}.error{padding:20px;color:#a52a2a;background:#fff;border-radius:12px;text-align:center}
+@media(max-width:600px){.grid{grid-template-columns:1fr}h1{font-size:20px}.value{font-size:21px}}
+</style></head>
+<body>
+<header class="top"><div class="wrap"><div class="nav"><a href="/dashboard.html">بازگشت به پنل کاربری</a><a href="/">افغان مارکت</a></div><h1>کیف پول من</h1><p class="sub">گزارش درآمد تأییدشده و مبالغ تخمینی حساب شما</p></div></header>
+<main class="wrap">
+<div class="notice">برداشت و انتقال پول فعلاً غیرفعال است. درآمد تخمینی یا تأییدنشده به موجودی قطعی اضافه نمی‌شود.</div>
+<div id="status" class="empty">در حال دریافت اطلاعات کیف پول…</div>
+<div id="content" hidden>
+<div class="grid">
+<section class="card"><div class="label">موجودی تأییدشده</div><div class="value" id="confirmed">—</div><div class="note">فقط مبالغ ثبت‌شده در دفترکل</div></section>
+<section class="card"><div class="label">مبلغ قابل برداشت</div><div class="value">۰ ؋</div><div class="note">برداشت هنوز فعال نشده است</div></section>
+<section class="card"><div class="label">درآمد تخمینی</div><div class="value" id="estimated">۰ ؋</div><div class="note">صرفاً گزارش؛ نه موجودی قطعی</div></section>
+<section class="card"><div class="label">درآمد تأییدنشده</div><div class="value" id="unconfirmed">۰ ؋</div><div class="note">تا تأیید نهایی وارد کیف پول نمی‌شود</div></section>
+</div>
+<section class="section"><h2>گردش دفترکل</h2><div class="tablewrap"><table><thead><tr><th>تاریخ</th><th>منبع درآمد</th><th>شرح</th><th>مبلغ</th></tr></thead><tbody id="entries"></tbody></table><div id="entriesEmpty" class="empty" hidden>هنوز درآمد تأییدشده‌ای در کیف پول شما ثبت نشده است.</div></div></section>
+</div>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const fmt=n=>(Number(n||0)/100).toLocaleString('fa-IR',{maximumFractionDigits:2})+' ؋';
+const names={ads_banner:'تبلیغات بنری',ads_video:'تبلیغات ویدیویی',app_sale_commission:'کمیسیون فروش برنامه',featured_listing:'معرفی ویژه',subscription:'اشتراک',business_promotion:'تبلیغ کسب‌وکار',paid_service:'خدمات پولی',affiliate:'همکاری در فروش'};
+const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function load(){
+ try{
+  const r=await fetch('/api/wallet',{credentials:'same-origin',cache:'no-store'}),d=await r.json();
+  if(r.status===401){location.href='/?login=1';return;}
+  if(!r.ok)throw Error(d.error||'کیف پول دریافت نشد.');
+  const w=d.wallet||{},ests=Array.isArray(d.estimates)?d.estimates:[];
+  el('confirmed').textContent=fmt(w.confirmed_minor);
+  el('estimated').textContent=fmt(ests.filter(x=>x.estimate_status==='estimated'&&x.currency==='AFN').reduce((a,x)=>a+Number(x.amount_minor||0),0));
+  el('unconfirmed').textContent=fmt(ests.filter(x=>x.estimate_status==='unconfirmed'&&x.currency==='AFN').reduce((a,x)=>a+Number(x.amount_minor||0),0));
+  const rows=Array.isArray(d.entries)?d.entries:[];
+  el('entries').innerHTML=rows.map(x=>'<tr><td>'+new Date(x.created_at).toLocaleString('fa-IR')+'</td><td>'+esc(names[x.source_key]||x.source_key)+'</td><td>'+esc(x.description)+'</td><td>'+fmt(x.amount_minor)+'</td></tr>').join('');
+  el('entriesEmpty').hidden=rows.length>0;
+  el('content').hidden=false;el('status').hidden=true;
+ }catch(e){el('status').className='error';el('status').textContent=e.message;}
+}
+load();
+</script>
+</body></html>
