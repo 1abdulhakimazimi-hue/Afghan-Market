@@ -1,9 +1,10 @@
 -- Afghan Market monetization ledger: additive, isolated QA migration.
--- All provider integrations and money movement remain disabled by default.
+-- Provider integrations, payouts and transfers remain disabled by default.
 
 CREATE TABLE IF NOT EXISTS monetization_estimates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   source_key text NOT NULL REFERENCES monetization_source_settings(source_key),
+  user_id uuid REFERENCES users(id) ON DELETE SET NULL,
   amount_minor bigint NOT NULL CHECK (amount_minor >= 0),
   currency char(3) NOT NULL DEFAULT 'AFN' CHECK (currency ~ '^[A-Z]{3}$'),
   period_start date,
@@ -16,8 +17,11 @@ CREATE TABLE IF NOT EXISTS monetization_estimates (
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (period_end IS NULL OR period_start IS NULL OR period_end >= period_start)
 );
+ALTER TABLE monetization_estimates ADD COLUMN IF NOT EXISTS user_id uuid REFERENCES users(id) ON DELETE SET NULL;
 CREATE INDEX IF NOT EXISTS monetization_estimates_source_period_idx
   ON monetization_estimates(source_key, period_start DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS monetization_estimates_user_idx
+  ON monetization_estimates(user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS monetization_provider_connections (
   provider_key text PRIMARY KEY CHECK (provider_key IN ('afghanistan_gateway','admob')),
@@ -80,6 +84,18 @@ CREATE TRIGGER monetization_transaction_guard
   BEFORE INSERT OR UPDATE ON monetization_transactions
   FOR EACH ROW EXECUTE FUNCTION guard_monetization_transaction();
 
+CREATE OR REPLACE FUNCTION guard_wallet_ledger_insert()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public' AS $$
+BEGIN
+  IF current_setting('app.monetization_confirm',true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'wallet_ledger_entries_must_come_from_confirmed_transaction';
+  END IF;
+  RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS wallet_ledger_insert_guard ON wallet_ledger;
+CREATE TRIGGER wallet_ledger_insert_guard
+  BEFORE INSERT ON wallet_ledger FOR EACH ROW EXECUTE FUNCTION guard_wallet_ledger_insert();
+
 CREATE OR REPLACE FUNCTION prevent_payout_when_disabled()
 RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public' AS $$
 DECLARE enabled_now boolean;
@@ -98,7 +114,7 @@ CREATE TRIGGER payout_requests_disabled_guard
 CREATE OR REPLACE FUNCTION public.confirm_monetization_transaction(p_transaction_id uuid, p_verified_by text)
 RETURNS TABLE(transaction_id uuid, transaction_status text, platform_minor bigint, user_minor bigint)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
-DECLARE t monetization_transactions%ROWTYPE; source_enabled boolean;
+DECLARE t monetization_transactions%ROWTYPE; source_enabled boolean; v_provider_key text; provider_enabled boolean; provider_state text;
 BEGIN
   SELECT * INTO t FROM monetization_transactions WHERE id=p_transaction_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'transaction_not_found'; END IF;
@@ -109,19 +125,25 @@ BEGIN
   IF t.evidence_ref IS NULL OR length(trim(t.evidence_ref))<8 THEN RAISE EXCEPTION 'evidence_required'; END IF;
   SELECT enabled INTO source_enabled FROM monetization_source_settings WHERE source_key=t.source_key;
   IF COALESCE(source_enabled,false) IS NOT TRUE THEN RAISE EXCEPTION 'monetization_source_disabled'; END IF;
+  v_provider_key := CASE WHEN t.source_key IN ('ads_banner','ads_video') THEN 'admob' ELSE 'afghanistan_gateway' END;
+  SELECT pc.enabled,pc.provider_state INTO provider_enabled,provider_state
+    FROM monetization_provider_connections pc WHERE pc.provider_key=v_provider_key;
+  IF COALESCE(provider_enabled,false) IS NOT TRUE OR provider_state <> 'configured'
+    THEN RAISE EXCEPTION 'monetization_provider_not_configured'; END IF;
+  IF t.user_minor>0 AND t.user_id IS NULL THEN RAISE EXCEPTION 'beneficiary_required_for_user_share'; END IF;
+  PERFORM set_config('app.monetization_confirm','on',true);
   IF t.platform_minor>0 THEN
     INSERT INTO wallet_ledger(transaction_id,wallet_type,user_id,amount_minor,entry_type,currency)
     VALUES(t.id,'platform',NULL,t.platform_minor,'credit',t.currency) ON CONFLICT DO NOTHING;
   END IF;
-  IF t.user_minor>0 AND t.user_id IS NOT NULL THEN
+  IF t.user_minor>0 THEN
     INSERT INTO wallet_ledger(transaction_id,wallet_type,user_id,amount_minor,entry_type,currency)
     VALUES(t.id,'user',t.user_id,t.user_minor,'credit',t.currency) ON CONFLICT DO NOTHING;
-  ELSIF t.user_minor>0 THEN RAISE EXCEPTION 'beneficiary_required_for_user_share';
   END IF;
-  PERFORM set_config('app.monetization_confirm','on',true);
   UPDATE monetization_transactions
     SET status='confirmed',verified_by=lower(trim(p_verified_by)),verified_at=now()
     WHERE id=t.id RETURNING * INTO t;
+  PERFORM set_config('app.monetization_confirm','off',true);
   RETURN QUERY SELECT t.id,t.status::text,t.platform_minor,t.user_minor;
 END $$;
 
