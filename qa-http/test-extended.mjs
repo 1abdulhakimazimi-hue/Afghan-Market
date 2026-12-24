@@ -4,7 +4,8 @@ const base = String(process.env.QA_HTTP_URL || "").replace(/\/$/, "");
 const qaKey = String(process.env.QA_HTTP_KEY || "");
 const secret = String(process.env.AUTH_SECRET || "");
 const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
-if (!/^https?:\/\//.test(base) || qaKey.length < 32 || secret.length < 32 || !adminEmail) {
+const adminPassword = String(process.env.QA_ADMIN_PASSWORD || "");
+if (!/^https?:\/\//.test(base) || qaKey.length < 32 || secret.length < 32 || !adminEmail || !adminPassword) {
   throw new Error("QA_HTTP_URL, QA_HTTP_KEY, AUTH_SECRET and ADMIN_EMAIL are required; secrets are never printed.");
 }
 const run = String(process.env.GITHUB_RUN_ID || Date.now());
@@ -16,7 +17,11 @@ let userCookie = "";
 let adminCookie = "";
 let publishedAppId = "";
 let rejectedAppId = "";
+let seededApp = null;
 const announcementIds = [];
+const adminAppIds = [];
+const stagingObjectKeys = [];
+globalThis.__qaSecurityFindings = [];
 
 function check(ok, message) { if (!ok) throw new Error(message); }
 async function call(path, options = {}) {
@@ -189,6 +194,20 @@ try {
     check(r.status === 201 && d.ok && d.submission.status === "pending" && publishedAppId, "Valid submission did not enter pending state.");
   });
 
+  await test("real admin login creates an eight-hour secure session", async () => {
+    const r = await call("/api/admin/session", {
+      method: "POST",
+      body: { action: "login", email: adminEmail, password: adminPassword }
+    });
+    const d = await json(r);
+    adminCookie = cookieFrom(r, "afghan_admin");
+    const setCookie = r.headers.get("set-cookie") || "";
+    check(r.status === 200 && d.ok && adminCookie && /HttpOnly/i.test(setCookie) && /Secure/i.test(setCookie) && /Max-Age=28800/i.test(setCookie), "Real admin login or cookie flags failed.");
+    const session = await call("/api/admin/session", { cookie: adminCookie });
+    const sd = await json(session);
+    check(session.status === 200 && sd.authenticated === true && sd.email === adminEmail, "Admin session lookup failed.");
+  });
+
   await test("admin endpoints reject ordinary user session", async () => {
     const paths = ["/api/admin/users", "/api/admin/submissions", "/api/admin/reports", "/api/apps?announcements=1&admin=1"];
     for (const path of paths) {
@@ -198,9 +217,6 @@ try {
   });
 
   await test("admin token rejects wrong email and wrong role", async () => {
-    const valid = await call("/__qa/admin-cookie"); adminCookie = cookieFrom(valid, "afghan_admin");
-    const setCookie = valid.headers.get("set-cookie") || "";
-    check(valid.status === 200 && adminCookie && /HttpOnly/i.test(setCookie) && /Secure/i.test(setCookie), "QA admin cookie setup failed.");
     const wrongEmail = await signed({ role: "admin", email: "not-configured@example.invalid" }, "afghan-store", "afghan-store-admin");
     const wrongRole = await signed({ role: "user", email: adminEmail }, "afghan-store", "afghan-store-admin");
     const a = await call("/api/admin/users", { cookie: "afghan_admin=" + encodeURIComponent(wrongEmail) });
