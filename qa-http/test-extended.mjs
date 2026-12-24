@@ -285,9 +285,14 @@ try {
     const active = await call("/api/admin/users", {
       method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "active" }
     });
+    const restoredOld = await call("/api/auth/session", { cookie: userCookie });
+    const oldData = await json(restoredOld);
+    check(active.status === 200 && restoredOld.status === 200 && oldData.authenticated === false, "Suspended user's old session was not permanently revoked.");
+    const freshLogin = await call("/api/auth/login", { method: "POST", body: { email, password } });
+    userCookie = cookieFrom(freshLogin, "afghan_user");
     const restored = await call("/api/auth/session", { cookie: userCookie });
     const rd = await json(restored);
-    check(active.status === 200 && restored.status === 200 && rd.authenticated === true, "Reactivated user session did not restore.");
+    check(freshLogin.status === 200 && userCookie && restored.status === 200 && rd.authenticated === true, "Reactivated user could not create a fresh session.");
   });
 
   await test("admin apps list and update routes enforce role and state changes", async () => {
