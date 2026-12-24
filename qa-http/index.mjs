@@ -118,8 +118,35 @@ async function qaRoute(request, url) {
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json", "Set-Cookie": `afghan_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`, "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/__qa/seed-app" && request.method === "POST") {
+    try {
+      const input = await request.json();
+      const email = String(input.owner_email || "").trim().toLowerCase();
+      if (!/^qa-http-\\d+-extended@example\\.invalid$/.test(email)) {
+        return Response.json({ error: "شناسه مالک فقط برای کاربر ساختگی QA مجاز است." }, { status: 400 });
+      }
+      const sql = database();
+      const users = await sql`SELECT id FROM users WHERE lower(email) = ${email} AND role = 'user' AND status = 'active' LIMIT 1`;
+      if (!users.length) return Response.json({ error: "کاربر ساختگی QA پیدا نشد." }, { status: 404 });
+      const existing = await sql`SELECT id, name, description, category, version, status FROM apps
+        WHERE owner_id = ${users[0].id} AND name = 'QA HTTP Extended Seeded App'
+        ORDER BY created_at DESC LIMIT 1`;
+      if (existing.length) return Response.json({ ok: true, app: existing[0] });
+      const rows = await sql`INSERT INTO apps
+        (owner_id, name, description, category, version, status, reviewed_at)
+        VALUES (${users[0].id}, 'QA HTTP Extended Seeded App',
+          'Synthetic app fixture for isolated HTTP QA only.', 'ابزار', '1.0.0', 'published', now())
+        RETURNING id, name, description, category, version, status`;
+      return Response.json({ ok: true, app: rows[0] });
+    } catch {
+      return Response.json({ error: "ساخت برنامه ساختگی QA ناموفق بود." }, { status: 500 });
+    }
+  }
+  if (url.pathname === "/__qa/cleanup" && request.method === "POST") {
     const input = await request.json();
     const email = String(input.owner_email || "").trim().toLowerCase();
+    if (!/^qa-http-\\d+-extended@example\\.invalid$/.test(email)) {
+      return Response.json({ error: "پاک‌سازی فقط برای کاربر ساختگی QA مجاز است." }, { status: 400 });
+    }
     const sql = database();
     const users = await sql`SELECT id FROM users WHERE lower(email)=${email}`;
     const ids = users.map(x=>x.id);
