@@ -27,7 +27,7 @@ export default async function handler(req, res) {
     if (!ipLimit.allowed || !emailLimit.allowed) {
       return json(res, 429, { error: "تلاش‌های ورود بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.", retry_after: Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds) });
     }
-    const rows = await sql`SELECT id, display_name, email, password_hash, role, status FROM users WHERE lower(email) = ${email} LIMIT 1`;
+    const rows = await sql`SELECT id, display_name, email, password_hash, role, status FROM users WHERE lower(email) = ${email} AND role = 'user' LIMIT 1`;
     if (!rows.length || rows[0].status !== "active" || !(await bcrypt.compare(password, rows[0].password_hash)))
       return json(res, 401, { error: "ایمیل یا رمز عبور نادرست است." });
     const user = rows[0];
