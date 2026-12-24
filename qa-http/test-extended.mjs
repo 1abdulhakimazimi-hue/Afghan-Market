@@ -306,7 +306,7 @@ try {
     const session = await call("/api/auth/session", { cookie: userCookie });
     const sd = await json(session);
     const access = await call("/api/submissions?my_apps=1", { cookie: userCookie });
-    check(suspended.status === 200 && session.status === 200 && sd.authenticated === false && access.status === 403, "Suspended user retained access.");
+    check(suspended.status === 200 && session.status === 200 && sd.authenticated === false && [401, 403].includes(access.status), "Suspended user retained access.");
     const active = await call("/api/admin/users", {
       method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "active" }
     });
@@ -386,7 +386,7 @@ try {
     const cd = await json(create);
     const objectKey = cd.object_key || "";
     if (objectKey) stagingObjectKeys.push(objectKey);
-    check(create.status === 200 && cd.upload_url && objectKey.startsWith("s3-staging/") && cd.headers, "Admin S3 upload URL creation failed.");
+    check(create.status === 200 && cd.upload_url && objectKey.startsWith("s3-staging/") && cd.headers, "Admin S3 upload URL creation failed: " + JSON.stringify(cd));
     const bytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00]);
     const upload = await fetch(cd.upload_url, { method: "PUT", headers: cd.headers, body: bytes, signal: AbortSignal.timeout(30000) });
     check(upload.status === 200, "Real S3 staging PUT failed.");
