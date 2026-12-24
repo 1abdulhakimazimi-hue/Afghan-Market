@@ -126,6 +126,39 @@ export default async function handler(req,res) {
       await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'payout_request_reviewed','payout_request',${id},${JSON.stringify({status,note})}::jsonb)`;
       return json(res,200,{ok:true,payout:rows[0],message:status==="approved"?"درخواست تأیید اداری شد؛ پرداخت واقعی انجام نشده است.":"درخواست رد شد."});
     }
+    if (req.method==="POST" && body.action==="campaign.activate") {
+      const id=String(body.id||""),transactionId=String(body.transaction_id||"");
+      if(!/^[0-9a-f-]{36}$/i.test(id)||!/^[0-9a-f-]{36}$/i.test(transactionId)) return json(res,400,{error:"شناسه کمپین یا تراکنش معتبر نیست."});
+      const verified=await sql`SELECT id,source_key,gross_minor FROM monetization_transactions WHERE id=${transactionId} AND status='confirmed' AND source_key IN ('ads_banner','ads_video','business_promotion') LIMIT 1`;
+      if(!verified.length) return json(res,409,{error:"پرداخت کمپین هنوز تأیید نشده است."});
+      const rows=await sql`UPDATE ad_campaigns SET payment_transaction_id=${transactionId},status='active',starts_at=COALESCE(starts_at,now()) WHERE id=${id} AND status IN ('pending_payment','pending_review') AND budget_minor<=${verified[0].gross_minor} AND format=CASE WHEN ${verified[0].source_key}='ads_banner' THEN 'banner' WHEN ${verified[0].source_key}='ads_video' THEN 'video' ELSE 'business' END RETURNING id,title,status`;
+      if(!rows.length) return json(res,409,{error:"مبلغ یا نوع پرداخت با کمپین سازگار نیست یا کمپین قبلاً فعال شده است."});
+      await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'ad_campaign_activated','ad_campaign',${id},${JSON.stringify({transaction_id:transactionId})}::jsonb)`;
+      return json(res,200,{ok:true,campaign:rows[0]});
+    }
+
+    if (req.method==="POST" && body.action==="benefit.activate") {
+      const kind=String(body.kind||""),userId=String(body.user_id||""),planId=String(body.plan_id||""),transactionId=String(body.transaction_id||""),targetId=String(body.target_id||"");
+      if(!["subscription","featured_listing","paid_service"].includes(kind)||!/^[0-9a-f-]{36}$/i.test(userId)||!/^[0-9a-f-]{36}$/i.test(planId)||!/^[0-9a-f-]{36}$/i.test(transactionId)) return json(res,400,{error:"مشخصات فعال‌سازی محصول معتبر نیست."});
+      const [plan,tx]=await Promise.all([
+        sql`SELECT * FROM monetization_plans WHERE id=${planId} AND active=true AND kind=${kind} LIMIT 1`,
+        sql`SELECT id,source_key,gross_minor,user_id FROM monetization_transactions WHERE id=${transactionId} AND status='confirmed' LIMIT 1`
+      ]);
+      if(!plan.length||!tx.length||Number(tx[0].gross_minor)<Number(plan[0].price_minor)) return json(res,409,{error:"محصول فعال یا پرداخت تأییدشده با مبلغ کافی پیدا نشد."});
+      if(kind==="subscription"){
+        const rows=await sql`INSERT INTO user_subscriptions(user_id,plan_id,payment_transaction_id,starts_at,ends_at) VALUES(${userId},${planId},${transactionId},now(),now()+make_interval(days=>${Number(plan[0].duration_days||30)})) RETURNING id,user_id,ends_at,status`;
+        await sql`UPDATE users SET account_tier='gold',gold_since=COALESCE(gold_since,now()) WHERE id=${userId}`;
+        return json(res,201,{ok:true,benefit:rows[0]});
+      }
+      if(kind==="featured_listing"){
+        if(!/^[0-9a-f-]{36}$/i.test(targetId)) return json(res,400,{error:"شناسه برنامه لازم است."});
+        const rows=await sql`INSERT INTO featured_listings(app_id,plan_id,payment_transaction_id,starts_at,ends_at) VALUES(${targetId},${planId},${transactionId},now(),now()+make_interval(days=>${Number(plan[0].duration_days||7)})) RETURNING id,app_id,ends_at,status`;
+        return json(res,201,{ok:true,benefit:rows[0]});
+      }
+      const rows=await sql`INSERT INTO paid_service_orders(user_id,plan_id,payment_transaction_id,status,service_note) VALUES(${userId},${planId},${transactionId},'paid',${String(body.note||"").slice(0,1000)}) RETURNING id,user_id,status`;
+      return json(res,201,{ok:true,benefit:rows[0]});
+    }
+
     return json(res,400,{error:"عملیات مالی ناشناخته است."});
   } catch(e) {
     const message=String(e?.message||"");
