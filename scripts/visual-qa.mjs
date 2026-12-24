@@ -45,7 +45,9 @@ async function installMocks(page, options = {}) {
     };
     await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: icons[name] || icons['whatsapp.svg'] });
   });
-  let qaSubmissionStatus = 'pending';\n  let qaSubmissionSha = null;\n  await page.route('**/api/**', async route => {
+  let qaSubmissionStatus = 'pending';
+  let qaSubmissionSha = null;
+  await page.route('**/api/**', async route => {
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
