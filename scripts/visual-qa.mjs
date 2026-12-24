@@ -127,6 +127,9 @@ for (const [name, url] of routes) {
           await page.locator('[data-toggle-app="101"]').click();
           await page.waitForTimeout(120);
           if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/apps')) failures.push('admin app status action did not submit');
+          await page.locator('[data-rehash-app="101"]').click();
+          await page.waitForTimeout(120);
+          if (!adminRequests.some(x => x.method === 'POST' && x.path === '/api/admin/apps' && x.body.type === 'apps.rehash')) failures.push('admin APK SHA-256 recheck action did not submit');
         }
         if (section === 'submissions') {
           const screenshotLinks = await page.locator('#subBody a').evaluateAll(els => els.map(el => el.href));
