@@ -19,7 +19,7 @@ android {
   targetSdk 35
   versionCode 4
   versionName '1.0.3'
-  buildConfigField 'String', 'HOME_URL', '"' + appHomeUrl.replace('\\\\', '\\\\\\\\').replace('"', '\\\\"') + '"'
+  buildConfigField 'String', 'HOME_URL', groovy.json.JsonOutput.toJson(appHomeUrl)
  }
 
  signingConfigs {
@@ -39,7 +39,7 @@ android {
  buildTypes {
   release {
    minifyEnabled false
-   // QA package is isolated from the production package but uses the same long-lived signing identity.
+   // QA package is isolated from production while retaining the existing release signing identity.
    applicationIdSuffix '.qa'
    versionNameSuffix '-qa'
    if (signingStoreFile && signingStorePassword && signingKeyPassword && signingKeyAlias) {
