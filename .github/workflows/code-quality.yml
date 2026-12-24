@@ -52,6 +52,7 @@ jobs:
           node scripts/test-storage-presign.mjs
           node scripts/test-release-live.mjs
           node scripts/security-audit.mjs
+          python3 scripts/audit-pages.py
           python3 - <<'PY'
           import pathlib
           for file in pathlib.Path('.').rglob('*.css'):
