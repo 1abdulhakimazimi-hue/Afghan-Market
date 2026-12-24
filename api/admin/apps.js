@@ -138,7 +138,7 @@ export default async function handler(req, res) {
     const client = storageClient();
     if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی S3 برای این محیط آزمایشی تنظیم نشده است." });
     const filename = String(req.body?.filename || "application.apk").trim();
-    if (!/^[a-zA-Z0-9_-]{1,100}\\.apk$/i.test(filename)) {
+    if (!/^[a-zA-Z0-9_-]{1,100}\.apk$/i.test(filename)) {
       return json(res, 400, { error: "نام فایل APK معتبر نیست." });
     }
     const objectKey = `s3-staging/${randomUUID()}.apk`;
