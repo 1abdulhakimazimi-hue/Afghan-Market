@@ -35,10 +35,11 @@ public class DownloadSecurityTest {
         File file = File.createTempFile("apk-integrity", ".bin");
         try {
             try (FileOutputStream out = new FileOutputStream(file)) {
-                out.write("PK\\u0003\\u0004sample-apk-payload".getBytes(StandardCharsets.UTF_8));
+                out.write(new byte[]{0x50, 0x4b, 0x03, 0x04});
+                out.write("sample-apk-payload".getBytes(StandardCharsets.UTF_8));
             }
-            String expected = "e9c2c7d7a9cdbd6d3e2f5c55e2d9a3e6f4a0b7b9d1c5f9e3b2a1c0d8e7f6a5b4";
-            assertFalse(DownloadSecurity.matchesSha256(file, expected));
+            String expected = "94778553223ce30fe169f981aace9796264528225b7eb0892b7def7a06335eca";
+            assertTrue(DownloadSecurity.matchesSha256(file, expected));
             String actual = DownloadSecurity.sha256(file);
             assertTrue(DownloadSecurity.isValidSha256(actual));
             assertTrue(DownloadSecurity.matchesSha256(file, actual));
