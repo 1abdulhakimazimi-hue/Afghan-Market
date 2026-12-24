@@ -141,7 +141,7 @@ try {
     const s = await call("/api/auth/session", { cookie: userCookie }); const d = await json(s);
     check(s.status === 200 && d.authenticated === false, "Logout did not clear browser session.");
     const replay = await call("/api/auth/session", { cookie: copiedCookie }); const replayData = await json(replay);
-    if (replay.status === 200 && replayData.authenticated === true) globalThis.__qaSecurityFindings.push("User JWT copied before logout remains valid server-side.");
+    check(replay.status === 200 && replayData.authenticated === false, "Copied user JWT remained valid after logout.");
     const again = await call("/api/auth/login", { method: "POST", body: { email, password } });
     userCookie = cookieFrom(again, "afghan_user");
     check(again.status === 200 && userCookie, "Re-login failed.");
@@ -579,8 +579,7 @@ try {
     const anon = await call("/api/admin/session");
     const replay = await call("/api/admin/session", { cookie: copiedCookie });
     const rd = await json(replay);
-    check(anon.status === 401 && replay.status === 200 && rd.authenticated === true, "Expected current stateless admin token behavior changed; inspect session revocation.");
-    globalThis.__qaSecurityFindings.push("Admin JWT copied before logout remains valid server-side.");
+    check(anon.status === 401 && replay.status === 401 && rd.authenticated === false, "Copied admin JWT remained valid after logout.");
   });
 
   console.log("Extended HTTP QA passed: " + results.length + " test groups.");
