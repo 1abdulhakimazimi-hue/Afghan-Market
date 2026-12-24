@@ -7,6 +7,9 @@ const adminApi=fs.readFileSync("api/admin/monetization.js","utf8");
 const walletApi=fs.readFileSync("api/wallet.js","utf8");
 const adminHtml=fs.readFileSync("admin.html","utf8");
 const walletHtml=fs.readFileSync("wallet.html","utf8");
+const payoutMigration=fs.readFileSync("migrations/20261224_turkish_card_payouts.sql","utf8");
+const payoutMethodsApi=fs.readFileSync("api/payout-methods.js","utf8");
+const payoutsApi=fs.readFileSync("api/payouts.js","utf8");
 
 for(const source of ["ads_banner","ads_video","app_sale_commission","featured_listing","subscription","business_promotion","paid_service","affiliate"])
   assert(baseMigration.includes("'"+source+"'"),"missing revenue source "+source);
@@ -55,5 +58,33 @@ assert.doesNotMatch(walletHtml,/fetch\(['"]\/api\/wallet['"]\s*,\s*\{\s*method\s
 assert.match(walletHtml,/estimate_status==='estimated'/,"user UI must show estimated revenue separately");
 assert.match(walletHtml,/estimate_status==='unconfirmed'/,"user UI must show unconfirmed revenue separately");
 assert.match(walletHtml,/برداشت و انتقال پول فعلاً غیرفعال است/,"user UI must clearly disable withdrawals and transfers");
+
+
+assert.match(payoutMigration,/destination_country char\(2\) NOT NULL DEFAULT 'TR' CHECK \(destination_country='TR'\)/i,"payout provider destination must be Turkey only");
+assert.match(payoutMigration,/source_country char\(2\) NOT NULL DEFAULT 'AF' CHECK \(source_country='AF'\)/i,"payout source country must remain Afghanistan");
+assert.match(payoutMigration,/method_type text NOT NULL DEFAULT 'turkish_bank_card' CHECK \(method_type='turkish_bank_card'\)/i,"only Turkish bank cards may be saved");
+assert.match(payoutMigration,/provider_method_ref_ciphertext bytea NOT NULL/i,"only encrypted provider references may be stored");
+assert.match(payoutMigration,/card_last4 char\(4\)/i,"only card last four digits may be stored for display");
+assert.doesNotMatch(payoutMigration,/card_number\s+(text|varchar|char)|\bcvv\b|\bcvc\b|\bpin\b/i,"raw card number, CVV and PIN columns must not exist");
+assert.match(payoutMigration,/ownership_verification_verified boolean NOT NULL DEFAULT false/i,"provider must verify card ownership");
+assert.match(payoutMigration,/destination_market_verified boolean NOT NULL DEFAULT false/i,"provider must verify Turkish destination support");
+assert.match(payoutMigration,/origin_market_verified boolean NOT NULL DEFAULT false/i,"provider must verify Afghanistan origin support");
+assert.match(payoutMigration,/webhook_signature_verified boolean NOT NULL DEFAULT false/i,"provider webhook signature must be verified");
+assert.match(payoutMigration,/status<>'paid' OR \(provider_reference IS NOT NULL AND receipt_reference IS NOT NULL AND paid_at IS NOT NULL/i,"paid status requires provider reference and receipt");
+assert.match(payoutMethodsApi,/hasActiveAuthSession/i,"payout methods must require an active user session");
+assert.match(payoutMethodsApi,/sameOrigin\(req\)/i,"payout method changes must enforce same-origin");
+assert.match(payoutMethodsApi,/card_number","pan","cvv","cvc","pin"/i,"payout method endpoint must reject raw card secrets");
+assert.match(payoutMethodsApi,/provider_hosted_tokenization_only/i,"card entry must use provider-hosted tokenization");
+assert.match(payoutMethodsApi,/return json\(res,423/i,"saving cards must stay disabled until provider is verified");
+assert.match(payoutsApi,/hasActiveAuthSession/i,"payout requests must require an active user session");
+assert.match(payoutsApi,/status_label/i,"payout history must include localized statuses");
+assert.match(payoutsApi,/fee_minor,net_amount_minor,payout_currency,payout_amount_minor/i,"payout history must expose fee and net amount");
+assert.match(payoutsApi,/receipt_reference,receipt_url,paid_at/i,"payout history must expose receipt details");
+assert.match(payoutsApi,/return json\(res,423/i,"real payout requests must stay disabled");
+assert.match(walletHtml,/کارت بانکی ترکیه/i,"wallet must show Turkish card as the sole method");
+assert.match(walletHtml,/saveTurkishCard[^>]*disabled/i,"card form must remain disabled before provider setup");
+assert.match(walletHtml,/شماره کامل کارت، CVV، رمز یا PIN را دریافت یا ذخیره نمی‌کند/i,"wallet must explain sensitive card data is not stored");
+assert.match(walletHtml,/id="payoutRows"/i,"wallet must display payout status history");
+assert.match(walletHtml,/id="payoutMethodStatus"/i,"wallet must display provider readiness");
 
 console.log("Monetization contract checks passed: separate estimates, immutable ledger, provider gates, authenticated read-only wallets, disabled payouts/transfers.");
