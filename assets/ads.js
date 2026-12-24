@@ -29,7 +29,7 @@
       }
       const target=safeHttps(ad.target_url);
       if(target){const link=document.createElement('a');link.href=target;link.target='_blank';link.rel='noopener noreferrer sponsored';link.textContent='مشاهدهٔ معرفی';link.addEventListener('click',()=>track(ad,'click'));card.append(link);}
-      slot.replaceChildren(card);track(ad,'impression');
+      slot.replaceChildren(card);try{const seenKey='am_ad_seen_'+ad.id;if(!sessionStorage.getItem(seenKey)){sessionStorage.setItem(seenKey,'1');track(ad,'impression');}}catch{track(ad,'impression');}
     }catch{}
   }
   slots.forEach(load);
