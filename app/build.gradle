@@ -5,7 +5,7 @@ def signingStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
 def signingKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
 def signingKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
 
-def appHomeUrl = System.getenv('AFGHAN_MARKET_HOME') ?: 'https://example.invalid/'
+def appHomeUrl = System.getenv('AFGHAN_MARKET_HOME') ?: 'https://afghan-market-qwap.vercel.app/'
 
 android {
  namespace 'app.afghanmarket'
