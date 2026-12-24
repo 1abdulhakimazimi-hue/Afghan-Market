@@ -25,8 +25,10 @@ final class DownloadSecurity {
             if (uri.getPort() != -1 && uri.getPort() != 443) return false;
             if (uri.getRawUserInfo() != null || uri.getRawFragment() != null) return false;
             if (!"/api/apps".equals(uri.getRawPath())) return false;
-            if (uri.getRawQuery() == null || !uri.getRawQuery().matches("download_id=" + APP_ID.pattern().substring(1, APP_ID.pattern().length() - 1))) return false;
-            return uri.getRawQuery().indexOf('&') < 0 && uri.getRawQuery().indexOf(';') < 0;
+            String query = uri.getRawQuery();
+            if (query == null || !query.startsWith("download_id=")) return false;
+            String id = query.substring("download_id=".length());
+            return APP_ID.matcher(id).matches();
         } catch (Exception ignored) {
             return false;
         }
@@ -60,6 +62,15 @@ final class DownloadSecurity {
         if (requestedOffset <= 0 || status != 206 || contentRange == null ||
                 expectedEtag == null || expectedEtag.isEmpty() ||
                 expectedEtag.startsWith("W/") || !expectedEtag.equals(responseEtag)) return false;
-        return contentRange.matches("(?i)^bytes\\s+" + requestedOffset + "-[0-9]+/[0-9]+$");
+        java.util.regex.Matcher match = Pattern.compile("(?i)^bytes\\\\s+(\\\\d+)-(\\\\d+)/(\\\\d+)$").matcher(contentRange);
+        if (!match.matches()) return false;
+        try {
+            long start = Long.parseLong(match.group(1));
+            long end = Long.parseLong(match.group(2));
+            long total = Long.parseLong(match.group(3));
+            return start == requestedOffset && end >= start && total > end;
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
     }
 }
