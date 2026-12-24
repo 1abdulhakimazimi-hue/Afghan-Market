@@ -56113,6 +56113,18 @@ async function handler5(req, res) {
   }
 }
 
+// lib/server/admin-rate-limit.js
+async function enforceAdminRateLimit(sql, req, admin, scope, maximum = 60, windowSeconds = 60) {
+  const [ipLimit, accountLimit] = await Promise.all([
+    consumeRateLimit(sql, `admin-${scope}-ip`, clientIp(req), maximum, windowSeconds),
+    consumeRateLimit(sql, `admin-${scope}-account`, admin.email, maximum, windowSeconds)
+  ]);
+  return {
+    allowed: ipLimit.allowed && accountLimit.allowed,
+    retryAfterSeconds: Math.max(ipLimit.retryAfterSeconds, accountLimit.retryAfterSeconds)
+  };
+}
+
 // api/admin/users.js
 async function handler6(req, res) {
   if (!method(req, res, ["GET", "PATCH"])) return;
@@ -56121,6 +56133,14 @@ async function handler6(req, res) {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
   const sql = ys(databaseUrl);
+  if (req.method !== "GET" && !sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+  let limit;
+  try {
+    limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "users-read" : "users-write", req.method === "GET" ? 60 : 4, 60);
+  } catch {
+    return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+  }
+  if (!limit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: limit.retryAfterSeconds });
   if (req.method === "GET") {
     try {
       const rows = await sql`SELECT u.id, u.display_name, u.email, u.status, u.created_at,
@@ -56131,7 +56151,6 @@ async function handler6(req, res) {
       return json(res, 500, { error: "\u062E\u0648\u0627\u0646\u062F\u0646 \u06A9\u0627\u0631\u0628\u0631\u0627\u0646 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
     }
   }
-  if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
   const id = String(req.body?.id || "");
   const status = String(req.body?.status || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["active", "suspended"].includes(status))
@@ -56166,6 +56185,14 @@ async function handler7(req, res) {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0647\u0646\u0648\u0632 \u0628\u0647 \u067E\u0631\u0648\u0698\u0647 \u0648\u0635\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
   const sql = ys(databaseUrl);
+  if (req.method !== "GET" && !sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+  let limit;
+  try {
+    limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "submissions-read" : "submissions-write", req.method === "GET" ? 60 : 12, 60);
+  } catch {
+    return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+  }
+  if (!limit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: limit.retryAfterSeconds });
   if (req.method === "GET") {
     try {
       const rows = await sql`SELECT a.id, a.name, a.category, a.version, a.package_name, a.file_size, a.created_at, a.status,
@@ -56177,7 +56204,6 @@ async function handler7(req, res) {
       return json(res, 500, { error: "\u062E\u0648\u0627\u0646\u062F\u0646 \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F. \u0633\u0627\u062E\u062A\u0627\u0631 \u062F\u06CC\u062A\u0627\u0628\u06CC\u0633 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F." });
     }
   }
-  if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
   const id = String(req.body?.id || "");
   const decision = String(req.body?.decision || "");
   const reason = String(req.body?.reason || "").trim().slice(0, 1e3);
@@ -56208,6 +56234,14 @@ async function handler8(req, res) {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
   const sql = ys(databaseUrl);
+  if (req.method !== "GET" && !sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+  let limit;
+  try {
+    limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "reports-read" : "reports-write", req.method === "GET" ? 60 : 12, 60);
+  } catch {
+    return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+  }
+  if (!limit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: limit.retryAfterSeconds });
   if (req.method === "GET") {
     try {
       const rows = await sql`SELECT r.id, r.reporter_email, r.reason, r.status, r.created_at,
@@ -56218,7 +56252,6 @@ async function handler8(req, res) {
       return json(res, 500, { error: "\u062E\u0648\u0627\u0646\u062F\u0646 \u06AF\u0632\u0627\u0631\u0634\u200C\u0647\u0627 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
     }
   }
-  if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
   const id = String(req.body?.id || "");
   const status = String(req.body?.status || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["reviewed", "closed"].includes(status))
@@ -56648,14 +56681,26 @@ function validObjectKey(value) {
 async function handler9(req, res) {
   if (!method(req, res, ["GET", "POST", "PATCH"])) return;
   if (req.method === "POST" && ["blob.generate-client-token", "blob.upload-completed"].includes(req.body?.type)) {
+    if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+    const uploadAdmin = await requireAdmin(req);
+    if (!uploadAdmin) return json(res, 401, { error: "\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
+    const uploadDatabaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    if (!uploadDatabaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+    let uploadLimit;
+    try {
+      uploadLimit = await enforceAdminRateLimit(ys(uploadDatabaseUrl), req, uploadAdmin, "apps-blob", 12, 60);
+    } catch {
+      return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+    }
+    if (!uploadLimit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: uploadLimit.retryAfterSeconds });
     try {
       const result = await handleUpload({
         body: req.body,
         request: req,
         onBeforeGenerateToken: async (pathname) => {
           if (!sameOrigin(req)) throw new Error("\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A.");
-          const uploadAdmin = await requireAdmin(req);
-          if (!uploadAdmin) throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F.");
+          const uploadAdmin2 = await requireAdmin(req);
+          if (!uploadAdmin2) throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F.");
           if (!/^apks\/[a-zA-Z0-9._-]{1,120}\.apk$/i.test(pathname) || pathname.includes("..")) {
             throw new Error("\u0646\u0627\u0645 \u0641\u0627\u06CC\u0644 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
           }
@@ -56674,7 +56719,7 @@ async function handler9(req, res) {
             addRandomSuffix: true,
             allowedContentTypes: ["application/vnd.android.package-archive", "application/octet-stream"],
             maximumSizeInBytes: maxApkMb * 1024 * 1024,
-            tokenPayload: JSON.stringify({ admin: uploadAdmin.email })
+            tokenPayload: JSON.stringify({ admin: uploadAdmin2.email })
           };
         },
         onUploadCompleted: async ({ blob, tokenPayload }) => {
@@ -56734,6 +56779,14 @@ async function handler9(req, res) {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
   const sql = ys(databaseUrl);
+  if (req.method !== "GET" && !sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+  let adminLimit;
+  try {
+    adminLimit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "apps-read" : "apps-write", req.method === "GET" ? 60 : 12, 60);
+  } catch {
+    return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+  }
+  if (!adminLimit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: adminLimit.retryAfterSeconds });
   if (req.method === "GET") {
     try {
       const rows = await sql`SELECT id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url
@@ -56950,6 +57003,13 @@ async function handler10(req, res) {
   if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
   try {
     const sql = ys(databaseUrl);
+    let limit;
+    try {
+      limit = await enforceAdminRateLimit(sql, req, admin, "overview-read", 60, 60);
+    } catch {
+      return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+    }
+    if (!limit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: limit.retryAfterSeconds });
     const rows = await sql`SELECT
       (SELECT count(*)::int FROM apps) AS total_apps,
       (SELECT count(*)::int FROM apps WHERE status = 'published') AS published_apps,
@@ -57004,6 +57064,14 @@ async function handler11(req, res) {
       res.setHeader("Set-Cookie", `afghan_admin=${encodeURIComponent(token3)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
       return json(res, 200, { ok: true, email: adminEmail, message: "\u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
     }
+    if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0628\u0631\u0627\u06CC \u062B\u0628\u062A \u062E\u0631\u0648\u062C \u0645\u062F\u06CC\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+    let logoutLimit;
+    try {
+      logoutLimit = await consumeRateLimit(ys(databaseUrl), "admin-logout-ip", clientIp(req), 30, 60);
+    } catch {
+      return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u062E\u0631\u0648\u062C \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+    }
+    if (!logoutLimit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u062E\u0631\u0648\u062C \u0645\u062F\u06CC\u0631 \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: logoutLimit.retryAfterSeconds });
     const token2 = cookie(req, "afghan_admin");
     let revocationUnavailable = false;
     if (token2 && secret.length >= 32) {
@@ -57028,6 +57096,14 @@ async function handler11(req, res) {
     if (revocationUnavailable) return json(res, 503, { ok: false, error: "\u06A9\u0648\u06A9\u06CC \u067E\u0627\u06A9 \u0634\u062F\u060C \u0627\u0645\u0627 \u062B\u0628\u062A \u062E\u0631\u0648\u062C \u0645\u062F\u06CC\u0631 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u0623\u06CC\u06CC\u062F \u0646\u0634\u062F." });
     return json(res, 200, { ok: true });
   }
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0628\u0631\u0627\u06CC \u0628\u0631\u0631\u0633\u06CC \u0646\u0634\u0633\u062A \u0645\u062F\u06CC\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+  let sessionLimit;
+  try {
+    sessionLimit = await consumeRateLimit(ys(databaseUrl), "admin-session-check-ip", clientIp(req), 60, 60);
+  } catch {
+    return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u0646\u0634\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+  }
+  if (!sessionLimit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0628\u0631\u0631\u0633\u06CC \u0646\u0634\u0633\u062A \u0645\u062F\u06CC\u0631 \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: sessionLimit.retryAfterSeconds });
   const token = cookie(req, "afghan_admin");
   if (secret.length < 32 || !token) return json(res, 401, { authenticated: false });
   try {
@@ -57061,11 +57137,18 @@ async function handler12(req, res) {
   if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
   try {
     const sql = ys(databaseUrl);
+    if (req.method === "POST" && !sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+    let limit;
+    try {
+      limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "settings-read" : "settings-write", req.method === "GET" ? 60 : 12, 60);
+    } catch {
+      return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
+    }
+    if (!limit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A\u06CC \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: limit.retryAfterSeconds });
     if (req.method === "GET") {
       const rows = await sql`SELECT settings FROM store_settings WHERE id = 1`;
       return json(res, 200, { settings: { ...defaults, ...rows[0]?.settings || {} } });
     }
-    if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
     const input = typeof req.body === "object" && req.body ? req.body : {};
     const settings = {
       store_name: String(input.store_name || defaults.store_name).trim().slice(0, 80),
