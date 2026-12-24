@@ -1,0 +1,130 @@
+name: Afghan Market QA Release APK (existing key only)
+
+on:
+  push:
+    branches:
+      - qa/monetization-ledger-2026-12-24
+    paths:
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - '.github/workflows/android-release-qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: afghan-market-qa-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  signed-qa-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: دریافت کد از شاخهٔ مستقل QA
+        uses: actions/checkout@v4
+
+      - name: آماده‌سازی Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: آماده‌سازی Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: بررسی وجود Secretها بدون نمایش مقدار
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set +x
+          missing=0
+          for item in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [[ -z "${!item}" ]]; then
+              echo "::error::Required GitHub secret is missing or empty: ${item}"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "Signing stopped safely. No debug or replacement key will be generated."
+            exit 1
+          fi
+          echo "All four required signing secrets are present (values hidden)."
+
+      - name: بازسازی keystore موجود در فضای موقت runner
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set +x
+          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/afghan-market-release.jks"
+          test -s "$RUNNER_TEMP/afghan-market-release.jks"
+          chmod 600 "$RUNNER_TEMP/afghan-market-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/afghan-market-release.jks" >> "$GITHUB_ENV"
+          echo "Existing keystore decoded in temporary runner storage; bytes are not printed."
+
+      - name: بررسی الگوریتم، اندازه و fingerprint گواهی اصلی
+        shell: bash
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set +x
+          keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > "$RUNNER_TEMP/key-certificate.txt"
+          grep -Eiq '2048-bit RSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::Signing key is not RSA 2048."; exit 1; }
+          grep -Eiq 'SHA256withRSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::Certificate signature algorithm is not SHA256withRSA."; exit 1; }
+          echo "Keystore entry and required RSA-2048 / SHA256withRSA properties verified."
+          grep -E 'SHA256:|SHA-256:' "$RUNNER_TEMP/key-certificate.txt" | head -1 || true
+
+      - name: آماده‌سازی Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: کامپایل، آزمون واحد و ساخت APK آزمایشی با کلید دائمی
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ env.ANDROID_KEYSTORE_PATH }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          AFGHAN_MARKET_HOME: https://example.invalid/
+        run: |
+          set +x
+          gradle --no-daemon compileDebugJavaWithJavac testDebugUnitTest assembleRelease
+          test -s app/build/outputs/apk/release/app-release.apk
+
+      - name: بررسی امضای APK و سازگاری نصب نسخه‌های بعدی
+        shell: bash
+        run: |
+          set -e
+          APK=app/build/outputs/apk/release/app-release.apk
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$SDKMANAGER" "build-tools;35.0.0" >/dev/null
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/apk-signature.txt"
+          grep -Eiq 'Verified using v1 scheme.*true' "$RUNNER_TEMP/apk-signature.txt"
+          grep -Eiq 'Verified using v2 scheme.*true' "$RUNNER_TEMP/apk-signature.txt"
+          grep -Eiq 'Verified using v3 scheme.*true' "$RUNNER_TEMP/apk-signature.txt"
+          echo "APK signature schemes v1, v2 and v3 verified."
+          sha256sum "$APK" | tee "$RUNNER_TEMP/apk-sha256.txt"
+          cp "$RUNNER_TEMP/apk-signature.txt" app/build/outputs/apk/release/signature-verification.txt
+          cp "$RUNNER_TEMP/apk-sha256.txt" app/build/outputs/apk/release/apk-sha256.txt
+
+      - name: بارگذاری APK و گزارش‌های بررسی به‌عنوان Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: afghan-market-qa-release-signed
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/apk/release/signature-verification.txt
+            app/build/outputs/apk/release/apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 14
