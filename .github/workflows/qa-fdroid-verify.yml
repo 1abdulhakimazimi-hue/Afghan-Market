@@ -33,7 +33,6 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/fdroid-qa
-          trap 'rm -rf /tmp/fdroid-qa' EXIT
           curl --fail --location --retry 3 --connect-timeout 25 --max-time 180 \
             https://f-droid.org/repo/org.fdroid.fdroid_2000053.apk \
             --output /tmp/fdroid-qa/F-Droid-2.0.3.apk
