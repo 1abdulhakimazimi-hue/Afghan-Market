@@ -1,0 +1,35 @@
+(() => {
+  const slots = document.querySelectorAll('[data-afghan-ad-slot]');
+  if (!slots.length) return;
+  const uuid = () => crypto.randomUUID();
+  const safeHttps = value => { try { const u=new URL(String(value)); return u.protocol==='https:' ? u.href : ''; } catch { return ''; } };
+  async function track(ad,eventType) {
+    try { await fetch('/api/ads',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({campaign_id:ad.id,event_type:eventType,event_key:uuid()})}); } catch {}
+  }
+  async function load(slot) {
+    const format=slot.dataset.afghanAdSlot;
+    if(!['banner','video','business'].includes(format)) return;
+    try {
+      const response=await fetch('/api/ads?format='+encodeURIComponent(format),{credentials:'same-origin',cache:'no-store'});
+      if(!response.ok) return;
+      const data=await response.json();
+      const ad=(data.ads||[])[0];
+      if(!ad) return;
+      const card=document.createElement('aside');
+      card.className='afghan-ad-card';
+      card.setAttribute('aria-label','تبلیغ');
+      const title=document.createElement('strong'); title.textContent=ad.title||'معرفی ویژه'; card.append(title);
+      if(ad.body){const p=document.createElement('p');p.textContent=ad.body;card.append(p);}
+      const creative=safeHttps(ad.creative_url);
+      if(creative&&format==='video'){
+        const video=document.createElement('video');video.src=creative;video.controls=true;video.playsInline=true;video.preload='metadata';video.style.maxWidth='100%';card.append(video);
+      }else if(creative){
+        const img=document.createElement('img');img.src=creative;img.alt=ad.title||'تبلیغ';img.loading='lazy';img.style.maxWidth='100%';img.style.height='auto';card.append(img);
+      }
+      const target=safeHttps(ad.target_url);
+      if(target){const link=document.createElement('a');link.href=target;link.target='_blank';link.rel='noopener noreferrer sponsored';link.textContent='مشاهدهٔ معرفی';link.addEventListener('click',()=>track(ad,'click'));card.append(link);}
+      slot.replaceChildren(card);track(ad,'impression');
+    }catch{}
+  }
+  slots.forEach(load);
+})();
