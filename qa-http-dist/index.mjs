@@ -53590,14 +53590,27 @@ async function handler3(req, res) {
     const token2 = cookie(req, "afghan_user");
     const secret2 = process.env.AUTH_SECRET || "";
     const databaseUrl3 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-    if (token2 && secret2.length >= 32 && databaseUrl3) {
+    let revocationUnavailable = false;
+    if (token2 && secret2.length >= 32) {
+      let payload = null;
       try {
-        const { payload } = await jwtVerify(token2, new TextEncoder().encode(secret2), { issuer: "afghan-store", audience: "afghan-store-user" });
-        await revokeAuthSession(ys(databaseUrl3), payload);
+        const verified = await jwtVerify(token2, new TextEncoder().encode(secret2), { issuer: "afghan-store", audience: "afghan-store-user" });
+        payload = verified.payload;
       } catch {
+      }
+      if (payload) {
+        if (!databaseUrl3) revocationUnavailable = true;
+        else {
+          try {
+            await revokeAuthSession(ys(databaseUrl3), payload);
+          } catch {
+            revocationUnavailable = true;
+          }
+        }
       }
     }
     res.setHeader("Set-Cookie", "afghan_user=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
+    if (revocationUnavailable) return json(res, 503, { ok: false, error: "\u06A9\u0648\u06A9\u06CC \u067E\u0627\u06A9 \u0634\u062F\u060C \u0627\u0645\u0627 \u062B\u0628\u062A \u062E\u0631\u0648\u062C \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u0623\u06CC\u06CC\u062F \u0646\u0634\u062F\u061B \u0627\u062A\u0635\u0627\u0644 \u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F." });
     return json(res, 200, { ok: true });
   }
   const token = cookie(req, "afghan_user");
@@ -56975,14 +56988,27 @@ async function handler11(req, res) {
     }
     const token2 = cookie(req, "afghan_admin");
     const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-    if (token2 && secret.length >= 32 && databaseUrl2) {
+    let revocationUnavailable = false;
+    if (token2 && secret.length >= 32) {
+      let payload = null;
       try {
-        const { payload } = await jwtVerify(token2, new TextEncoder().encode(secret), { issuer: "afghan-store", audience: "afghan-store-admin" });
-        await revokeAuthSession(ys(databaseUrl2), payload);
+        const verified = await jwtVerify(token2, new TextEncoder().encode(secret), { issuer: "afghan-store", audience: "afghan-store-admin" });
+        payload = verified.payload;
       } catch {
+      }
+      if (payload) {
+        if (!databaseUrl2) revocationUnavailable = true;
+        else {
+          try {
+            await revokeAuthSession(ys(databaseUrl2), payload);
+          } catch {
+            revocationUnavailable = true;
+          }
+        }
       }
     }
     res.setHeader("Set-Cookie", "afghan_admin=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
+    if (revocationUnavailable) return json(res, 503, { ok: false, error: "\u06A9\u0648\u06A9\u06CC \u067E\u0627\u06A9 \u0634\u062F\u060C \u0627\u0645\u0627 \u062B\u0628\u062A \u062E\u0631\u0648\u062C \u0645\u062F\u06CC\u0631 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u0623\u06CC\u06CC\u062F \u0646\u0634\u062F." });
     return json(res, 200, { ok: true });
   }
   const token = cookie(req, "afghan_admin");
