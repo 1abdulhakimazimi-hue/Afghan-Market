@@ -152,6 +152,7 @@ export default async function handler(req,res) {
       if(kind==="subscription"){
         const rows=await sql`INSERT INTO user_subscriptions(user_id,plan_id,payment_transaction_id,starts_at,ends_at) VALUES(${userId},${planId},${transactionId},now(),now()+make_interval(days=>${Number(plan[0].duration_days||30)})) RETURNING id,user_id,ends_at,status`;
         await sql`UPDATE users SET account_tier='gold',gold_since=COALESCE(gold_since,now()) WHERE id=${userId}`;
+        await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'monetization_subscription_activated','user_subscription',${rows[0].id},${JSON.stringify({user_id:userId,plan_id:planId,transaction_id:transactionId})}::jsonb)`;
         return json(res,201,{ok:true,benefit:rows[0]});
       }
       if(kind==="featured_listing"){
@@ -159,9 +160,11 @@ export default async function handler(req,res) {
         const app=await sql`SELECT id FROM apps WHERE id=${targetId} AND status='published' LIMIT 1`;
         if(!app.length) return json(res,404,{error:"فقط برنامهٔ منتشرشده می‌تواند معرفی ویژه بگیرد."});
         const rows=await sql`INSERT INTO featured_listings(app_id,plan_id,payment_transaction_id,starts_at,ends_at) VALUES(${targetId},${planId},${transactionId},now(),now()+make_interval(days=>${Number(plan[0].duration_days||7)})) RETURNING id,app_id,ends_at,status`;
+        await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'monetization_featured_listing_activated','featured_listing',${rows[0].id},${JSON.stringify({app_id:targetId,plan_id:planId,transaction_id:transactionId})}::jsonb)`;
         return json(res,201,{ok:true,benefit:rows[0]});
       }
       const rows=await sql`INSERT INTO paid_service_orders(user_id,plan_id,payment_transaction_id,status,service_note) VALUES(${userId},${planId},${transactionId},'paid',${String(body.note||"").slice(0,1000)}) RETURNING id,user_id,status`;
+      await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'monetization_paid_service_order_created','paid_service_order',${rows[0].id},${JSON.stringify({user_id:userId,plan_id:planId,transaction_id:transactionId})}::jsonb)`;
       return json(res,201,{ok:true,benefit:rows[0]});
     }
 
