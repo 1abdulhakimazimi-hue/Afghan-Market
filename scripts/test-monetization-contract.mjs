@@ -84,7 +84,9 @@ assert.match(payoutMethodsApi,/return json\(res,423/i,"saving cards must stay di
 assert.match(payoutsApi,/hasActiveAuthSession/i,"payout requests must require an active user session");
 assert.match(payoutsApi,/status_label/i,"payout history must include localized statuses");
 assert.match(payoutsApi,/fee_minor,net_amount_minor,payout_currency,payout_amount_minor/i,"payout history must expose fee and net amount");
-assert.match(payoutsApi,/receipt_reference,receipt_url,paid_at/i,"payout history must expose receipt details");
+assert.match(payoutsApi,/receipt_reference/i,"payout history must expose receipt reference");
+assert.match(payoutsApi,/receipt_url/i,"payout history must expose receipt URL");
+assert.match(payoutsApi,/paid_at/i,"payout history must expose paid timestamp");
 assert.match(payoutsApi,/return json\(res,423/i,"real payout requests must stay disabled");
 assert.match(walletHtml,/کارت بانکی ترکیه/i,"wallet must show Turkish card as the sole method");
 assert.match(walletHtml,/saveTurkishCard[^>]*disabled/i,"card form must remain disabled before provider setup");
