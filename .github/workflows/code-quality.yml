@@ -46,6 +46,7 @@ jobs:
           node scripts/test-byte-range.mjs
           node scripts/test-android-download-contract.mjs
           node scripts/test-release-download.mjs
+          node scripts/test-external-catalog.mjs
           node scripts/test-apk-validation.mjs
           node scripts/test-monetization-contract.mjs
           node scripts/test-auth-session.mjs
