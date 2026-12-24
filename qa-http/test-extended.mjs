@@ -75,7 +75,8 @@ try {
     const cases = [
       { name: "A", email: "bad", password: "password-123" },
       { name: "Valid Name", email: "invalid-email", password: "password-123" },
-      { name: "Valid Name", email: "qa-invalid-pass@example.invalid", password: "short" }
+      { name: "Valid Name", email: "qa-invalid-pass@example.invalid", password: "short" },
+      { name: "Valid Name", email: "qa-long-pass@example.invalid", password: "x".repeat(201) }
     ];
     for (const body of cases) {
       const r = await call("/api/auth/register", { method: "POST", body });
@@ -83,10 +84,11 @@ try {
     }
   });
 
-  await test("login rejects malformed email and method guard rejects unsupported verb", async () => {
+  await test("login rejects malformed or overlong email and method guard rejects unsupported verb", async () => {
     const bad = await call("/api/auth/login", { method: "POST", body: { email: "bad", password: "x" } });
+    const longEmail = await call("/api/auth/login", { method: "POST", body: { email: "a".repeat(250) + "@example.invalid", password: "long-enough-password" } });
     const method = await call("/api/auth/register", { method: "GET" });
-    check(bad.status === 400 && method.status === 405, "Login validation or method guard failed.");
+    check(bad.status === 400 && longEmail.status === 400 && method.status === 405, "Login validation or method guard failed.");
   });
 
   await test("registration creates a Secure and HttpOnly user session", async () => {
@@ -201,9 +203,10 @@ try {
 
   await test("real admin login creates an eight-hour secure session", async () => {
     const anonymous = await call("/api/admin/session");
+    const shortPassword = await call("/api/admin/session", { method: "POST", body: { action: "login", email: adminEmail, password: "short" } });
     const cross = await call("/api/admin/session", { method: "POST", body: { action: "login", email: adminEmail, password: adminPassword }, headers: { Origin: "https://attacker.invalid" } });
     const wrong = await call("/api/admin/session", { method: "POST", body: { action: "login", email: "wrong-" + run + "@example.invalid", password: adminPassword } });
-    check(anonymous.status === 401 && cross.status === 403 && wrong.status === 401, "Admin session access, origin or credential guard failed.");
+    check(anonymous.status === 401 && shortPassword.status === 400 && cross.status === 403 && wrong.status === 401, "Admin session access, password length, origin or credential guard failed.");
     const r = await call("/api/admin/session", {
       method: "POST",
       body: { action: "login", email: adminEmail, password: adminPassword }
