@@ -21,6 +21,7 @@ let seededApp = null;
 const announcementIds = [];
 const adminAppIds = [];
 const stagingObjectKeys = [];
+const reportIds = [];
 globalThis.__qaSecurityFindings = [];
 
 function check(ok, message) { if (!ok) throw new Error(message); }
@@ -551,8 +552,18 @@ try {
         headers: { "x-real-ip": "198.51.100.73" },
         body: { type: "report", app_id: publishedAppId, reason: "Synthetic report number " + (i + 1) + " for rate limit.", reporter_email: email }
       });
-      check(r.status === 201, "Report was blocked before five requests.");
+      const reportData = await json(r);
+      if (reportData.report && reportData.report.id) reportIds.push(reportData.report.id);
+      check(r.status === 201 && reportData.report && reportData.report.id, "Report was blocked before five requests or omitted its ID.");
     }
+    const adminReports = await call("/api/admin/reports", { cookie: adminCookie });
+    const reportList = await json(adminReports);
+    const reportId = reportIds[0] || "";
+    const badStatus = await call("/api/admin/reports", { method: "PATCH", cookie: adminCookie, body: { id: reportId, status: "deleted" } });
+    const cross = await call("/api/admin/reports", { method: "PATCH", cookie: adminCookie, body: { id: reportId, status: "reviewed" }, headers: { Origin: "https://attacker.invalid" } });
+    const updated = await call("/api/admin/reports", { method: "PATCH", cookie: adminCookie, body: { id: reportId, status: "reviewed" } });
+    const updatedData = await json(updated);
+    check(adminReports.status === 200 && (reportList.reports || []).some(x => x.id === reportId) && badStatus.status === 400 && cross.status === 403 && updated.status === 200 && updatedData.report.status === "reviewed", "Admin report listing or status validation failed.");
     const blocked = await call("/api/apps", {
       method: "POST",
       headers: { "x-real-ip": "198.51.100.73" },
