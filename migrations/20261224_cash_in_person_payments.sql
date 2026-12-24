@@ -145,3 +145,33 @@ UPDATE monetization_source_settings
 UPDATE monetization_source_settings
  SET enabled=false,updated_at=now(),updated_by='qa-cash-payment-bootstrap'
  WHERE source_key IN ('ads_banner','ads_video');
+
+CREATE OR REPLACE FUNCTION attach_cash_payment_evidence(
+ p_cash_request_id uuid,p_user_id uuid,p_file_bytes bytea,p_mime text,p_filename text,p_sha256 text
+) RETURNS TABLE(cash_request_id uuid,status text,evidence_sha256 char(64))
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE c cash_payment_requests%ROWTYPE;
+BEGIN
+ SELECT * INTO c FROM cash_payment_requests WHERE id=p_cash_request_id AND buyer_user_id=p_user_id FOR UPDATE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'cash_request_not_found'; END IF;
+ IF c.status='evidence_submitted' AND c.evidence_sha256=p_sha256 THEN
+  RETURN QUERY SELECT c.id,c.status,c.evidence_sha256; RETURN;
+ END IF;
+ IF c.status<>'requested' THEN RAISE EXCEPTION 'cash_evidence_not_uploadable'; END IF;
+ IF p_file_bytes IS NULL OR octet_length(p_file_bytes)<8 OR octet_length(p_file_bytes)>2097152
+ THEN RAISE EXCEPTION 'cash_evidence_size_invalid'; END IF;
+ IF p_mime NOT IN ('image/jpeg','image/png','image/webp','application/pdf')
+    OR p_sha256 !~ '^[0-9a-f]{64}$' THEN RAISE EXCEPTION 'cash_evidence_type_invalid'; END IF;
+ PERFORM set_config('app.cash_evidence_upload','on',true);
+ UPDATE cash_payment_requests SET evidence_bytes=p_file_bytes,evidence_mime=p_mime,
+  evidence_filename=left(regexp_replace(p_filename,'[^A-Za-z0-9._-]','','g'),180),
+  evidence_sha256=p_sha256,evidence_uploaded_at=now(),status='evidence_submitted',updated_at=now()
+ WHERE id=c.id RETURNING * INTO c;
+ UPDATE monetization_transactions SET evidence_ref='cash-proof:'||p_sha256,
+  metadata=metadata||jsonb_build_object('cash_evidence_sha256',p_sha256,'cash_evidence_mime',p_mime)
+ WHERE id=c.transaction_id AND status='pending';
+ PERFORM set_config('app.cash_evidence_upload','off',true);
+ RETURN QUERY SELECT c.id,c.status,c.evidence_sha256;
+END $$;
+REVOKE ALL ON FUNCTION attach_cash_payment_evidence(uuid,uuid,bytea,text,text,text) FROM PUBLIC;
+
