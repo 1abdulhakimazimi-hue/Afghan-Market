@@ -8,6 +8,7 @@ const walletApi=fs.readFileSync("api/wallet.js","utf8");
 const adminHtml=fs.readFileSync("admin.html","utf8");
 const walletHtml=fs.readFileSync("wallet.html","utf8");
 const payoutMigration=fs.readFileSync("migrations/20261224_turkish_card_payouts.sql","utf8");
+const payoutGuard=fs.readFileSync("migrations/20261224_turkish_card_payout_guards.sql","utf8");
 const payoutMethodsApi=fs.readFileSync("api/payout-methods.js","utf8");
 const payoutsApi=fs.readFileSync("api/payouts.js","utf8");
 
@@ -71,6 +72,10 @@ assert.match(payoutMigration,/destination_market_verified boolean NOT NULL DEFAU
 assert.match(payoutMigration,/origin_market_verified boolean NOT NULL DEFAULT false/i,"provider must verify Afghanistan origin support");
 assert.match(payoutMigration,/webhook_signature_verified boolean NOT NULL DEFAULT false/i,"provider webhook signature must be verified");
 assert.match(payoutMigration,/status<>'paid' OR \(provider_reference IS NOT NULL AND receipt_reference IS NOT NULL AND paid_at IS NOT NULL/i,"paid status requires provider reference and receipt");
+assert.match(payoutGuard,/payout_update_requires_verified_provider_event/i,"payout state updates must require provider event context");
+assert.match(payoutGuard,/successful_payout_webhook_required/i,"paid status must require a verified success webhook");
+assert.match(payoutGuard,/provider_quote_required/i,"payout creation must require a real fee and FX quote");
+assert.match(payoutGuard,/turkish_card_not_verified_for_user/i,"payout creation must require a provider-verified card owned by the user");
 assert.match(payoutMethodsApi,/hasActiveAuthSession/i,"payout methods must require an active user session");
 assert.match(payoutMethodsApi,/sameOrigin\(req\)/i,"payout method changes must enforce same-origin");
 assert.match(payoutMethodsApi,/card_number","pan","cvv","cvc","pin"/i,"payout method endpoint must reject raw card secrets");
