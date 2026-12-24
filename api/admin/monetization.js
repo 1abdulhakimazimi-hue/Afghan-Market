@@ -35,14 +35,15 @@ export default async function handler(req,res) {
         sql`SELECT p.id,p.user_id,u.display_name,u.email,p.amount_minor,p.currency,p.destination_type,p.destination_hint,p.status,p.admin_note,p.created_at FROM payout_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100`,
         sql`SELECT id,title,format,budget_minor,currency,status,payment_transaction_id,starts_at,ends_at,created_at FROM ad_campaigns ORDER BY created_at DESC LIMIT 100`
       ]);
-      const [estimates,providers,platformWallets,userWallets,controls] = await Promise.all([
+      const [estimates,providers,platformWallets,userWallets,controls,payoutProviders] = await Promise.all([
         sql`SELECT id,source_key,user_id,amount_minor,currency,estimate_status,external_reference,evidence_ref,period_start,period_end,recorded_by,created_at FROM monetization_estimates ORDER BY created_at DESC LIMIT 100`,
         sql`SELECT provider_key,provider_state,enabled,last_verified_at,updated_at FROM monetization_provider_connections ORDER BY provider_key`,
         sql`SELECT currency,COALESCE(sum(CASE WHEN entry_type='credit' THEN amount_minor ELSE -amount_minor END),0)::bigint AS balance_minor,count(*)::int AS ledger_entries FROM wallet_ledger WHERE wallet_type='platform' GROUP BY currency`,
         sql`SELECT currency,count(DISTINCT user_id)::int AS wallet_count,COALESCE(sum(CASE WHEN entry_type='credit' THEN amount_minor ELSE -amount_minor END),0)::bigint AS confirmed_total_minor FROM wallet_ledger WHERE wallet_type='user' GROUP BY currency`,
-        sql`SELECT payouts_enabled,transfers_enabled,withdrawable_enabled,bank_account_configured FROM monetization_runtime_settings WHERE id=1`
+        sql`SELECT payouts_enabled,transfers_enabled,withdrawable_enabled,bank_account_configured,turkish_card_payouts_enabled FROM monetization_runtime_settings WHERE id=1`,
+        sql`SELECT provider_key,provider_state,source_country,destination_country,payout_method,destination_market_verified,origin_market_verified,merchant_kyb_approved,card_tokenization_verified,ownership_verification_verified,webhook_signature_verified,enabled,last_verified_at FROM payout_provider_connections ORDER BY provider_key`
       ]);
-      return json(res,200,{sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns,estimates,providers,platformWallets,userWallets,controls:controls[0]||{payouts_enabled:false,transfers_enabled:false,withdrawable_enabled:false,bank_account_configured:false},withdrawals_enabled:false,transfers_enabled:false,real_payments_enabled:false});
+      return json(res,200,{sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns,estimates,providers,platformWallets,userWallets,controls:controls[0]||{payouts_enabled:false,transfers_enabled:false,withdrawable_enabled:false,bank_account_configured:false,turkish_card_payouts_enabled:false},payoutProviders,withdrawals_enabled:false,transfers_enabled:false,real_payments_enabled:false});
     } catch (e) {
       return json(res,500,{error:"خواندن گزارش مالی ناموفق بود. مهاجرت دفترکل را بررسی کنید.",detail:process.env.NODE_ENV==="development"?String(e.message):undefined});
     }
