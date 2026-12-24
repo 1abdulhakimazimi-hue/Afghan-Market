@@ -230,6 +230,82 @@ try {
     check(s.status === 200 && sd.authenticated === false && sub.status === 401, "Admin cookie was accepted as a user session.");
   });
 
+  await test("admin overview and settings APIs enforce role and validate settings", async () => {
+    const overview = await call("/api/admin/overview", { cookie: adminCookie });
+    const od = await json(overview);
+    check(overview.status === 200 && od.stats && Number.isFinite(Number(od.stats.total_apps)), "Admin overview failed.");
+    const settings = await call("/api/admin/settings", { cookie: adminCookie });
+    const sd = await json(settings);
+    check(settings.status === 200 && sd.settings && sd.settings.default_language, "Admin settings read failed.");
+    const invalid = await call("/api/admin/settings", {
+      method: "POST", cookie: adminCookie,
+      body: { store_name: "QA Store", default_language: "fa", support_email: "not-an-email", max_apk_mb: 300, user_reports_enabled: true }
+    });
+    check(invalid.status === 400, "Settings accepted invalid support email.");
+    const saved = await call("/api/admin/settings", {
+      method: "POST", cookie: adminCookie,
+      body: {
+        store_name: sd.settings.store_name || "افغان مارکت",
+        default_language: sd.settings.default_language || "fa",
+        support_email: sd.settings.support_email || "",
+        max_apk_mb: sd.settings.max_apk_mb || 300,
+        user_reports_enabled: sd.settings.user_reports_enabled !== false
+      }
+    });
+    const sv = await json(saved);
+    check(saved.status === 200 && sv.ok && sv.settings.default_language, "Valid settings update failed.");
+  });
+
+  await test("admin apps list and update routes enforce role and state changes", async () => {
+    const seed = await call("/__qa/seed-app", { method: "POST", body: { owner_email: email } });
+    seededApp = await json(seed);
+    check(seed.status === 200 && seededApp.ok && seededApp.app && seededApp.app.id, "Could not seed a synthetic app for admin API tests.");
+    const list = await call("/api/admin/apps", { cookie: adminCookie });
+    const ld = await json(list);
+    check(list.status === 200 && (ld.apps || []).some(x => x.id === seededApp.app.id), "Admin app list omitted seeded app.");
+    const badId = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: "bad", status: "suspended" } });
+    const badStatus = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: seededApp.app.id, status: "deleted" } });
+    const badUrl = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: seededApp.app.id, download_url: "http://127.0.0.1/private.apk" } });
+    const badObject = await call("/api/admin/apps", { method: "POST", cookie: adminCookie, body: { name: "Bad", category: "ابزار", version: "1", object_key: "apks/../escape.apk" } });
+    check(badId.status === 400 && badStatus.status === 400 && badUrl.status === 400 && badObject.status === 400, "Admin app validation accepted invalid values.");
+    const suspended = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: seededApp.app.id, status: "suspended" } });
+    const publicHidden = await call("/api/apps?app_id=" + encodeURIComponent(seededApp.app.id));
+    const restored = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: seededApp.app.id, status: "published" } });
+    const publicVisible = await call("/api/apps?app_id=" + encodeURIComponent(seededApp.app.id));
+    check(suspended.status === 200 && publicHidden.status === 404 && restored.status === 200 && publicVisible.status === 200, "Admin app suspend/restore state did not propagate.");
+  });
+
+  await test("admin S3 upload creation, real PUT and finalize flow work", async () => {
+    const invalid = await call("/api/admin/apps", {
+      method: "POST", cookie: adminCookie,
+      body: { type: "s3.create-upload", filename: "../invalid.apk" }
+    });
+    check(invalid.status === 400, "S3 upload accepted an unsafe filename.");
+    const create = await call("/api/admin/apps", {
+      method: "POST", cookie: adminCookie,
+      body: { type: "s3.create-upload", filename: "qa-extended-upload.apk" }
+    });
+    const cd = await json(create);
+    const objectKey = cd.object_key || "";
+    if (objectKey) stagingObjectKeys.push(objectKey);
+    check(create.status === 200 && cd.upload_url && objectKey.startsWith("s3-staging/") && cd.headers, "Admin S3 upload URL creation failed.");
+    const bytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00]);
+    const upload = await fetch(cd.upload_url, { method: "PUT", headers: cd.headers, body: bytes, signal: AbortSignal.timeout(30000) });
+    check(upload.status === 200, "Real S3 staging PUT failed.");
+    const finalize = await call("/api/admin/apps", {
+      method: "POST", cookie: adminCookie,
+      body: {
+        type: "s3.finalize-upload", object_key: objectKey,
+        name: "QA HTTP Extended Admin Upload",
+        description: "Synthetic APK header uploaded and finalized in isolated private storage.",
+        category: "ابزار", version: "1.0.0"
+      }
+    });
+    const fd = await json(finalize);
+    if (fd.app && fd.app.id) adminAppIds.push(fd.app.id);
+    check(finalize.status === 201 && fd.ok && fd.app && fd.app.status === "published", "Admin S3 finalize did not publish the synthetic app.");
+  });
+
   await test("admin can approve pending app", async () => {
     const list = await call("/api/admin/submissions", { cookie: adminCookie }); const ld = await json(list);
     check(list.status === 200 && (ld.submissions || []).some(x => x.id === publishedAppId), "Pending list omitted submitted app.");
