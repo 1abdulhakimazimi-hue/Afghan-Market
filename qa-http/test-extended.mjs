@@ -86,7 +86,7 @@ try {
 
   await test("login rejects malformed or overlong email and method guard rejects unsupported verb", async () => {
     const bad = await call("/api/auth/login", { method: "POST", body: { email: "bad", password: "x" } });
-    const longEmail = await call("/api/auth/login", { method: "POST", body: { email: "a".repeat(250) + "@example.invalid", password: "long-enough-password" } });
+    const longEmail = await call("/api/auth/login", { method: "POST", body: { email: "a".repeat(250) + "@example.invalid", password: randomBytes(18).toString("base64url") } });
     const method = await call("/api/auth/register", { method: "GET" });
     check(bad.status === 400 && longEmail.status === 400 && method.status === 405, "Login validation or method guard failed.");
   });
