@@ -213,7 +213,11 @@ export default async function handler(req, res) {
       } catch {}
 
       const duplicate = await sql`SELECT id FROM apps WHERE apk_object_key = ${finalObjectKey} LIMIT 1`;
-      if (duplicate.length) return json(res, 409, { error: "این فایل قبلاً به فروشگاه افزوده شده است." });
+      if (duplicate.length) {
+        try { await client.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: finalObjectKey })); } catch {}
+        finalObjectKey = null;
+        return json(res, 409, { error: "این فایل قبلاً به فروشگاه افزوده شده است." });
+      }
       const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
         VALUES (${name}, ${description}, ${category}, ${version}, ${finalObjectKey}, 'published', now(), ${size})
         RETURNING id, name, category, version, status, created_at`;
