@@ -176,3 +176,68 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION attach_cash_payment_evidence(uuid,uuid,bytea,text,text,text) FROM PUBLIC;
 
+
+CREATE OR REPLACE FUNCTION create_cash_payment_request(
+ p_cash_request_id uuid,p_transaction_id uuid,p_buyer_user_id uuid,p_source_key text,
+ p_order_reference text,p_order_description text,p_amount_minor bigint,p_currency text,
+ p_beneficiary_user_id uuid,p_idempotency_key text,p_buyer_email text
+) RETURNS TABLE(cash_request_id uuid,transaction_id uuid,source_key text,order_reference text,
+ amount_minor bigint,currency text,status text,created_at timestamptz,platform_minor bigint,user_minor bigint)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $$
+DECLARE c cash_payment_requests%ROWTYPE; t monetization_transactions%ROWTYPE;
+ source_enabled boolean; user_bps integer; user_share bigint; platform_share bigint;
+BEGIN
+ IF p_source_key NOT IN ('app_sale_commission','featured_listing','subscription','business_promotion','paid_service','affiliate')
+    OR p_amount_minor IS NULL OR p_amount_minor<=0 OR p_amount_minor>1000000000000
+    OR p_currency<>'AFN' OR p_order_reference IS NULL OR length(trim(p_order_reference))<4
+    OR length(trim(p_order_reference))>180 OR p_order_description IS NULL
+    OR length(trim(p_order_description))<3 OR length(trim(p_idempotency_key))<8
+ THEN RAISE EXCEPTION 'cash_request_fields_invalid'; END IF;
+ SELECT enabled,monetization_source_settings.user_bps INTO source_enabled,user_bps
+ FROM monetization_source_settings WHERE source_key=p_source_key;
+ IF COALESCE(source_enabled,false) IS NOT TRUE THEN RAISE EXCEPTION 'cash_revenue_source_disabled'; END IF;
+ IF COALESCE(user_bps,0)>0 AND p_beneficiary_user_id IS NULL THEN RAISE EXCEPTION 'cash_beneficiary_required'; END IF;
+ IF p_beneficiary_user_id IS NOT NULL AND NOT EXISTS
+  (SELECT 1 FROM users WHERE id=p_beneficiary_user_id AND status='active')
+ THEN RAISE EXCEPTION 'cash_beneficiary_invalid'; END IF;
+ IF p_source_key='affiliate' AND NOT EXISTS
+  (SELECT 1 FROM affiliate_referrals WHERE referrer_user_id=p_beneficiary_user_id
+   AND referred_user_id=p_buyer_user_id AND status='pending')
+ THEN RAISE EXCEPTION 'cash_affiliate_referral_invalid'; END IF;
+ SELECT * INTO c FROM cash_payment_requests WHERE idempotency_key=p_idempotency_key LIMIT 1;
+ IF FOUND THEN
+  IF c.buyer_user_id<>p_buyer_user_id OR c.source_key<>p_source_key OR c.order_reference<>p_order_reference
+     OR c.amount_minor<>p_amount_minor OR c.currency<>p_currency OR c.beneficiary_user_id IS DISTINCT FROM p_beneficiary_user_id
+  THEN RAISE EXCEPTION 'cash_idempotency_conflict'; END IF;
+  SELECT * INTO t FROM monetization_transactions WHERE id=c.transaction_id;
+  RETURN QUERY SELECT c.id,t.id,c.source_key,c.order_reference,c.amount_minor,c.currency,c.status,c.created_at,t.platform_minor,t.user_minor;
+  RETURN;
+ END IF;
+ SELECT * INTO c FROM cash_payment_requests
+ WHERE buyer_user_id=p_buyer_user_id AND source_key=p_source_key AND order_reference=p_order_reference
+   AND status IN ('requested','evidence_submitted','received') LIMIT 1;
+ IF FOUND THEN
+  IF c.amount_minor<>p_amount_minor OR c.currency<>p_currency OR c.beneficiary_user_id IS DISTINCT FROM p_beneficiary_user_id
+  THEN RAISE EXCEPTION 'cash_order_already_requested_with_different_amount'; END IF;
+  SELECT * INTO t FROM monetization_transactions WHERE id=c.transaction_id;
+  RETURN QUERY SELECT c.id,t.id,c.source_key,c.order_reference,c.amount_minor,c.currency,c.status,c.created_at,t.platform_minor,t.user_minor;
+  RETURN;
+ END IF;
+ user_share:=floor(p_amount_minor*COALESCE(user_bps,0)::numeric/10000)::bigint;
+ platform_share:=p_amount_minor-user_share;
+ INSERT INTO monetization_transactions(id,idempotency_key,source_key,status,gross_minor,platform_minor,user_minor,currency,user_id,
+  external_reference,evidence_ref,description,metadata,created_by)
+ VALUES(p_transaction_id,p_idempotency_key,p_source_key,'pending',p_amount_minor,platform_share,user_share,p_currency,
+  p_beneficiary_user_id,'CASH-'||upper(p_cash_request_id::text),'cash-pending:'||p_cash_request_id::text,
+  p_order_description,jsonb_build_object('payment_method','cash_in_person','cash_request_id',p_cash_request_id,
+  'buyer_user_id',p_buyer_user_id,'order_reference',p_order_reference),lower(trim(p_buyer_email)));
+ INSERT INTO cash_payment_requests(id,buyer_user_id,source_key,order_reference,order_description,amount_minor,currency,
+  beneficiary_user_id,idempotency_key,transaction_id)
+ VALUES(p_cash_request_id,p_buyer_user_id,p_source_key,p_order_reference,p_order_description,p_amount_minor,p_currency,
+  p_beneficiary_user_id,p_idempotency_key,p_transaction_id)
+ RETURNING * INTO c;
+ SELECT * INTO t FROM monetization_transactions WHERE id=p_transaction_id;
+ RETURN QUERY SELECT c.id,t.id,c.source_key,c.order_reference,c.amount_minor,c.currency,c.status,c.created_at,t.platform_minor,t.user_minor;
+END $$;
+REVOKE ALL ON FUNCTION create_cash_payment_request(uuid,uuid,uuid,text,text,text,bigint,text,uuid,text,text) FROM PUBLIC;
+
