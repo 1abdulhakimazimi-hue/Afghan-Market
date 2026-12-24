@@ -19,7 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
- private static final String HOME="https://afghan-market-qwap.vercel.app/";
+ private static final String HOME=BuildConfig.HOME_URL;
  private static final int REQUEST_INSTALL_PERMISSION=7102;
  private static final int REQUEST_INSTALL_RESULT=7103;
  private static final int REQUEST_FILE_CHOOSER=7104;
