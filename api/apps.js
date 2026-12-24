@@ -8,6 +8,7 @@ import { fetchRelease, validReleaseUrl } from "../lib/server/release-download.js
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
 import { requireAdmin } from "../lib/server/admin.js";
 import { clientIp, consumeRateLimit } from "../lib/server/rate-limit.js";
+import { hasActiveAuthSession } from "../lib/server/sessions.js";
 
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function storageClient(){
@@ -61,7 +62,8 @@ export default async function handler(req,res){
    if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
    const token=cookie(req,"afghan_user"),secret=process.env.AUTH_SECRET||"";
    if(!token||secret.length<32)return json(res,401,{error:"برای ثبت نظر، ابتدا وارد حساب کاربری شوید."});
-   let userId;try{const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{issuer:"afghan-store",audience:"afghan-store-user"});userId=payload.sub;if(!userId||payload.role!=="user")throw new Error("no user");}catch{return json(res,401,{error:"نشست شما معتبر نیست؛ دوباره وارد شوید."});}
+   let userId,userPayload;try{const {payload}=await jwtVerify(token,new TextEncoder().encode(secret),{issuer:"afghan-store",audience:"afghan-store-user"});userPayload=payload;userId=payload.sub;if(!userId||payload.role!=="user")throw new Error("no user");}catch{return json(res,401,{error:"نشست شما معتبر نیست؛ دوباره وارد شوید."});}
+   if(!await hasActiveAuthSession(sql,userPayload,"user"))return json(res,401,{error:"نشست شما پایان یافته است؛ دوباره وارد شوید."});
    const activeUser=await sql`SELECT id FROM users WHERE id=${userId} AND status='active' LIMIT 1`;
    if(!activeUser.length)return json(res,403,{error:"این حساب کاربری فعال نیست."});
    let reviewLimit;
