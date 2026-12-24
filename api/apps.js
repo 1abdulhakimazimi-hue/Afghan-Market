@@ -104,9 +104,12 @@ export default async function handler(req,res){
    try { downloadLimit = await consumeRateLimit(sql, "apk-download-ip", clientIp(req), 30, 60); }
    catch { return json(res,503,{error:"سامانهٔ امنیتی دریافت فایل موقتاً در دسترس نیست."}); }
    if(!downloadLimit.allowed)return json(res,429,{error:"تعداد دریافت‌ها در این بازه بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید.",retry_after:downloadLimit.retryAfterSeconds});
-   const found=await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
+   const found=await sql`SELECT id,apk_object_key,apk_sha256 FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
    if(!found.length||!found[0].apk_object_key)return json(res,404,{error:"فایل دانلود پیدا نشد."});
    const stored=found[0].apk_object_key;
+   const apkSha256=String(found[0].apk_sha256||"").trim().toLowerCase();
+   if(!/^[0-9a-f]{64}$/.test(apkSha256))return json(res,409,{error:"برای این فایل هنوز اثر انگشت معتبر SHA-256 ثبت نشده است؛ مدیر باید فایل را دوباره بررسی کند."});
+   res.setHeader("X-APK-SHA256",apkSha256);
    if(validReleaseUrl(stored)){
     let upstream;
     try{
@@ -218,7 +221,7 @@ export default async function handler(req,res){
   }
   if(appId){
    if(!UUID.test(appId))return json(res,400,{error:"شناسه برنامه معتبر نیست."});
-   const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,
+   const rows=await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,a.apk_sha256,
     COALESCE(bp.developer_name,bp.business_name,u.display_name,'تیم افغان مارکت') AS developer_name,
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
     (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count,
@@ -226,7 +229,7 @@ export default async function handler(req,res){
     FROM apps a LEFT JOIN users u ON u.id=a.owner_id LEFT JOIN business_profiles bp ON bp.user_id=a.owner_id WHERE a.id=${appId} AND a.status='published' LIMIT 1`;
    if(!rows.length)return json(res,404,{error:"این برنامه پیدا نشد."});
    const {apk_object_key,...app}=rows[0];
-   const downloadAvailable=Boolean(apk_object_key)&&(!/^https?:\/\//i.test(apk_object_key)||validReleaseUrl(apk_object_key));
+   const downloadAvailable=Boolean(apk_object_key)&&/^[0-9a-f]{64}$/i.test(String(app.apk_sha256||""))&&(!/^https?:\/\//i.test(apk_object_key)||validReleaseUrl(apk_object_key));
    return json(res,200,{app:{...app,download_available:downloadAvailable}});
   }
   const category=String(req.query?.category||"").trim(),search=String(req.query?.q||"").trim().slice(0,100);
@@ -242,6 +245,6 @@ export default async function handler(req,res){
    ORDER BY CASE WHEN ${sort}='popular' THEN a.downloads END DESC,
     CASE WHEN ${sort}='rating' THEN COALESCE((SELECT AVG(r2.rating) FROM app_reviews r2 WHERE r2.app_id=a.id),0) END DESC,
     a.created_at DESC LIMIT ${limit} OFFSET ${offset}`;
-  return json(res,200,{apps:rows.map(a=>{const available=Boolean(a.apk_object_key)&&(!/^https?:\/\//i.test(a.apk_object_key)||validReleaseUrl(a.apk_object_key));const {apk_object_key,...app}=a;return {...app,download_available:available,download_url:`/api/apps?download_id=${encodeURIComponent(a.id)}`}})});
+  return json(res,200,{apps:rows.map(a=>{const available=Boolean(a.apk_object_key)&&/^[0-9a-f]{64}$/i.test(String(a.apk_sha256||""))&&(!/^https?:\/\//i.test(a.apk_object_key)||validReleaseUrl(a.apk_object_key));const {apk_object_key,...app}=a;return {...app,download_available:available,download_url:`/api/apps?download_id=${encodeURIComponent(a.id)}`}})});
  }catch(e){return json(res,500,{error:"خواندن فهرست برنامه‌ها ممکن نشد.",apps:[]});}
 }
