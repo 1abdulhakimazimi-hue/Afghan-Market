@@ -73,9 +73,9 @@ jobs:
           set +x
           python3 - <<'PY'
           import base64, os, re
-          raw = os.environ["KEYSTORE_B64"].lstrip("\\ufeff")
+          raw = os.environ["KEYSTORE_B64"].lstrip("\ufeff")
           # Remove only real whitespace (spaces, tabs and actual line breaks).
-          raw = re.sub(r"\\s+", "", raw)
+          raw = re.sub(r"\s+", "", raw)
           if not raw:
               raise SystemExit("ANDROID_QA_KEYSTORE_BASE64 is empty after whitespace cleanup.")
           # Permit omitted terminal padding, but reject impossible lengths and all non-Base64 characters.
