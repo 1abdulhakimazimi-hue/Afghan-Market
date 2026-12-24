@@ -333,7 +333,22 @@ try {
     const cross = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: seededApp.app.id, status: "suspended" }, headers: { Origin: "https://attacker.invalid" } });
     const badObject = await call("/api/admin/apps", { method: "POST", cookie: adminCookie, body: { name: "Bad", category: "ابزار", version: "1", object_key: "apks/../escape.apk" } });
     const wrongMethod = await call("/api/admin/apps", { method: "PUT", cookie: adminCookie });
-    check(badId.status === 400 && badStatus.status === 400 && badUrl.status === 400 && badObject.status === 400 && cross.status === 403 && wrongMethod.status === 405, "Admin app validation or origin/method guard failed.");
+    const blobAnonymous = await call("/api/admin/apps", {
+      method: "POST", body: { type: "blob.generate-client-token", pathname: "apks/anonymous.apk" }
+    });
+    const blobCross = await call("/api/admin/apps", {
+      method: "POST", cookie: adminCookie,
+      body: { type: "blob.generate-client-token", pathname: "apks/cross-origin.apk" },
+      headers: { Origin: "https://attacker.invalid" }
+    });
+    const blobBadPath = await call("/api/admin/apps", {
+      method: "POST", cookie: adminCookie,
+      body: { type: "blob.generate-client-token", pathname: "../escape.apk" }
+    });
+    check(badId.status === 400 && badStatus.status === 400 && badUrl.status === 400 && badObject.status === 400 &&
+      cross.status === 403 && wrongMethod.status === 405 && blobAnonymous.status === 401 &&
+      blobCross.status === 403 && blobBadPath.status === 400,
+      "Admin app validation, Blob authorization/path guard or origin/method guard failed.");
     const created = await call("/api/admin/apps", {
       method: "POST", cookie: adminCookie,
       body: {
