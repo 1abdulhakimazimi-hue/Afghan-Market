@@ -1,7 +1,7 @@
 name: Afghan Market QA HTTP Live Rerun
 
 # The isolated Neon runner validates this short-lived GitHub Actions token before each test request.
-# S3 credentials are injected by Neon deployment 9; pre-clean synthetic QA rows before retest.
+# S3 PUT response diagnostics are enabled for the isolated retest.
 
 on:
   push:
