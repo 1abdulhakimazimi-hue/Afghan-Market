@@ -81,7 +81,13 @@ jobs:
           grep -Eiq '2048-bit RSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::Signing key is not RSA 2048."; exit 1; }
           grep -Eiq 'SHA256withRSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::Certificate signature algorithm is not SHA256withRSA."; exit 1; }
           echo "Keystore entry and required RSA-2048 / SHA256withRSA properties verified."
-          grep -E 'SHA256:|SHA-256:' "$RUNNER_TEMP/key-certificate.txt" | head -1 || true
+          actual_cert=$(grep -E 'SHA256:' "$RUNNER_TEMP/key-certificate.txt" | head -1 | sed 's/.*SHA256: *//' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          expected_cert='183F5CD171B8C54DFC6E4EEE4CC2E75AE61728CB8C48802DF063B1EC472A8038'
+          if [[ "$actual_cert" != "$expected_cert" ]]; then
+            echo "::error::Keystore certificate fingerprint does not match the previously recorded Afghan Market release certificate."
+            exit 1
+          fi
+          echo "Existing Afghan Market release certificate fingerprint matched."
 
       - name: آماده‌سازی Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -91,7 +97,6 @@ jobs:
       - name: کامپایل، آزمون واحد و ساخت APK آزمایشی با کلید دائمی
         shell: bash
         env:
-          ANDROID_KEYSTORE_PATH: ${{ env.ANDROID_KEYSTORE_PATH }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
@@ -114,6 +119,13 @@ jobs:
           grep -Eiq 'Verified using v2 scheme.*true' "$RUNNER_TEMP/apk-signature.txt"
           grep -Eiq 'Verified using v3 scheme.*true' "$RUNNER_TEMP/apk-signature.txt"
           echo "APK signature schemes v1, v2 and v3 verified."
+          apk_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -1 | tr '[:lower:]' '[:upper:]')
+          expected_cert='183F5CD171B8C54DFC6E4EEE4CC2E75AE61728CB8C48802DF063B1EC472A8038'
+          if [[ "$apk_cert" != "$expected_cert" ]]; then
+            echo "::error::APK signer certificate does not match the existing Afghan Market release certificate."
+            exit 1
+          fi
+          echo "APK signer matches the existing release certificate; future QA updates can retain this signing identity."
           sha256sum "$APK" | tee "$RUNNER_TEMP/apk-sha256.txt"
           cp "$RUNNER_TEMP/apk-signature.txt" app/build/outputs/apk/release/signature-verification.txt
           cp "$RUNNER_TEMP/apk-sha256.txt" app/build/outputs/apk/release/apk-sha256.txt
