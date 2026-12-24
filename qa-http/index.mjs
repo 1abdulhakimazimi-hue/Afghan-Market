@@ -164,6 +164,15 @@ async function qaRoute(request, url) {
     }
     await sql`DELETE FROM reports WHERE lower(coalesce(reporter_email,''))=${email}`;
     const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+    const announcementIds = Array.isArray(input.announcement_ids)
+      ? input.announcement_ids.filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))).slice(0, 20)
+      : [];
+    if (announcementIds.length) {
+      await sql`DELETE FROM store_announcements
+        WHERE id = ANY(${announcementIds}::uuid[])
+          AND lower(created_by) = ${adminEmail}
+          AND title LIKE 'QA HTTP Extended %'`;
+    }
     await sql`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM request_rate_limits`;
     const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps`;
