@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
  private volatile long lastProgressBytes=0;
  private volatile long lastProgressAt=0;
  private String activeUrl="";
+ private String expectedSha256="";
  private File partialFile;
  private File completedFile;
  private LinearLayout downloadPanel;
@@ -58,8 +59,8 @@ public class MainActivity extends Activity {
   if(downloadState!=null)downloadState.edit().putString("download_url",activeUrl).apply();
  }
  private void clearDownloadState(){
-  activeUrl="";
-  if(downloadState!=null)downloadState.edit().remove("download_url").apply();
+  activeUrl="";expectedSha256="";
+  if(downloadState!=null)downloadState.edit().remove("download_url").remove("download_etag").remove("download_sha256").apply();
  }
  private String format(long bytes){
   if(bytes<0)return "نامشخص";
@@ -103,13 +104,7 @@ public class MainActivity extends Activity {
   setPageDownloadState("downloading",0,downloadedBytes,totalBytes,0);
  }
  private boolean validDownloadUrl(String value){
-  try{
-   Uri uri=Uri.parse(value);
-   return "https".equalsIgnoreCase(uri.getScheme())
-    &&HOME.startsWith(uri.getScheme()+"://"+uri.getHost()+"/")
-    &&"/api/apps".equals(uri.getPath())
-    &&uri.getQueryParameter("download_id")!=null;
-  }catch(Exception e){return false;}
+  return DownloadSecurity.isAllowedDownloadUrl(value,HOME);
  }
  private void startDownload(String url,String userAgent,String contentDisposition,String mimeType){
   long now=System.currentTimeMillis();
@@ -192,12 +187,21 @@ public class MainActivity extends Activity {
     connection=(HttpURLConnection)requestUrl.openConnection();
     activeConnection=connection;
     connection.setConnectTimeout(20000);connection.setReadTimeout(30000);
-    connection.setInstanceFollowRedirects(true);
+    connection.setInstanceFollowRedirects(false);
     connection.setRequestProperty("Accept","application/vnd.android.package-archive");
     connection.setRequestProperty("User-Agent","Afghan-Market-Android-Store");
     if(offset>0){connection.setRequestProperty("Range","bytes="+offset+"-");connection.setRequestProperty("If-Range",savedEtag);}
     int status=connection.getResponseCode();
     if(cancelRequested||pauseRequested)break;
+    if(status>=300&&status<400)throw new IOException("سرور تلاش کرد دانلود را به نشانی دیگری منتقل کند؛ این انتقال مجاز نیست.");
+    String responseSha=connection.getHeaderField("X-APK-SHA256");
+    String savedSha=downloadState.getString("download_sha256","");
+    if(!DownloadSecurity.isValidSha256(responseSha))throw new IOException("اثر انگشت معتبر SHA-256 از سرور دریافت نشد؛ نصب متوقف شد.");
+    if(offset>0&&!savedSha.equalsIgnoreCase(responseSha)){
+     partialFile.delete();downloadState.edit().remove("download_etag").remove("download_sha256").apply();retries++;continue;
+    }
+    expectedSha256=responseSha.toLowerCase(Locale.ROOT);
+    downloadState.edit().putString("download_sha256",expectedSha256).apply();
     if(status==416){
      long serverTotal=parseTotal(connection.getHeaderField("Content-Range"));
      if(serverTotal>=0&&serverTotal==offset){finishDownload(serverTotal);return;}
@@ -207,10 +211,10 @@ public class MainActivity extends Activity {
      connection.disconnect();activeConnection=null;partialFile.delete();downloadState.edit().remove("download_etag").apply();retries++;continue;
     }
     String responseEtag=connection.getHeaderField("ETag");
-    if(offset>0&&status==206&&!savedEtag.equals(responseEtag)){
-     connection.disconnect();activeConnection=null;partialFile.delete();downloadState.edit().remove("download_etag").apply();retries++;continue;
+    if(offset>0&&status==206&&!DownloadSecurity.isValidPartialResponse(status,offset,connection.getHeaderField("Content-Range"),savedEtag,responseEtag)){
+     connection.disconnect();activeConnection=null;partialFile.delete();downloadState.edit().remove("download_etag").remove("download_sha256").apply();retries++;continue;
     }
-    if(offset==0&&responseEtag!=null&&!responseEtag.isEmpty())downloadState.edit().putString("download_etag",responseEtag).apply();
+    if(offset==0&&responseEtag!=null&&!responseEtag.isEmpty()&&!responseEtag.startsWith("W/"))downloadState.edit().putString("download_etag",responseEtag).apply();
     if(status!=200&&status!=206)throw new IOException("سرور پاسخ "+status+" فرستاد.");
     if(status==206){
      long start=parseRangeStart(connection.getHeaderField("Content-Range"));
@@ -272,6 +276,7 @@ public class MainActivity extends Activity {
    long actual=partialFile.length();
    if(expectedSize>0&&actual!=expectedSize)throw new IOException("اندازهٔ فایل نهایی درست نیست.");
    if(actual<4)throw new IOException("فایل دریافت‌شده ناقص است.");
+   if(!DownloadSecurity.matchesSha256(partialFile,expectedSha256))throw new IOException("تطبیق SHA-256 فایل APK ناموفق بود؛ فایل قابل نصب نیست.");
    try(InputStream in=new FileInputStream(partialFile)){
     byte[] header=new byte[4];if(in.read(header)!=4||header[0]!='P'||header[1]!='K'||header[2]!=3||header[3]!=4)throw new IOException("سرآغاز ZIP/APK معتبر نیست.");
    }
@@ -288,8 +293,9 @@ public class MainActivity extends Activity {
   }catch(Exception error){
    isDownloading=false;
    if(partialFile!=null&&partialFile.exists())partialFile.delete();
-   downloadState.edit().remove("download_etag").apply();
-   setPausedUi("صحت فایل تأیید نشد؛ برای دریافت دوباره ادامه را بزنید.");
+   downloadState.edit().remove("download_etag").remove("download_sha256").apply();
+   expectedSha256="";
+   handler.post(()->{progressText.setText("صحت فایل تأیید نشد؛ فایل پاک شد و باید دوباره دریافت شود.");setPageDownloadState("failed",0);pauseButton.setText("بستن");cancelButton.setText("بستن");});
   }
  }
  private void openDownloadedPackage(){
@@ -332,6 +338,7 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle b){
   super.onCreate(b);
   downloadState=getSharedPreferences("download_state",MODE_PRIVATE);
+  expectedSha256=downloadState.getString("download_sha256","");
   web=new WebView(this);
   web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(false);
   web.setWebViewClient(new WebViewClient(){
