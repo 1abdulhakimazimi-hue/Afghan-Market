@@ -110,7 +110,7 @@ BEGIN
   SELECT * INTO t FROM monetization_transactions WHERE id=p_transaction_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'transaction_not_found'; END IF;
   IF t.status='confirmed' THEN
-    RETURN QUERY SELECT t.id,t.status,t.platform_minor,t.user_minor;
+    RETURN QUERY SELECT t.id,t.status::text,t.platform_minor,t.user_minor;
     RETURN;
   END IF;
   IF t.status <> 'pending' THEN RAISE EXCEPTION 'transaction_not_pending'; END IF;
@@ -132,7 +132,7 @@ BEGIN
   END IF;
   UPDATE monetization_transactions SET status='confirmed',verified_by=lower(trim(p_verified_by)),verified_at=now()
    WHERE id=t.id RETURNING * INTO t;
-  RETURN QUERY SELECT t.id,t.status,t.platform_minor,t.user_minor;
+  RETURN QUERY SELECT t.id,t.status::text,t.platform_minor,t.user_minor;
 END;
 $$;
 
