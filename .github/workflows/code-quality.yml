@@ -2,7 +2,7 @@ name: Afghan Market Code Quality
 
 on:
   push:
-    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign, audit-review-fixes-2026-12-23, qa/autonomous-hardening-2026-12-24]
+    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign, audit-review-fixes-2026-12-23, qa/autonomous-hardening-2026-12-24, qa/monetization-ledger-2026-12-24]
   pull_request:
     branches: [main]
 
@@ -47,6 +47,7 @@ jobs:
           node scripts/test-android-download-contract.mjs
           node scripts/test-release-download.mjs
           node scripts/test-apk-validation.mjs
+          node scripts/test-monetization-contract.mjs
           node scripts/test-auth-session.mjs
           node scripts/test-session-registry.mjs
           node scripts/test-storage-presign.mjs
@@ -101,7 +102,7 @@ jobs:
           import os from 'node:os';
           import path from 'node:path';
           import { spawnSync } from 'node:child_process';
-          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html', 'settings.html', 'apps.html', 'categories.html', 'about.html', 'contact.html', 'downloads.html', 'favorites.html', 'notifications.html'];
+          const files = ['index.html', 'admin.html', 'app.html', 'dashboard.html', 'settings.html', 'apps.html', 'categories.html', 'about.html', 'contact.html', 'downloads.html', 'favorites.html', 'notifications.html', 'wallet.html'];
           const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'afghan-market-js-'));
           let count = 0;
           for (const file of files) {
