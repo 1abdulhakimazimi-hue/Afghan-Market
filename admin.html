@@ -192,11 +192,21 @@ async function renderApps(){
   const categories=[...new Set(apps.map(a=>a.category).filter(Boolean))].sort();
   $('appFilter').innerHTML='<option value="همه">تمام دسته‌ها</option>'+categories.map(c=>'<option value="'+safe(c)+'">'+safe(c)+'</option>').join('');
   $('appFilter').value=categories.includes(selected)?selected:'همه';
-  body.innerHTML=list.length?list.map(a=>'<tr><td><b>'+safe(a.name)+'</b></td><td>'+safe(a.category||'—')+'</td><td>'+safe(a.version||'—')+'</td><td>'+Number(a.downloads||0).toLocaleString('fa-IR')+'</td><td><span class="pill '+(a.status==='published'?'ok':a.status==='pending'?'':'no')+'">'+safe(({published:'منتشرشده',pending:'در انتظار',rejected:'ردشده',suspended:'غیرفعال'}[a.status]||a.status||'—'))+'</span></td><td><div class="actions"><button class="btn light" data-edit-app="'+a.id+'">ویرایش</button><button class="btn '+(a.status==='suspended'?'light':'warn')+'" data-toggle-app="'+a.id+'" data-status="'+(a.status==='suspended'?'published':'suspended')+'">'+(a.status==='suspended'?'فعال‌سازی':'غیرفعال‌کردن')+'</button>'+(a.download_url&&/^https:\/\//i.test(a.download_url)?'<a class="btn light" href="'+safe(a.download_url)+'" target="_blank" rel="noopener">APK</a>':'')+'</div></td></tr>').join(''):'<tr><td colspan="6" class="empty">برنامه‌ای پیدا نشد.</td></tr>';
+  body.innerHTML=list.length?list.map(a=>'<tr><td><b>'+safe(a.name)+'</b></td><td>'+safe(a.category||'—')+'</td><td>'+safe(a.version||'—')+'</td><td>'+Number(a.downloads||0).toLocaleString('fa-IR')+'</td><td><span class="pill '+(a.status==='published'?'ok':a.status==='pending'?'':'no')+'">'+safe(({published:'منتشرشده',pending:'در انتظار',rejected:'ردشده',suspended:'غیرفعال'}[a.status]||a.status||'—'))+'</span></td><td><div class="actions"><button class="btn light" data-edit-app="'+a.id+'">ویرایش</button><button class="btn light" data-rehash-app="'+a.id+'">بررسی SHA-256</button><button class="btn '+(a.status==='suspended'?'light':'warn')+'" data-toggle-app="'+a.id+'" data-status="'+(a.status==='suspended'?'published':'suspended')+'">'+(a.status==='suspended'?'فعال‌سازی':'غیرفعال‌کردن')+'</button>'+(a.download_url&&/^https:\/\//i.test(a.download_url)?'<a class="btn light" href="'+safe(a.download_url)+'" target="_blank" rel="noopener">APK</a>':'')+'</div></td></tr>').join(''):'<tr><td colspan="6" class="empty">برنامه‌ای پیدا نشد.</td></tr>';
   body.querySelectorAll('[data-edit-app]').forEach(b=>b.onclick=()=>editApp(b.dataset.editApp));
+  body.querySelectorAll('[data-rehash-app]').forEach(b=>b.onclick=()=>rehashApp(b.dataset.rehashApp));
   body.querySelectorAll('[data-toggle-app]').forEach(b=>b.onclick=()=>toggleApp(b.dataset.toggleApp,b.dataset.status));
   $('appsEmpty').classList.toggle('hidden',list.length>0);
  }catch(e){body.innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';}
+}
+async function rehashApp(id){
+ if(!confirm('فایل خصوصی این برنامه کامل خوانده و SHA-256 آن دوباره محاسبه شود؟'))return;
+ try{
+  const r=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'apps.rehash',id})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error||'محاسبه SHA-256 ناموفق بود.');
+  alert('بررسی کامل شد. اندازه: '+Number(d.verified_bytes||0).toLocaleString('fa-IR')+' بایت. SHA-256 ثبت شد.');
+  await renderApps();
+ }catch(e){alert(e.message);}
 }
 async function editApp(id){
  const a=apps.find(x=>x.id===id);if(!a)return;
