@@ -12,7 +12,7 @@ export default async function handler(req, res) {
   const sql = neon(databaseUrl);
   if (req.method !== "GET" && !sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
   let limit;
-  try { limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "users-read" : "users-write", req.method === "GET" ? 60 : 4, 60); }
+  try { limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "users-read" : "users-write", req.method === "GET" ? 60 : 12, 60); }
   catch { return json(res, 503, { error: "سامانهٔ محدودیت درخواست مدیر موقتاً در دسترس نیست." }); }
   if (!limit.allowed) return json(res, 429, { error: "درخواست‌های مدیریتی بیش از حد مجاز است.", retry_after: limit.retryAfterSeconds });
   if (req.method === "GET") {
