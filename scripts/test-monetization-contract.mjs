@@ -134,4 +134,14 @@ assert.match(walletHtml,/evidence\.upload/i,"user wallet must upload receipt evi
 assert.match(walletHtml,/تا دریافت و تأیید واقعی پول توسط مدیر/i,"user UI must explain that proof alone does not credit the wallet");
 assert.match(walletHtml,/id="cashRequestRows"/i,"user must be able to see cash request status");
 
+const cashAmbiguityFix=fs.readFileSync("migrations/20261224_cash_payment_ambiguity_fix.sql","utf8");
+assert.match(cashAmbiguityFix,/ms\.source_key=p_source_key/i,"cash source lookup must qualify the column that collides with RETURNS TABLE output");
+assert.match(cashAmbiguityFix,/c0\.status IN \('requested','evidence_submitted','received'\)/i,"cash order duplicate lookup must qualify status");
+assert.match(cashAmbiguityFix,/c\.order_reference::text[\s\S]*c\.currency::text/i,"cash request return values must match declared text result columns");
+assert.match(cashAmbiguityFix,/UPDATE public\.monetization_transactions AS mt[\s\S]*mt\.status='pending'/i,"receipt upload must qualify pending transaction status");
+assert.match(cashAmbiguityFix,/UPDATE public\.cash_payment_requests AS cr/i,"cash request updates must use explicit table aliases");
+assert.match(cashAmbiguityFix,/REVOKE ALL ON FUNCTION public\.create_cash_payment_request/i,"fixed cash creation function must remain non-public");
+assert.match(cashAmbiguityFix,/REVOKE ALL ON FUNCTION public\.attach_cash_payment_evidence/i,"fixed evidence function must remain non-public");
+assert.match(cashAmbiguityFix,/REVOKE ALL ON FUNCTION public\.reject_cash_payment/i,"fixed rejection function must remain non-public");
+
 console.log("Monetization contract checks passed: append-only ledger, separate estimates, cash receipt review, manager-only physical receipt confirmation, provider gates, and disabled payouts/transfers.");
