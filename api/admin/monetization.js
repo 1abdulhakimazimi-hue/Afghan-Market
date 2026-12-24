@@ -163,11 +163,11 @@ export default async function handler(req,res) {
     if (req.method==="POST" && body.action==="referrals.convert") {
       const transactionId=String(body.transaction_id||""),referredUserId=String(body.referred_user_id||"");
       if(!/^[0-9a-f-]{36}$/i.test(transactionId)||!/^[0-9a-f-]{36}$/i.test(referredUserId)) return json(res,400,{error:"شناسه تراکنش یا کاربر معرفی‌شده معتبر نیست."});
-      const tx=await sql\`SELECT id,user_id,source_key,status FROM monetization_transactions WHERE id=\${transactionId} AND source_key='affiliate' AND status='confirmed' LIMIT 1\`;
+      const tx=await sql`SELECT id,user_id,source_key,status FROM monetization_transactions WHERE id=${transactionId} AND source_key='affiliate' AND status='confirmed' LIMIT 1`;
       if(!tx.length||!tx[0].user_id) return json(res,409,{error:"تراکنش همکاری در فروش تأییدشده با دریافت‌کننده مشخص پیدا نشد."});
-      const rows=await sql\`UPDATE affiliate_referrals SET status='converted',conversion_transaction_id=\${transactionId},converted_at=now() WHERE referrer_user_id=\${tx[0].user_id} AND referred_user_id=\${referredUserId} AND status='pending' RETURNING id,status\`;
+      const rows=await sql`UPDATE affiliate_referrals SET status='converted',conversion_transaction_id=${transactionId},converted_at=now() WHERE referrer_user_id=${tx[0].user_id} AND referred_user_id=${referredUserId} AND status='pending' RETURNING id,status`;
       if(!rows.length) return json(res,409,{error:"ارجاع معتبری برای این تراکنش پیدا نشد یا قبلاً تبدیل شده است."});
-      await sql\`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(\${admin.email},'affiliate_referral_converted','affiliate_referral',\${rows[0].id},\${JSON.stringify({transaction_id:transactionId})}::jsonb)\`;
+      await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'affiliate_referral_converted','affiliate_referral',${rows[0].id},${JSON.stringify({transaction_id:transactionId})}::jsonb)`;
       return json(res,200,{ok:true,referral:rows[0]});
     }
 
