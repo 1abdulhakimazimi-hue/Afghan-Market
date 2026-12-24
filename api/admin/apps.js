@@ -22,11 +22,41 @@ function storageClient(){
 async function hashStoredObject(client, params) {
   const result = await client.send(new GetObjectCommand(params));
   if (!result.Body) throw new Error("Stored object body is missing.");
-  const bytes = Buffer.from(await result.Body.transformToByteArray());
-  return {
-    size: bytes.length,
-    sha256: createHash("sha256").update(bytes).digest("hex")
-  };
+  const hash = createHash("sha256");
+  const header = Buffer.alloc(4);
+  let size = 0;
+  for await (const chunk of result.Body) {
+    const bytes = Buffer.from(chunk);
+    if (size < 4) bytes.copy(header, size, 0, Math.min(bytes.length, 4 - size));
+    size += bytes.length;
+    hash.update(bytes);
+  }
+  return { size, sha256: hash.digest("hex"), header };
+}
+
+async function hashBlobObject(blob) {
+  if (!blob?.stream) throw new Error("Private APK blob is missing.");
+  const reader = blob.stream.getReader();
+  const hash = createHash("sha256");
+  const header = Buffer.alloc(4);
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const bytes = Buffer.from(value);
+      if (size < 4) bytes.copy(header, size, 0, Math.min(bytes.length, 4 - size));
+      size += bytes.length;
+      hash.update(bytes);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch {}
+  }
+  return { size, sha256: hash.digest("hex"), header };
+}
+
+function validSha256(value) {
+  return typeof value === "string" && /^[0-9a-f]{64}$/i.test(value);
 }
 function validObjectKey(value) {
   return /^(?:apks|s3-apks)\/[a-zA-Z0-9_./-]+\.apk$/i.test(value) &&
@@ -231,17 +261,16 @@ export default async function handler(req, res) {
         ContentType: "application/vnd.android.package-archive",
         Metadata: { uploadedby: admin.email.toLowerCase() }
       }));
-      let integrityCheck = null;
-      if (process.env.QA_VERIFY_S3_CONTENT === "true") {
-        const [stagingIntegrity, publishedIntegrity] = await Promise.all([
-          hashStoredObject(client, params),
-          hashStoredObject(client, { Bucket: process.env.S3_BUCKET, Key: finalObjectKey })
-        ]);
-        if (stagingIntegrity.size !== publishedIntegrity.size || stagingIntegrity.sha256 !== publishedIntegrity.sha256) {
-          throw new Error("Staged and published S3 object contents do not match.");
-        }
-        integrityCheck = { verified: true, size: stagingIntegrity.size, sha256: stagingIntegrity.sha256 };
+      const [stagingIntegrity, publishedIntegrity] = await Promise.all([
+        hashStoredObject(client, params),
+        hashStoredObject(client, { Bucket: process.env.S3_BUCKET, Key: finalObjectKey })
+      ]);
+      if (stagingIntegrity.size !== size || publishedIntegrity.size !== size ||
+          stagingIntegrity.sha256 !== publishedIntegrity.sha256 ||
+          !isApkZipHeader(publishedIntegrity.header)) {
+        throw new Error("Staged and published APK contents failed full integrity verification.");
       }
+      const integrityCheck = { verified: true, size: publishedIntegrity.size, sha256: publishedIntegrity.sha256 };
       try {
         await client.send(new DeleteObjectCommand(params));
         stagingDeleted = true;
@@ -253,9 +282,9 @@ export default async function handler(req, res) {
         finalObjectKey = null;
         return json(res, 409, { error: "این فایل قبلاً به فروشگاه افزوده شده است." });
       }
-      const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
-        VALUES (${name}, ${description}, ${category}, ${version}, ${finalObjectKey}, 'published', now(), ${size})
-        RETURNING id, name, category, version, status, created_at`;
+      const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, apk_sha256, status, reviewed_at, file_size)
+        VALUES (${name}, ${description}, ${category}, ${version}, ${finalObjectKey}, ${integrityCheck.sha256}, 'published', now(), ${size})
+        RETURNING id, name, category, version, status, created_at, apk_sha256`;
       appCreated = true;
       let auditRecorded = true;
       try {
@@ -295,6 +324,9 @@ export default async function handler(req, res) {
     const category = req.body?.category == null ? null : String(req.body.category).trim().slice(0, 40);
     const version = req.body?.version == null ? null : String(req.body.version).trim().slice(0, 40);
     const downloadUrl = req.body?.download_url == null ? null : String(req.body.download_url).trim();
+    const apkSha256 = req.body?.apk_sha256 == null ? null : String(req.body.apk_sha256).trim().toLowerCase();
+    if (apkSha256 !== null && !validSha256(apkSha256)) return json(res, 400, { error: "اثر انگشت SHA-256 باید دقیقاً ۶۴ رقم هگزادسیمال باشد." });
+    if ((downloadUrl !== null || status === "published") && !apkSha256) return json(res, 400, { error: "برای انتشار یا تغییر فایل، مقدار SHA-256 معتبر الزامی است." });
     if (name !== null && !name || category !== null && !category || version !== null && !version) {
       return json(res, 400, { error: "نام، دسته‌بندی و نسخه نمی‌توانند خالی باشند." });
     }
@@ -308,6 +340,7 @@ export default async function handler(req, res) {
         category = COALESCE(${category}::varchar(40), category),
         version = COALESCE(${version}::varchar(40), version),
         apk_object_key = COALESCE(${downloadUrl}::text, apk_object_key),
+        apk_sha256 = COALESCE(${apkSha256}::char(64), apk_sha256),
         status = COALESCE(${status}::varchar(20), status),
         reviewed_at = CASE WHEN ${status}::varchar(20) IS NULL THEN reviewed_at ELSE now() END
         WHERE id = ${id}::uuid
@@ -333,6 +366,7 @@ export default async function handler(req, res) {
   const version = String(req.body?.version || "").trim().slice(0, 40);
   const objectKey = String(req.body?.object_key || "").trim();
   const downloadUrl = String(req.body?.download_url || "").trim();
+  let apkSha256 = String(req.body?.apk_sha256 || "").trim().toLowerCase();
   if (!name || !category || !version || (!objectKey && !downloadUrl)) {
     return json(res, 400, { error: "نام، دسته‌بندی، نسخه و فایل APK الزامی است." });
   }
@@ -344,9 +378,17 @@ export default async function handler(req, res) {
   }
   const storedValue = objectKey || downloadUrl;
   try {
-    const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at)
-      VALUES (${name}, ${description}, ${category}, ${version}, ${storedValue}, 'published', now())
-      RETURNING id, name, category, version, status, created_at`;
+    if (objectKey) {
+      const blob = await getBlob(objectKey, { access: "private" });
+      const integrity = await hashBlobObject(blob);
+      if (!isApkZipHeader(integrity.header) || integrity.size < 4) return json(res, 400, { error: "فایل خصوصی ساختار APK معتبر ندارد." });
+      apkSha256 = integrity.sha256;
+    } else if (!validSha256(apkSha256)) {
+      return json(res, 400, { error: "برای فایل GitHub Releases مقدار SHA-256 معتبر الزامی است." });
+    }
+    const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, apk_sha256, status, reviewed_at)
+      VALUES (${name}, ${description}, ${category}, ${version}, ${storedValue}, ${apkSha256}, 'published', now())
+      RETURNING id, name, category, version, status, created_at, apk_sha256`;
     await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name, storage: objectKey ? "private_object" : "github_release" })}::jsonb)`;
     return json(res, 201, { ok: true, app: rows[0] });
