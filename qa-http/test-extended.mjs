@@ -1,0 +1,463 @@
+import { randomBytes } from "node:crypto";
+import { SignJWT } from "jose";
+
+const base = String(process.env.QA_HTTP_URL || "").replace(/\/$/, "");
+const qaKey = String(process.env.QA_HTTP_KEY || "");
+const secret = String(process.env.AUTH_SECRET || "");
+const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+if (!/^https?:\/\//.test(base) || qaKey.length < 32 || secret.length < 32 || !adminEmail) {
+  throw new Error("QA_HTTP_URL, QA_HTTP_KEY, AUTH_SECRET and ADMIN_EMAIL are required; secrets are never printed.");
+}
+const run = String(process.env.GITHUB_RUN_ID || Date.now());
+const email = "qa-http-" + run + "-extended@example.invalid";
+const password = randomBytes(24).toString("base64url");
+const origin = new URL(base).origin;
+const results = [];
+let userCookie = "";
+let adminCookie = "";
+let publishedAppId = "";
+let rejectedAppId = "";
+const announcementIds = [];
+
+function check(ok, message) { if (!ok) throw new Error(message); }
+async function call(path, options = {}) {
+  const method = options.method || "GET";
+  const headers = new Headers(options.headers || {});
+  headers.set("x-qa-key", qaKey);
+  if (options.cookie) headers.set("Cookie", options.cookie);
+  if (options.body !== undefined) headers.set("Content-Type", "application/json");
+  if (!["GET", "HEAD"].includes(method) && !headers.has("Origin")) headers.set("Origin", origin);
+  return fetch(base + path, {
+    method,
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    redirect: "manual",
+    signal: AbortSignal.timeout(30000)
+  });
+}
+async function json(response) {
+  const raw = await response.text();
+  try { return raw ? JSON.parse(raw) : {}; }
+  catch { throw new Error("API returned non-JSON response."); }
+}
+function cookieFrom(response, name) {
+  const raw = response.headers.get("set-cookie") || "";
+  const match = raw.match(new RegExp("(?:^|,\\s*)" + name + "=([^;]+)"));
+  return match ? name + "=" + match[1] : "";
+}
+async function test(label, fn) {
+  await fn();
+  results.push(label);
+  console.log("PASS:", label);
+}
+async function signed(payload, issuer, audience, issuedAt, expiresAt) {
+  let jwt = new SignJWT(payload).setProtectedHeader({ alg: "HS256" });
+  jwt = issuedAt === undefined ? jwt.setIssuedAt() : jwt.setIssuedAt(issuedAt);
+  jwt = expiresAt === undefined ? jwt.setExpirationTime("10m") : jwt.setExpirationTime(expiresAt);
+  return jwt.setIssuer(issuer).setAudience(audience).sign(new TextEncoder().encode(secret));
+}
+let cleanupError = null;
+try {
+  await test("HTTP runtime is connected to isolated Neon test database", async () => {
+    const r = await call("/__qa/health"); const d = await json(r);
+    check(r.status === 200 && d.ok && d.database === "neondb", "Neon test DB health check failed.");
+  });
+
+  await test("registration rejects malformed name, email and password", async () => {
+    const cases = [
+      { name: "A", email: "bad", password: "password-123" },
+      { name: "Valid Name", email: "invalid-email", password: "password-123" },
+      { name: "Valid Name", email: "qa-invalid-pass@example.invalid", password: "short" }
+    ];
+    for (const body of cases) {
+      const r = await call("/api/auth/register", { method: "POST", body });
+      check(r.status === 400, "Registration accepted malformed input.");
+    }
+  });
+
+  await test("login rejects malformed email and method guard rejects unsupported verb", async () => {
+    const bad = await call("/api/auth/login", { method: "POST", body: { email: "bad", password: "x" } });
+    const method = await call("/api/auth/register", { method: "GET" });
+    check(bad.status === 400 && method.status === 405, "Login validation or method guard failed.");
+  });
+
+  await test("registration creates a Secure and HttpOnly user session", async () => {
+    const r = await call("/api/auth/register", { method: "POST", body: { name: "QA Extended User", email, password } });
+    const d = await json(r); userCookie = cookieFrom(r, "afghan_user");
+    const setCookie = r.headers.get("set-cookie") || "";
+    check(r.status === 201 && d.ok && userCookie && /HttpOnly/i.test(setCookie) && /Secure/i.test(setCookie), "Registration/session cookie failed.");
+  });
+
+  await test("wrong password is rejected", async () => {
+    const r = await call("/api/auth/login", { method: "POST", body: { email, password: "incorrect-password" } });
+    check(r.status === 401, "Wrong password was not rejected.");
+  });
+
+  await test("cross-origin registration is rejected", async () => {
+    const r = await call("/api/auth/register", {
+      method: "POST",
+      body: { name: "Blocked User", email: "blocked-" + run + "@example.invalid", password },
+      headers: { Origin: "https://attacker.invalid" }
+    });
+    check(r.status === 403, "Cross-origin registration was accepted.");
+  });
+
+  await test("login creates valid user session and exposes only user identity", async () => {
+    const r = await call("/api/auth/login", { method: "POST", body: { email, password } });
+    const d = await json(r); userCookie = cookieFrom(r, "afghan_user");
+    const setCookie = r.headers.get("set-cookie") || "";
+    check(r.status === 200 && d.ok && userCookie && /HttpOnly/i.test(setCookie) && /Secure/i.test(setCookie), "Login cookie failed.");
+    const s = await call("/api/auth/session", { cookie: userCookie }); const sd = await json(s);
+    check(s.status === 200 && sd.authenticated === true && sd.user.email === email && sd.user.role === "user", "Session identity mismatch.");
+  });
+
+  await test("tampered and expired user tokens are rejected", async () => {
+    const raw = userCookie.split("=")[1] || "";
+    const replacement = raw.endsWith("a") ? "b" : "a";
+    const tampered = "afghan_user=" + raw.slice(0, -1) + replacement;
+    const t = await call("/api/auth/session", { cookie: tampered }); const td = await json(t);
+    const now = Math.floor(Date.now() / 1000);
+    const expired = await signed(
+      { sub: "00000000-0000-4000-8000-000000000000", role: "user", email },
+      "afghan-store", "afghan-store-user", now - 120, now - 60
+    );
+    const e = await call("/api/auth/session", { cookie: "afghan_user=" + encodeURIComponent(expired) }); const ed = await json(e);
+    check(t.status === 200 && td.authenticated === false && e.status === 200 && ed.authenticated === false, "Tampered or expired token was accepted.");
+  });
+
+  await test("logout rejects cross-origin request and clears valid session", async () => {
+    const cross = await call("/api/auth/session", { method: "DELETE", cookie: userCookie, headers: { Origin: "https://attacker.invalid" } });
+    check(cross.status === 403, "Cross-origin logout was accepted.");
+    const r = await call("/api/auth/session", { method: "DELETE", cookie: userCookie });
+    check(r.status === 200 && /Max-Age=0/i.test(r.headers.get("set-cookie") || ""), "Logout cookie was not cleared.");
+    const s = await call("/api/auth/session", { cookie: userCookie }); const d = await json(s);
+    check(s.status === 200 && d.authenticated === false, "Logout did not invalidate session.");
+    const again = await call("/api/auth/login", { method: "POST", body: { email, password } });
+    userCookie = cookieFrom(again, "afghan_user");
+    check(again.status === 200 && userCookie, "Re-login failed.");
+  });
+
+  await test("business profile rejects HTTP website and accepts HTTPS", async () => {
+    const bad = await call("/api/submissions?business_profile=1", {
+      method: "POST", cookie: userCookie,
+      body: { business_name: "QA Extended", developer_name: "QA Extended", contact_email: email, website_url: "http://127.0.0.1/admin", description: "Invalid URL check." }
+    });
+    check(bad.status === 400, "Business profile accepted HTTP website URL.");
+    const good = await call("/api/submissions?business_profile=1", {
+      method: "POST", cookie: userCookie,
+      body: { business_name: "QA Extended Studio", developer_name: "QA Extended User", contact_email: email, website_url: "https://example.invalid", description: "Synthetic profile for isolated API security QA." }
+    });
+    const gd = await json(good);
+    check(good.status === 200 && gd.ok && gd.business && gd.business.status === "active", "Business profile creation failed.");
+    const read = await call("/api/submissions?business_profile=1", { cookie: userCookie }); const rd = await json(read);
+    check(read.status === 200 && rd.business && rd.business.contact_email === email, "Business profile read failed.");
+  });
+
+  await test("submission validation rejects category, unsafe release, icon and screenshot URLs", async () => {
+    const template = {
+      name: "QA Invalid App",
+      description: "A sufficiently long synthetic description.",
+      category: "unknown",
+      version: "1.0",
+      download_url: "https://github.com/example/example/releases/download/v1/app.apk"
+    };
+    const cases = [
+      template,
+      { ...template, category: "ابزار", download_url: "http://127.0.0.1/private.apk" },
+      { ...template, category: "ابزار", icon_url: "http://example.invalid/icon.png" },
+      { ...template, category: "ابزار", screenshot_1: "http://example.invalid/image.png" }
+    ];
+    for (const body of cases) {
+      const r = await call("/api/submissions", { method: "POST", cookie: userCookie, body });
+      check(r.status === 400, "Submission accepted invalid field or URL.");
+    }
+  });
+
+  await test("valid developer submission enters pending review", async () => {
+    const r = await call("/api/submissions", {
+      method: "POST", cookie: userCookie,
+      body: {
+        name: "QA Extended Published App",
+        description: "A synthetic application used for expanded isolated HTTP testing.",
+        category: "ابزار", version: "1.0.0",
+        download_url: "https://github.com/openai/example/releases/download/v1.0.0/example.apk"
+      }
+    });
+    const d = await json(r); publishedAppId = d.submission ? d.submission.id : "";
+    check(r.status === 201 && d.ok && d.submission.status === "pending" && publishedAppId, "Valid submission did not enter pending state.");
+  });
+
+  await test("admin endpoints reject ordinary user session", async () => {
+    const paths = ["/api/admin/users", "/api/admin/submissions", "/api/admin/reports", "/api/apps?announcements=1&admin=1"];
+    for (const path of paths) {
+      const r = await call(path, { cookie: userCookie });
+      check(r.status === 401, "Ordinary user accessed admin endpoint: " + path);
+    }
+  });
+
+  await test("admin token rejects wrong email and wrong role", async () => {
+    const valid = await call("/__qa/admin-cookie"); adminCookie = cookieFrom(valid, "afghan_admin");
+    const setCookie = valid.headers.get("set-cookie") || "";
+    check(valid.status === 200 && adminCookie && /HttpOnly/i.test(setCookie) && /Secure/i.test(setCookie), "QA admin cookie setup failed.");
+    const wrongEmail = await signed({ role: "admin", email: "not-configured@example.invalid" }, "afghan-store", "afghan-store-admin");
+    const wrongRole = await signed({ role: "user", email: adminEmail }, "afghan-store", "afghan-store-admin");
+    const a = await call("/api/admin/users", { cookie: "afghan_admin=" + encodeURIComponent(wrongEmail) });
+    const b = await call("/api/admin/users", { cookie: "afghan_admin=" + encodeURIComponent(wrongRole) });
+    check(a.status === 401 && b.status === 401, "Forged admin identity or role was accepted.");
+  });
+
+  await test("admin cookie cannot be reused as a user session", async () => {
+    const s = await call("/api/auth/session", { cookie: adminCookie }); const sd = await json(s);
+    const sub = await call("/api/submissions?my_apps=1", { cookie: adminCookie });
+    check(s.status === 200 && sd.authenticated === false && sub.status === 401, "Admin cookie was accepted as a user session.");
+  });
+
+  await test("admin can approve pending app", async () => {
+    const list = await call("/api/admin/submissions", { cookie: adminCookie }); const ld = await json(list);
+    check(list.status === 200 && (ld.submissions || []).some(x => x.id === publishedAppId), "Pending list omitted submitted app.");
+    const r = await call("/api/admin/submissions", {
+      method: "PATCH", cookie: adminCookie,
+      body: { id: publishedAppId, decision: "published", reason: "" }
+    });
+    const d = await json(r);
+    check(r.status === 200 && d.ok && d.app.status === "published", "Admin could not approve app.");
+  });
+
+  await test("public app listing supports search, category, sort and pagination", async () => {
+    const queries = ["", "?q=QA%20Extended", "?category=%D8%A7%D8%A8%D8%B2%D8%A7%D8%B1", "?sort=popular&limit=1&offset=0", "?sort=rating&limit=10"];
+    for (const query of queries) {
+      const r = await call("/api/apps" + query); const d = await json(r);
+      check(r.status === 200 && Array.isArray(d.apps), "Public app listing failed.");
+      if (query.includes("q=")) check(d.apps.some(x => x.id === publishedAppId), "Search omitted synthetic published app.");
+      if (query.includes("category=")) check(d.apps.some(x => x.id === publishedAppId), "Category filter omitted synthetic app.");
+    }
+    const all = await call("/api/apps"); const data = await json(all);
+    check(!data.apps.some(x => x.id === rejectedAppId), "Public list exposed rejected app.");
+  });
+
+  await test("public app detail validates IDs and returns only published app", async () => {
+    const r = await call("/api/apps?app_id=" + encodeURIComponent(publishedAppId)); const d = await json(r);
+    const invalid = await call("/api/apps?app_id=not-a-uuid");
+    const missing = await call("/api/apps?app_id=00000000-0000-4000-8000-000000000000");
+    check(r.status === 200 && d.app && d.app.id === publishedAppId && invalid.status === 400 && missing.status === 404, "Public detail validation failed.");
+  });
+
+  await test("admin rejection requires reason, validates decision and blocks cross-origin request", async () => {
+    const create = await call("/api/submissions", {
+      method: "POST", cookie: userCookie,
+      body: {
+        name: "QA Extended Rejection",
+        description: "This synthetic app will be rejected in QA.",
+        category: "ابزار", version: "1.0.0",
+        download_url: "https://github.com/openai/example/releases/download/v1.0.0/reject.apk"
+      }
+    });
+    const cd = await json(create); rejectedAppId = cd.submission ? cd.submission.id : "";
+    check(create.status === 201 && rejectedAppId, "Could not create pending rejection test app.");
+    const badDecision = await call("/api/admin/submissions", {
+      method: "PATCH", cookie: adminCookie,
+      body: { id: rejectedAppId, decision: "delete", reason: "bad" }
+    });
+    const noReason = await call("/api/admin/submissions", {
+      method: "PATCH", cookie: adminCookie,
+      body: { id: rejectedAppId, decision: "rejected", reason: "" }
+    });
+    const cross = await call("/api/admin/submissions", {
+      method: "PATCH", cookie: adminCookie,
+      body: { id: rejectedAppId, decision: "rejected", reason: "QA rejection reason." },
+      headers: { Origin: "https://attacker.invalid" }
+    });
+    check(badDecision.status === 400 && noReason.status === 400 && cross.status === 403, "Invalid or cross-origin decision was accepted.");
+    const reject = await call("/api/admin/submissions", {
+      method: "PATCH", cookie: adminCookie,
+      body: { id: rejectedAppId, decision: "rejected", reason: "Rejected by isolated QA test." }
+    });
+    const rd = await json(reject);
+    check(reject.status === 200 && rd.ok && rd.app.status === "rejected", "Admin rejection failed.");
+    const detail = await call("/api/apps?app_id=" + encodeURIComponent(rejectedAppId));
+    const list = await call("/api/apps"); const ld = await json(list);
+    const mine = await call("/api/submissions?my_apps=1", { cookie: userCookie }); const md = await json(mine);
+    check(detail.status === 404 && !ld.apps.some(x => x.id === rejectedAppId) && mine.status === 200 && md.apps.some(x => x.id === rejectedAppId && x.status === "rejected"), "Rejected app visibility/status is incorrect.");
+  });
+
+  await test("admin announcement creation and public/admin listing work", async () => {
+    const userPost = await call("/api/apps", {
+      method: "POST", cookie: userCookie,
+      body: { type: "announcement", title: "Not Allowed", body: "Ordinary user must not create announcement." }
+    });
+    const invalid = await call("/api/apps", {
+      method: "POST", cookie: adminCookie,
+      body: { type: "announcement", title: "x", body: "x" }
+    });
+    const cross = await call("/api/apps", {
+      method: "POST", cookie: adminCookie,
+      body: { type: "announcement", title: "QA HTTP Extended blocked", body: "Cross origin test." },
+      headers: { Origin: "https://attacker.invalid" }
+    });
+    check(userPost.status === 401 && invalid.status === 400 && cross.status === 403, "Announcement role/input/origin guard failed.");
+    const title = "QA HTTP Extended " + run;
+    const create = await call("/api/apps", {
+      method: "POST", cookie: adminCookie,
+      body: { type: "announcement", title, body: "Synthetic public notice for isolated QA only." }
+    });
+    const cd = await json(create); const announcementId = cd.announcement ? cd.announcement.id : "";
+    if (announcementId) announcementIds.push(announcementId);
+    check(create.status === 201 && cd.ok && announcementId && cd.announcement.published === true, "Admin announcement creation failed.");
+    const adminList = await call("/api/apps?announcements=1&admin=1", { cookie: adminCookie }); const ad = await json(adminList);
+    const publicList = await call("/api/apps?announcements=1"); const pd = await json(publicList);
+    const forbidden = await call("/api/apps?announcements=1&admin=1", { cookie: userCookie });
+    check(adminList.status === 200 && ad.announcements.some(x => x.id === announcementId) &&
+      publicList.status === 200 && pd.announcements.some(x => x.id === announcementId) &&
+      forbidden.status === 401, "Announcement visibility or access control failed.");
+  });
+
+  await test("review and report APIs reject malformed IDs, ratings, reasons and emails", async () => {
+    const invalidReviews = await call("/api/apps?reviews=1&app_id=bad");
+    const invalidRating = await call("/api/apps", {
+      method: "POST", cookie: userCookie,
+      body: { app_id: publishedAppId, rating: 0, review_text: "Invalid rating." }
+    });
+    const invalidReportId = await call("/api/apps", {
+      method: "POST",
+      body: { type: "report", app_id: "bad", reason: "This reason is sufficiently long." }
+    });
+    const shortReport = await call("/api/apps", {
+      method: "POST",
+      body: { type: "report", app_id: publishedAppId, reason: "short" }
+    });
+    const badEmail = await call("/api/apps", {
+      method: "POST",
+      body: { type: "report", app_id: publishedAppId, reason: "A valid enough report reason.", reporter_email: "not-an-email" }
+    });
+    check(invalidReviews.status === 400 && invalidRating.status === 400 &&
+      invalidReportId.status === 400 && shortReport.status === 400 && badEmail.status === 400,
+      "Review/report validation accepted malformed values.");
+  });
+
+  await test("admin user status rejects malformed IDs/status and cross-origin updates", async () => {
+    const invalid = await call("/api/admin/users", {
+      method: "PATCH", cookie: adminCookie, body: { id: "bad", status: "admin" }
+    });
+    const cross = await call("/api/admin/users", {
+      method: "PATCH", cookie: adminCookie,
+      body: { id: "00000000-0000-4000-8000-000000000000", status: "suspended" },
+      headers: { Origin: "https://attacker.invalid" }
+    });
+    const method = await call("/api/apps", { method: "PUT", body: {} });
+    check(invalid.status === 400 && cross.status === 403 && method.status === 405, "Admin update or method guard failed.");
+  });
+
+  await test("login rate limit returns 429 after six failures", async () => {
+    const target = "qa-nonexistent-" + run + "@example.invalid";
+    for (let i = 0; i < 6; i++) {
+      const r = await call("/api/auth/login", {
+        method: "POST",
+        body: { email: target, password: "incorrect-password" },
+        headers: { "x-real-ip": "198.51.100.71" }
+      });
+      check(r.status === 401, "Login was blocked before six failed attempts.");
+    }
+    const blocked = await call("/api/auth/login", {
+      method: "POST",
+      body: { email: target, password: "incorrect-password" },
+      headers: { "x-real-ip": "198.51.100.71" }
+    });
+    const d = await json(blocked);
+    check(blocked.status === 429 && Number(d.retry_after) > 0, "Login limit did not return 429.");
+  });
+
+  await test("registration rate limit returns 429 after six duplicate attempts", async () => {
+    for (let i = 0; i < 6; i++) {
+      const r = await call("/api/auth/register", {
+        method: "POST",
+        body: { name: "QA Duplicate", email, password },
+        headers: { "x-real-ip": "198.51.100.72" }
+      });
+      check(r.status === 409, "Duplicate registration should return 409 before rate limit.");
+    }
+    const blocked = await call("/api/auth/register", {
+      method: "POST",
+      body: { name: "QA Duplicate", email, password },
+      headers: { "x-real-ip": "198.51.100.72" }
+    });
+    const d = await json(blocked);
+    check(blocked.status === 429 && Number(d.retry_after) > 0, "Registration limit did not return 429.");
+  });
+
+  await test("submission rate limit returns 429", async () => {
+    let blocked = false;
+    for (let i = 0; i < 12; i++) {
+      const r = await call("/api/submissions", {
+        method: "POST", cookie: userCookie,
+        body: { name: "x", category: "invalid", version: "", download_url: "http://127.0.0.1/a.apk" }
+      });
+      if (r.status === 429) { blocked = true; break; }
+      check(r.status === 400, "Invalid submission did not return 400 before rate limit.");
+    }
+    check(blocked, "Submission limit did not return 429.");
+  });
+
+  await test("review rate limit returns 429", async () => {
+    let blocked = false;
+    for (let i = 0; i < 12; i++) {
+      const r = await call("/api/apps", {
+        method: "POST", cookie: userCookie,
+        body: { app_id: publishedAppId, rating: 0, review_text: "Invalid rating for rate-limit test." }
+      });
+      if (r.status === 429) { blocked = true; break; }
+      check(r.status === 400, "Invalid review did not return 400 before rate limit.");
+    }
+    check(blocked, "Review limit did not return 429.");
+  });
+
+  await test("report rate limit returns 429 after five reports", async () => {
+    for (let i = 0; i < 5; i++) {
+      const r = await call("/api/apps", {
+        method: "POST",
+        headers: { "x-real-ip": "198.51.100.73" },
+        body: { type: "report", app_id: publishedAppId, reason: "Synthetic report number " + (i + 1) + " for rate limit.", reporter_email: email }
+      });
+      check(r.status === 201, "Report was blocked before five requests.");
+    }
+    const blocked = await call("/api/apps", {
+      method: "POST",
+      headers: { "x-real-ip": "198.51.100.73" },
+      body: { type: "report", app_id: publishedAppId, reason: "Synthetic sixth report for rate limit.", reporter_email: email }
+    });
+    const d = await json(blocked);
+    check(blocked.status === 429 && Number(d.retry_after) > 0, "Report limit did not return 429.");
+  });
+
+  await test("download rate limit returns 429 after thirty requests", async () => {
+    const missingId = "00000000-0000-4000-8000-000000000000";
+    for (let i = 0; i < 30; i++) {
+      const r = await call("/api/apps?download_id=" + missingId, {
+        headers: { "x-real-ip": "198.51.100.74" }
+      });
+      check(r.status === 404, "Download was blocked before thirty attempts.");
+    }
+    const blocked = await call("/api/apps?download_id=" + missingId, {
+      headers: { "x-real-ip": "198.51.100.74" }
+    });
+    const d = await json(blocked);
+    check(blocked.status === 429 && Number(d.retry_after) > 0, "Download limit did not return 429.");
+  });
+
+  console.log("Extended HTTP QA passed: " + results.length + " test groups.");
+} finally {
+  try {
+    const r = await call("/__qa/cleanup", {
+      method: "POST",
+      body: { owner_email: email, announcement_ids: announcementIds }
+    });
+    const d = await json(r);
+    if (r.status !== 200 || !d.ok || Number(d.remaining && d.remaining.users) !== 0 || Number(d.remaining && d.remaining.apps) !== 0) {
+      cleanupError = new Error("Extended QA cleanup could not be verified.");
+    } else {
+      console.log("CLEANUP: extended QA users, apps, reports, announcements, S3 objects and rate limits cleaned.");
+    }
+  } catch {
+    cleanupError = new Error("Extended QA cleanup request failed.");
+  }
+  if (cleanupError) throw cleanupError;
+}
