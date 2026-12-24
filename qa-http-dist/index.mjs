@@ -55938,9 +55938,12 @@ async function handler5(req, res) {
         return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0627\u06CC\u0644 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
       }
       if (!downloadLimit.allowed) return json(res, 429, { error: "\u062A\u0639\u062F\u0627\u062F \u062F\u0631\u06CC\u0627\u0641\u062A\u200C\u0647\u0627 \u062F\u0631 \u0627\u06CC\u0646 \u0628\u0627\u0632\u0647 \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A\u061B \u06A9\u0645\u06CC \u0628\u0639\u062F \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.", retry_after: downloadLimit.retryAfterSeconds });
-      const found = await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
+      const found = await sql`SELECT id,apk_object_key,apk_sha256 FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
       if (!found.length || !found[0].apk_object_key) return json(res, 404, { error: "\u0641\u0627\u06CC\u0644 \u062F\u0627\u0646\u0644\u0648\u062F \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
       const stored = found[0].apk_object_key;
+      const apkSha256 = String(found[0].apk_sha256 || "").trim().toLowerCase();
+      if (!/^[0-9a-f]{64}$/.test(apkSha256)) return json(res, 409, { error: "\u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0641\u0627\u06CC\u0644 \u0647\u0646\u0648\u0632 \u0627\u062B\u0631 \u0627\u0646\u06AF\u0634\u062A \u0645\u0639\u062A\u0628\u0631 SHA-256 \u062B\u0628\u062A \u0646\u0634\u062F\u0647 \u0627\u0633\u062A\u061B \u0645\u062F\u06CC\u0631 \u0628\u0627\u06CC\u062F \u0641\u0627\u06CC\u0644 \u0631\u0627 \u062F\u0648\u0628\u0627\u0631\u0647 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u062F." });
+      res.setHeader("X-APK-SHA256", apkSha256);
       if (validReleaseUrl(stored)) {
         let upstream;
         try {
@@ -56079,7 +56082,7 @@ async function handler5(req, res) {
     }
     if (appId) {
       if (!UUID2.test(appId)) return json(res, 400, { error: "\u0634\u0646\u0627\u0633\u0647 \u0628\u0631\u0646\u0627\u0645\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
-      const rows2 = await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,
+      const rows2 = await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,a.apk_sha256,
     COALESCE(bp.developer_name,bp.business_name,u.display_name,'تیم افغان مارکت') AS developer_name,
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
     (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count,
@@ -56087,7 +56090,7 @@ async function handler5(req, res) {
     FROM apps a LEFT JOIN users u ON u.id=a.owner_id LEFT JOIN business_profiles bp ON bp.user_id=a.owner_id WHERE a.id=${appId} AND a.status='published' LIMIT 1`;
       if (!rows2.length) return json(res, 404, { error: "\u0627\u06CC\u0646 \u0628\u0631\u0646\u0627\u0645\u0647 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
       const { apk_object_key, ...app } = rows2[0];
-      const downloadAvailable = Boolean(apk_object_key) && (!/^https?:\/\//i.test(apk_object_key) || validReleaseUrl(apk_object_key));
+      const downloadAvailable = Boolean(apk_object_key) && /^[0-9a-f]{64}$/i.test(String(app.apk_sha256 || "")) && (!/^https?:\/\//i.test(apk_object_key) || validReleaseUrl(apk_object_key));
       return json(res, 200, { app: { ...app, download_available: downloadAvailable } });
     }
     const category = String(req.query?.category || "").trim(), search = String(req.query?.q || "").trim().slice(0, 100);
@@ -56104,7 +56107,7 @@ async function handler5(req, res) {
     CASE WHEN ${sort}='rating' THEN COALESCE((SELECT AVG(r2.rating) FROM app_reviews r2 WHERE r2.app_id=a.id),0) END DESC,
     a.created_at DESC LIMIT ${limit} OFFSET ${offset}`;
     return json(res, 200, { apps: rows.map((a6) => {
-      const available = Boolean(a6.apk_object_key) && (!/^https?:\/\//i.test(a6.apk_object_key) || validReleaseUrl(a6.apk_object_key));
+      const available = Boolean(a6.apk_object_key) && /^[0-9a-f]{64}$/i.test(String(a6.apk_sha256 || "")) && (!/^https?:\/\//i.test(a6.apk_object_key) || validReleaseUrl(a6.apk_object_key));
       const { apk_object_key, ...app } = a6;
       return { ...app, download_available: available, download_url: `/api/apps?download_id=${encodeURIComponent(a6.id)}` };
     }) });
@@ -56678,11 +56681,42 @@ function storageClient2() {
 async function hashStoredObject(client, params) {
   const result = await client.send(new import_client_s32.GetObjectCommand(params));
   if (!result.Body) throw new Error("Stored object body is missing.");
-  const bytes = Buffer.from(await result.Body.transformToByteArray());
-  return {
-    size: bytes.length,
-    sha256: createHash8("sha256").update(bytes).digest("hex")
-  };
+  const hash2 = createHash8("sha256");
+  const header = Buffer.alloc(4);
+  let size = 0;
+  for await (const chunk of result.Body) {
+    const bytes = Buffer.from(chunk);
+    if (size < 4) bytes.copy(header, size, 0, Math.min(bytes.length, 4 - size));
+    size += bytes.length;
+    hash2.update(bytes);
+  }
+  return { size, sha256: hash2.digest("hex"), header };
+}
+async function hashBlobObject(blob) {
+  if (!blob?.stream) throw new Error("Private APK blob is missing.");
+  const reader = blob.stream.getReader();
+  const hash2 = createHash8("sha256");
+  const header = Buffer.alloc(4);
+  let size = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const bytes = Buffer.from(value);
+      if (size < 4) bytes.copy(header, size, 0, Math.min(bytes.length, 4 - size));
+      size += bytes.length;
+      hash2.update(bytes);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+    }
+  }
+  return { size, sha256: hash2.digest("hex"), header };
+}
+function validSha256(value) {
+  return typeof value === "string" && /^[0-9a-f]{64}$/i.test(value);
 }
 function validObjectKey(value) {
   return /^(?:apks|s3-apks)\/[a-zA-Z0-9_./-]+\.apk$/i.test(value) && !value.includes("..") && !value.startsWith("/") && !value.includes("\\");
@@ -56890,17 +56924,14 @@ async function handler9(req, res) {
         ContentType: "application/vnd.android.package-archive",
         Metadata: { uploadedby: admin.email.toLowerCase() }
       }));
-      let integrityCheck = null;
-      if (process.env.QA_VERIFY_S3_CONTENT === "true") {
-        const [stagingIntegrity, publishedIntegrity] = await Promise.all([
-          hashStoredObject(client, params),
-          hashStoredObject(client, { Bucket: process.env.S3_BUCKET, Key: finalObjectKey })
-        ]);
-        if (stagingIntegrity.size !== publishedIntegrity.size || stagingIntegrity.sha256 !== publishedIntegrity.sha256) {
-          throw new Error("Staged and published S3 object contents do not match.");
-        }
-        integrityCheck = { verified: true, size: stagingIntegrity.size, sha256: stagingIntegrity.sha256 };
+      const [stagingIntegrity, publishedIntegrity] = await Promise.all([
+        hashStoredObject(client, params),
+        hashStoredObject(client, { Bucket: process.env.S3_BUCKET, Key: finalObjectKey })
+      ]);
+      if (stagingIntegrity.size !== size || publishedIntegrity.size !== size || stagingIntegrity.sha256 !== publishedIntegrity.sha256 || !isApkZipHeader(publishedIntegrity.header)) {
+        throw new Error("Staged and published APK contents failed full integrity verification.");
       }
+      const integrityCheck = { verified: true, size: publishedIntegrity.size, sha256: publishedIntegrity.sha256 };
       try {
         await client.send(new import_client_s32.DeleteObjectCommand(params));
         stagingDeleted = true;
@@ -56915,9 +56946,9 @@ async function handler9(req, res) {
         finalObjectKey = null;
         return json(res, 409, { error: "\u0627\u06CC\u0646 \u0641\u0627\u06CC\u0644 \u0642\u0628\u0644\u0627\u064B \u0628\u0647 \u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0627\u0641\u0632\u0648\u062F\u0647 \u0634\u062F\u0647 \u0627\u0633\u062A." });
       }
-      const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
-        VALUES (${name2}, ${description2}, ${category2}, ${version2}, ${finalObjectKey}, 'published', now(), ${size})
-        RETURNING id, name, category, version, status, created_at`;
+      const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, apk_sha256, status, reviewed_at, file_size)
+        VALUES (${name2}, ${description2}, ${category2}, ${version2}, ${finalObjectKey}, ${integrityCheck.sha256}, 'published', now(), ${size})
+        RETURNING id, name, category, version, status, created_at, apk_sha256`;
       appCreated = true;
       let auditRecorded = true;
       try {
@@ -56964,6 +56995,9 @@ async function handler9(req, res) {
     const category2 = req.body?.category == null ? null : String(req.body.category).trim().slice(0, 40);
     const version2 = req.body?.version == null ? null : String(req.body.version).trim().slice(0, 40);
     const downloadUrl2 = req.body?.download_url == null ? null : String(req.body.download_url).trim();
+    const apkSha2562 = req.body?.apk_sha256 == null ? null : String(req.body.apk_sha256).trim().toLowerCase();
+    if (apkSha2562 !== null && !validSha256(apkSha2562)) return json(res, 400, { error: "\u0627\u062B\u0631 \u0627\u0646\u06AF\u0634\u062A SHA-256 \u0628\u0627\u06CC\u062F \u062F\u0642\u06CC\u0642\u0627\u064B \u06F6\u06F4 \u0631\u0642\u0645 \u0647\u06AF\u0632\u0627\u062F\u0633\u06CC\u0645\u0627\u0644 \u0628\u0627\u0634\u062F." });
+    if ((downloadUrl2 !== null || status === "published") && !apkSha2562) return json(res, 400, { error: "\u0628\u0631\u0627\u06CC \u0627\u0646\u062A\u0634\u0627\u0631 \u06CC\u0627 \u062A\u063A\u06CC\u06CC\u0631 \u0641\u0627\u06CC\u0644\u060C \u0645\u0642\u062F\u0627\u0631 SHA-256 \u0645\u0639\u062A\u0628\u0631 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
     if (name2 !== null && !name2 || category2 !== null && !category2 || version2 !== null && !version2) {
       return json(res, 400, { error: "\u0646\u0627\u0645\u060C \u062F\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC \u0648 \u0646\u0633\u062E\u0647 \u0646\u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u0646\u062F \u062E\u0627\u0644\u06CC \u0628\u0627\u0634\u0646\u062F." });
     }
@@ -56977,6 +57011,7 @@ async function handler9(req, res) {
         category = COALESCE(${category2}::varchar(40), category),
         version = COALESCE(${version2}::varchar(40), version),
         apk_object_key = COALESCE(${downloadUrl2}::text, apk_object_key),
+        apk_sha256 = COALESCE(${apkSha2562}::char(64), apk_sha256),
         status = COALESCE(${status}::varchar(20), status),
         reviewed_at = CASE WHEN ${status}::varchar(20) IS NULL THEN reviewed_at ELSE now() END
         WHERE id = ${id}::uuid
@@ -57001,6 +57036,7 @@ async function handler9(req, res) {
   const version = String(req.body?.version || "").trim().slice(0, 40);
   const objectKey = String(req.body?.object_key || "").trim();
   const downloadUrl = String(req.body?.download_url || "").trim();
+  let apkSha256 = String(req.body?.apk_sha256 || "").trim().toLowerCase();
   if (!name || !category || !version || !objectKey && !downloadUrl) {
     return json(res, 400, { error: "\u0646\u0627\u0645\u060C \u062F\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC\u060C \u0646\u0633\u062E\u0647 \u0648 \u0641\u0627\u06CC\u0644 APK \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
   }
@@ -57012,9 +57048,17 @@ async function handler9(req, res) {
   }
   const storedValue = objectKey || downloadUrl;
   try {
-    const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at)
-      VALUES (${name}, ${description}, ${category}, ${version}, ${storedValue}, 'published', now())
-      RETURNING id, name, category, version, status, created_at`;
+    if (objectKey) {
+      const blob = await get2(objectKey, { access: "private" });
+      const integrity = await hashBlobObject(blob);
+      if (!isApkZipHeader(integrity.header) || integrity.size < 4) return json(res, 400, { error: "\u0641\u0627\u06CC\u0644 \u062E\u0635\u0648\u0635\u06CC \u0633\u0627\u062E\u062A\u0627\u0631 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u062F\u0627\u0631\u062F." });
+      apkSha256 = integrity.sha256;
+    } else if (!validSha256(apkSha256)) {
+      return json(res, 400, { error: "\u0628\u0631\u0627\u06CC \u0641\u0627\u06CC\u0644 GitHub Releases \u0645\u0642\u062F\u0627\u0631 SHA-256 \u0645\u0639\u062A\u0628\u0631 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
+    }
+    const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, apk_sha256, status, reviewed_at)
+      VALUES (${name}, ${description}, ${category}, ${version}, ${storedValue}, ${apkSha256}, 'published', now())
+      RETURNING id, name, category, version, status, created_at, apk_sha256`;
     await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name, storage: objectKey ? "private_object" : "github_release" })}::jsonb)`;
     return json(res, 201, { ok: true, app: rows[0] });
