@@ -85,7 +85,7 @@ for (const [name, url] of routes) {
   const errors = [];
   const requests = [];
   page.on('pageerror', error => errors.push(error.message));
-  if (name === 'admin') page.on('dialog', dialog => dialog.accept());
+  if (name === 'admin') page.on('dialog', dialog => dialog.type === 'prompt' ? dialog.accept('a'.repeat(64)) : dialog.accept());
   await installMocks(page, { requests });
   await page.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 45000 });
   await page.waitForTimeout(700);
@@ -268,6 +268,8 @@ for (const [name, url] of routes) {
   if (!(await page.locator('#reviewMessage').innerText()).includes('نظر آزمایشی ثبت شد')) failures.push('app review form did not show success');
   await page.evaluate(() => window.AfghanMarketDownloadState('installed', 100));
   if (!(await page.locator('#download').getAttribute('class')).includes('installed')) failures.push('installed download state was not applied');
+  await page.evaluate(() => window.AfghanMarketDownloadState('cancelled', 0));
+  if (!(await page.locator('#download').innerText()).includes('دانلود لغو شد')) failures.push('cancelled download state was not shown');
   await page.evaluate(() => window.AfghanMarketDownloadState('paused', 47, 1048576, 10485760, 0));
   if (!(await page.locator('#downloadHint').innerText()).includes('خودکار')) failures.push('paused download state did not explain automatic resume');
   await page.evaluate(() => window.AfghanMarketDownloadState('downloading', 47, 1048576, 10485760, 524288));
