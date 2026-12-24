@@ -56137,7 +56137,18 @@ async function handler6(req, res) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["active", "suspended"].includes(status))
     return json(res, 400, { error: "\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062A\u063A\u06CC\u06CC\u0631 \u0648\u0636\u0639\u06CC\u062A \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
   try {
-    const rows = await sql`UPDATE users SET status = ${status} WHERE id = ${id} AND role <> 'admin' RETURNING id, status`;
+    const rows = await sql`WITH updated AS (
+        UPDATE users SET status = ${status}
+        WHERE id = ${id} AND role <> 'admin'
+        RETURNING id, status
+      ),
+      revoked AS (
+        UPDATE auth_sessions SET revoked_at = now()
+        WHERE user_id IN (SELECT id FROM updated)
+          AND ${status} = 'suspended' AND revoked_at IS NULL
+        RETURNING jti
+      )
+      SELECT id, status FROM updated`;
     if (!rows.length) return json(res, 404, { error: "\u06A9\u0627\u0631\u0628\u0631 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
     await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'user_status_changed', 'user', ${id}, ${JSON.stringify({ status })}::jsonb)`;
@@ -56823,7 +56834,14 @@ async function handler9(req, res) {
       } catch {
       }
       const duplicate = await sql`SELECT id FROM apps WHERE apk_object_key = ${finalObjectKey} LIMIT 1`;
-      if (duplicate.length) return json(res, 409, { error: "\u0627\u06CC\u0646 \u0641\u0627\u06CC\u0644 \u0642\u0628\u0644\u0627\u064B \u0628\u0647 \u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0627\u0641\u0632\u0648\u062F\u0647 \u0634\u062F\u0647 \u0627\u0633\u062A." });
+      if (duplicate.length) {
+        try {
+          await client.send(new import_client_s32.DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: finalObjectKey }));
+        } catch {
+        }
+        finalObjectKey = null;
+        return json(res, 409, { error: "\u0627\u06CC\u0646 \u0641\u0627\u06CC\u0644 \u0642\u0628\u0644\u0627\u064B \u0628\u0647 \u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0627\u0641\u0632\u0648\u062F\u0647 \u0634\u062F\u0647 \u0627\u0633\u062A." });
+      }
       const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
         VALUES (${name2}, ${description2}, ${category2}, ${version2}, ${finalObjectKey}, 'published', now(), ${size})
         RETURNING id, name, category, version, status, created_at`;
