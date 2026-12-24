@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const migration=fs.readFileSync("migrations/20261224_monetization_ledger.sql","utf8");
+const adminApi=fs.readFileSync("api/admin/monetization.js","utf8");
+const walletApi=fs.readFileSync("api/wallet.js","utf8");
+const adsApi=fs.readFileSync("api/ads.js","utf8");
+const referralsApi=fs.readFileSync("api/referrals.js","utf8");
+const adminHtml=fs.readFileSync("admin.html","utf8");
+const walletHtml=fs.readFileSync("wallet.html","utf8");
+
+for(const source of ["ads_banner","ads_video","app_sale_commission","featured_listing","subscription","business_promotion","paid_service","affiliate"]) assert(migration.includes("'"+source+"'"),"missing revenue source "+source);
+assert.match(migration,/idempotency_key[^\n]*UNIQUE/i,"financial transactions need unique idempotency keys");
+assert.match(migration,/prevent_wallet_ledger_mutation/i,"wallet ledger must be append-only");
+assert.match(migration,/confirm_monetization_transaction/i,"server-side confirmation function is required");
+assert.match(migration,/REVOKE ALL ON FUNCTION confirm_monetization_transaction/i,"confirmation function must not be public");
+assert.match(migration,/UNIQUE INDEX IF NOT EXISTS wallet_ledger_platform_entry_uq/i,"platform ledger credits must be idempotent");
+assert.match(migration,/CREATE TABLE IF NOT EXISTS payout_requests/i,"payout requests table is required");
+assert.match(migration,/CREATE TABLE IF NOT EXISTS ad_campaigns/i,"ad campaigns table is required");
+assert.match(migration,/CREATE TABLE IF NOT EXISTS affiliate_codes/i,"affiliate code table is required");
+assert.match(adminApi,/requireAdmin\(req\)/,"admin endpoint must require an authenticated admin");
+assert.match(adminApi,/sameOrigin\(req\)/,"admin writes must enforce same-origin");
+assert.match(adminApi,/confirm_monetization_transaction/i,"income must be confirmed server-side");
+assert.match(adminApi,/status='confirmed'/i,"benefits must depend on confirmed transactions");
+assert.match(adminApi,/status='approved'|status=\$\{status\}/i,"payout review must be server-side");
+assert.doesNotMatch(adminApi,/status\s*=\s*['"]paid['"]/i,"admin must not mark payouts as paid without a payout provider");
+assert.match(walletApi,/hasActiveAuthSession/i,"wallet API must verify the active user session");
+assert.match(walletApi,/earned.value-reserved.value>=/i,"payout requests must be limited to available balance");
+assert.match(walletApi,/sameOrigin\(req\)/,"wallet writes must enforce same-origin");
+assert.match(adsApi,/t.status='confirmed'/i,"only paid and confirmed ads may be served");
+assert.match(adsApi,/ON CONFLICT\(campaign_id,event_type,event_key\) DO NOTHING/i,"ad events must be idempotent");
+assert.match(referralsApi,/hasActiveAuthSession/i,"affiliate referral endpoints must require user authentication");
+assert.match(adminHtml,/id="page-monetization"/,"admin monetization page must be present");
+assert.match(adminHtml,/id="moneyTransactions"/,"admin financial transaction history must be present");
+assert.match(walletHtml,/id="payoutForm"/,"user wallet must support payout requests");
+assert.match(walletHtml,/هیچ انتقال بانکی انجام نمی‌شود/,"wallet must clearly state that real payouts are disabled");
+console.log("Monetization contract checks passed: 8 sources, append-only ledger, server-side confirmation, idempotency, admin auth, user wallet, payout reserve, paid-ad gating.");
