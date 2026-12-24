@@ -114,7 +114,7 @@ export default async function handler(req,res) {
 
     if (req.method==="POST" && body.action==="campaign.create") {
       const title=String(body.title||"").trim(),format=String(body.format||""),url=String(body.target_url||"").trim(),creative=String(body.creative_url||"").trim(),budget=Number(body.budget_minor),currency=String(body.currency||"AFN").toUpperCase();
-      if (title.length<3||title.length>140||!["banner","video","business"].includes(format)||!/^https:\/\//i.test(url)||(creative&&!/^https:\/\//i.test(creative))||!safeInt(budget,1)||!CURRENCIES.has(currency))
+      if (title.length<3||title.length>140||!["banner","video","business"].includes(format)||!/^https:\/\//i.test(url)||(creative&&!/^https:\/\//i.test(creative))||(["banner","video"].includes(format)&&!creative)||!safeInt(budget,1)||!CURRENCIES.has(currency))
         return json(res,400,{error:"مشخصات کمپین تبلیغاتی معتبر نیست."});
       const rows=await sql`INSERT INTO ad_campaigns(title,format,body,creative_url,target_url,budget_minor,currency,status) VALUES(${title},${format},${String(body.body||"").slice(0,500)},${creative||null},${url},${budget},${currency},'pending_payment') RETURNING id,title,format,budget_minor,currency,status`;
       await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'ad_campaign_created','ad_campaign',${rows[0].id},${JSON.stringify({format,budget_minor:budget,currency})}::jsonb)`;
