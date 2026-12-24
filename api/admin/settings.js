@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { json, method, sameOrigin } from "../../lib/server/http.js";
 import { requireAdmin } from "../../lib/server/admin.js";
+import { enforceAdminRateLimit } from "../../lib/server/admin-rate-limit.js";
 
 const defaults = {
   store_name: "افغان مارکت",
@@ -19,11 +20,15 @@ export default async function handler(req, res) {
 
   try {
     const sql = neon(databaseUrl);
+    if (req.method === "POST" && !sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ معتبر نیست." });
+    let limit;
+    try { limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "settings-read" : "settings-write", req.method === "GET" ? 60 : 12, 60); }
+    catch { return json(res, 503, { error: "سامانهٔ محدودیت درخواست مدیر موقتاً در دسترس نیست." }); }
+    if (!limit.allowed) return json(res, 429, { error: "درخواست‌های مدیریتی بیش از حد مجاز است.", retry_after: limit.retryAfterSeconds });
     if (req.method === "GET") {
       const rows = await sql`SELECT settings FROM store_settings WHERE id = 1`;
       return json(res, 200, { settings: { ...defaults, ...(rows[0]?.settings || {}) } });
     }
-    if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ معتبر نیست." });
     const input = typeof req.body === "object" && req.body ? req.body : {};
     const settings = {
       store_name: String(input.store_name || defaults.store_name).trim().slice(0, 80),
