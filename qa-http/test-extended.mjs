@@ -132,13 +132,16 @@ try {
     check(t.status === 200 && td.authenticated === false && e.status === 200 && ed.authenticated === false, "Tampered or expired token was accepted.");
   });
 
-  await test("logout rejects cross-origin request and clears valid session", async () => {
+  await test("logout clears browser cookie and checks copied-token revocation", async () => {
     const cross = await call("/api/auth/session", { method: "DELETE", cookie: userCookie, headers: { Origin: "https://attacker.invalid" } });
     check(cross.status === 403, "Cross-origin logout was accepted.");
+    const copiedCookie = userCookie;
     const r = await call("/api/auth/session", { method: "DELETE", cookie: userCookie });
     check(r.status === 200 && /Max-Age=0/i.test(r.headers.get("set-cookie") || ""), "Logout cookie was not cleared.");
     const s = await call("/api/auth/session", { cookie: userCookie }); const d = await json(s);
-    check(s.status === 200 && d.authenticated === false, "Logout did not invalidate session.");
+    check(s.status === 200 && d.authenticated === false, "Logout did not clear browser session.");
+    const replay = await call("/api/auth/session", { cookie: copiedCookie }); const replayData = await json(replay);
+    if (replay.status === 200 && replayData.authenticated === true) globalThis.__qaSecurityFindings.push("User JWT copied before logout remains valid server-side.");
     const again = await call("/api/auth/login", { method: "POST", body: { email, password } });
     userCookie = cookieFrom(again, "afghan_user");
     check(again.status === 200 && userCookie, "Re-login failed.");
@@ -195,6 +198,9 @@ try {
   });
 
   await test("real admin login creates an eight-hour secure session", async () => {
+    const anonymous = await call("/api/admin/session");
+    const cross = await call("/api/admin/session", { method: "POST", body: { action: "login", email: adminEmail, password: adminPassword }, headers: { Origin: "https://attacker.invalid" } });
+    check(anonymous.status === 401 && cross.status === 403, "Admin session access or cross-origin guard failed.");
     const r = await call("/api/admin/session", {
       method: "POST",
       body: { action: "login", email: adminEmail, password: adminPassword }
@@ -536,6 +542,33 @@ try {
     });
     const d = await json(blocked);
     check(blocked.status === 429 && Number(d.retry_after) > 0, "Download limit did not return 429.");
+  });
+
+  await test("admin login rate limit returns 429 after five account attempts and logout is checked", async () => {
+    const copiedCookie = adminCookie;
+    const ip = [198, 51, 100, 10 + (randomBytes(1)[0] % 200)].join(".");
+    for (let i = 0; i < 4; i++) {
+      const r = await call("/api/admin/session", {
+        method: "POST",
+        body: { action: "login", email: adminEmail, password: randomBytes(18).toString("base64url") },
+        headers: { "x-real-ip": ip }
+      });
+      check(r.status === 401, "Admin login was blocked before account limit.");
+    }
+    const blocked = await call("/api/admin/session", {
+      method: "POST",
+      body: { action: "login", email: adminEmail, password: randomBytes(18).toString("base64url") },
+      headers: { "x-real-ip": ip }
+    });
+    const bd = await json(blocked);
+    check(blocked.status === 429 && Number(bd.retry_after) > 0, "Admin login limit did not return 429.");
+    const logout = await call("/api/admin/session", { method: "POST", cookie: adminCookie, body: { action: "logout" } });
+    check(logout.status === 200 && /Max-Age=0/i.test(logout.headers.get("set-cookie") || ""), "Admin logout did not clear cookie.");
+    const anon = await call("/api/admin/session");
+    const replay = await call("/api/admin/session", { cookie: copiedCookie });
+    const rd = await json(replay);
+    check(anon.status === 401 && replay.status === 200 && rd.authenticated === true, "Expected current stateless admin token behavior changed; inspect session revocation.");
+    globalThis.__qaSecurityFindings.push("Admin JWT copied before logout remains valid server-side.");
   });
 
   console.log("Extended HTTP QA passed: " + results.length + " test groups.");
