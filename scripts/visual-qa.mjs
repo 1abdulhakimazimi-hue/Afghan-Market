@@ -45,18 +45,26 @@ async function installMocks(page, options = {}) {
     };
     await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: icons[name] || icons['whatsapp.svg'] });
   });
-  await page.route('**/api/**', async route => {
+  let qaSubmissionStatus = 'pending';\n  let qaSubmissionSha = null;\n  await page.route('**/api/**', async route => {
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
     let data = {};
     let body = {};
     try { body = req.postDataJSON() || {}; } catch {}
-    requests.push({ method: req.method(), path: p, body });
+    const requestRecord = { method: req.method(), path: p, body };\n    requests.push(requestRecord);
     if (p === '/api/admin/session') data = { authenticated: true };
     else if (p === '/api/admin/overview') data = { stats: { total_downloads: 87500, published_apps: 42, total_users: 52300, pending_apps: 3, total_reports: 8 } };
     else if (p === '/api/admin/apps') data = req.method() === 'GET' ? { apps } : { ok: true, app: { id: 'qa-app', name: body.name || 'برنامه آزمایشی', status: 'published' } };
-    else if (p === '/api/admin/submissions') data = req.method() === 'GET' ? { submissions: [{ id: 'qa-submission', name: 'برنامه آزمایشی', owner_name: 'کاربر آزمایشی', category: 'ابزار', version: '1.0', file_size: 1024, screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'], status: 'pending' }] } : { ok: true };
+    else if (p === '/api/admin/submissions') {
+      if (req.method() === 'GET') data = { submissions: [{ id: '11111111-1111-4111-8111-111111111111', name: 'برنامه آزمایشی', owner_name: 'کاربر آزمایشی', category: 'ابزار', version: '1.0', file_size: 1024, screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'], status: qaSubmissionStatus }] };
+      else if (req.method() === 'PATCH' && body.decision === 'published' && /^[0-9a-f]{64}$/i.test(String(body.apk_sha256 || ''))) {
+        qaSubmissionStatus = 'published'; qaSubmissionSha = String(body.apk_sha256).toLowerCase();
+        data = { ok: true, app: { id: body.id, name: 'برنامه آزمایشی', status: qaSubmissionStatus, apk_sha256: qaSubmissionSha } };
+      } else if (req.method() === 'PATCH' && body.decision === 'rejected' && String(body.reason || '').trim()) {
+        qaSubmissionStatus = 'rejected'; data = { ok: true, app: { id: body.id, status: qaSubmissionStatus } };
+      } else { responseStatus = 400; data = { ok: false, error: 'invalid test approval payload' }; }
+    }
     else if (p === '/api/admin/users') data = req.method() === 'GET' ? { users: [{ id: 'qa-user', display_name: 'کاربر آزمایشی', email: 'qa@example.test', created_at: new Date().toISOString(), app_count: 1, status: 'active' }] } : { ok: true };
     else if (p === '/api/admin/reports') data = req.method() === 'GET' ? { reports: [{ id: 'qa-report', reporter_email: 'qa@example.test', app_name: 'برنامه آزمایشی', reason: 'گزارش آزمایشی برای بررسی دکمه‌های پنل.', created_at: new Date().toISOString(), status: 'open' }] } : { ok: true };
     else if (p === '/api/admin/settings') data = req.method() === 'GET' ? { settings: {} } : { ok: true, settings: body };
@@ -76,7 +84,7 @@ async function installMocks(page, options = {}) {
       if (url.searchParams.has('business_profile')) data = req.method() === 'POST' ? { ok: true, message: 'حساب تجاری آزمایشی ذخیره شد.', business: { business_name: body.business_name || 'تیم آزمایشی', developer_name: body.developer_name || 'سازنده آزمایشی', contact_email: body.contact_email || 'qa@example.test', status: 'active' } } : { business: { business_name: 'تیم آزمایشی', developer_name: 'سازنده آزمایشی', contact_email: 'qa@example.test', status: 'active' } };
       else data = req.method() === 'POST' ? { ok: true, message: 'درخواست آزمایشی ثبت شد.', submission: { id: 'qa-submission', status: 'pending' } } : { profile: { business_name: 'سازنده نمونه' }, apps: [] };
     }
-    await route.fulfill({ status: 200, contentType: 'application/json; charset=utf-8', body: JSON.stringify(data) });
+    await route.fulfill({ status: responseStatus, contentType: 'application/json; charset=utf-8', body: JSON.stringify(data) });\n    requestRecord.status = responseStatus;\n    requestRecord.response = data;
   });
 }
 
@@ -137,7 +145,16 @@ for (const [name, url] of routes) {
           await page.evaluate(() => { window.prompt = () => 'a'.repeat(64); window.confirm = () => true; });
           await page.locator('#subBody button').first().click();
           await page.waitForTimeout(150);
-          if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/submissions')) failures.push('admin submission approval action did not submit');
+          const approval = adminRequests.find(x => x.method === 'PATCH' && x.path === '/api/admin/submissions');
+          if (!approval) failures.push('admin submission approval action did not submit');
+          else {
+            if (approval.status !== 200) failures.push('admin approval PATCH returned ' + approval.status);
+            if (approval.body.id !== '11111111-1111-4111-8111-111111111111') failures.push('admin approval PATCH used an invalid submission id');
+            if (approval.body.decision !== 'published' || !/^[0-9a-f]{64}$/i.test(String(approval.body.apk_sha256 || ''))) failures.push('admin approval PATCH omitted the decision or SHA-256');
+            if (approval.response?.app?.status !== 'published' || approval.response?.app?.apk_sha256 !== 'a'.repeat(64)) failures.push('admin approval response did not confirm the published state and SHA-256');
+            const state = await page.evaluate(async () => (await (await fetch('/api/admin/submissions')).json()).submissions?.[0]?.status);
+            if (state !== 'published') failures.push('admin approval did not change the server-side test submission state');
+          }
         }
         if (section === 'users') {
           await page.locator('[data-user="qa-user"]').click();
