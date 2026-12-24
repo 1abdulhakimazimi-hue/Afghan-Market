@@ -243,3 +243,14 @@ CREATE TABLE IF NOT EXISTS ad_events (
  UNIQUE(campaign_id,event_type,event_key)
 );
 CREATE INDEX IF NOT EXISTS ad_events_campaign_date_idx ON ad_events(campaign_id,event_type,created_at DESC);
+
+-- One reusable invitation code per user; a code can create many referral records.
+CREATE TABLE IF NOT EXISTS affiliate_codes (
+ user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ referral_code VARCHAR(80) NOT NULL UNIQUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE affiliate_referrals DROP CONSTRAINT IF EXISTS affiliate_referrals_referral_code_key;
+CREATE INDEX IF NOT EXISTS affiliate_referrals_code_idx ON affiliate_referrals(referral_code,created_at DESC);
+ALTER TABLE monetization_transactions ADD COLUMN IF NOT EXISTS referred_user_id UUID REFERENCES users(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS monetization_transactions_referred_idx ON monetization_transactions(referred_user_id,created_at DESC);
