@@ -32,6 +32,7 @@ table{width:100%;border-collapse:collapse;min-width:500px;font-size:12px}th,td{t
 <section class="card"><div class="label">درآمد تأییدنشده</div><div class="value" id="unconfirmed">۰ ؋</div><div class="note">تا تأیید نهایی وارد کیف پول نمی‌شود</div></section>
 </div>
 <section class="section"><h2>گردش دفترکل</h2><div class="tablewrap"><table><thead><tr><th>تاریخ</th><th>منبع درآمد</th><th>شرح</th><th>مبلغ</th></tr></thead><tbody id="entries"></tbody></table><div id="entriesEmpty" class="empty" hidden>هنوز درآمد تأییدشده‌ای در کیف پول شما ثبت نشده است.</div></div></section>
+<section class="section"><h2>همکاری در فروش و معرفی دوستان</h2><div class="card"><p class="note">کد معرفی خود را به دیگران بدهید. پاداش فقط پس از خرید معتبر و تأییدشده محاسبه می‌شود.</p><div class="grid"><div><div class="label">کد معرفی شما</div><div class="value" id="referralCode">—</div><button class="nav" type="button" id="copyReferral">کپی کد</button></div><div><div class="label">معرفی‌ها</div><div class="value" id="referralCount">—</div></div><div><div class="label">خرید معتبر</div><div class="value" id="referralConverted">—</div></div></div><form id="applyReferral" style="margin-top:12px"><label for="referralInput">کد معرفی دوست</label><input id="referralInput" maxlength="80" required style="display:block;width:100%;padding:10px;border:1px solid #dfe7f1;border-radius:9px;margin:6px 0"><button class="nav" type="submit">ثبت کد معرفی</button><span id="referralMessage" class="note"></span></form></div></section>
 </div>
 </main>
 <script>
@@ -55,5 +56,9 @@ async function load(){
  }catch(e){el('status').className='error';el('status').textContent=e.message;}
 }
 load();
+async function loadReferrals(){try{const r=await fetch('/api/referrals',{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'کد معرفی دریافت نشد');el('referralCode').textContent=d.referral_code||'—';el('referralCount').textContent=String(d.referrals||0);el('referralConverted').textContent=String(d.converted||0);}catch(e){el('referralMessage').textContent=e.message;}}
+el('copyReferral').onclick=async()=>{try{await navigator.clipboard.writeText(el('referralCode').textContent);el('referralMessage').textContent='کد کپی شد.';}catch{el('referralMessage').textContent='کد را دستی انتخاب کنید.';}};
+el('applyReferral').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/referrals',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({referral_code:el('referralInput').value.trim()})}),d=await r.json();if(!r.ok)throw Error(d.error||'ثبت کد ناموفق بود');el('referralMessage').textContent=d.message||'کد ثبت شد.';el('applyReferral').reset();}catch(e){el('referralMessage').textContent=e.message;}};
+loadReferrals();
 </script>
 </body></html>
