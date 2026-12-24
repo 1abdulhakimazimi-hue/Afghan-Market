@@ -71,7 +71,24 @@ jobs:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           set +x
-          printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/afghan-market-release.jks"
+          python3 - <<'PY'
+          import base64, os, re
+          raw = os.environ["KEYSTORE_B64"].strip()
+          if raw.startswith("data:") and ";base64," in raw:
+              raw = raw.split(",", 1)[1]
+          raw = re.sub(r"\\s+", "", raw).replace("-", "+").replace("_", "/")
+          if not re.fullmatch(r"[A-Za-z0-9+/]*={0,2}", raw):
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid standard or URL-safe Base64; secret value was not printed.")
+          raw += "=" * (-len(raw) % 4)
+          try:
+              decoded = base64.b64decode(raw, validate=True)
+          except Exception:
+              raise SystemExit("ANDROID_KEYSTORE_BASE64 could not be decoded; secret value was not printed.")
+          if not decoded:
+              raise SystemExit("Decoded keystore is empty.")
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "afghan-market-release.jks"), "wb") as out:
+              out.write(decoded)
+          PY
           test -s "$RUNNER_TEMP/afghan-market-release.jks"
           chmod 600 "$RUNNER_TEMP/afghan-market-release.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/afghan-market-release.jks" >> "$GITHUB_ENV"
