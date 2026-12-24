@@ -57,7 +57,8 @@ BEGIN
  IF ROW(NEW.status,NEW.manager_received_confirmed,NEW.manager_confirmed_by,NEW.manager_confirmed_at,NEW.rejection_reason)
     IS DISTINCT FROM
     ROW(OLD.status,OLD.manager_received_confirmed,OLD.manager_confirmed_by,OLD.manager_confirmed_at,OLD.rejection_reason)
-    AND current_setting('app.cash_payment_review',true) IS DISTINCT FROM 'on'
+    AND NOT (current_setting('app.cash_payment_review',true)='on'
+      OR (current_setting('app.cash_evidence_upload',true)='on' AND OLD.status='requested' AND NEW.status='evidence_submitted'))
  THEN RAISE EXCEPTION 'cash_payment_manager_review_required'; END IF;
  IF OLD.status IN ('received','rejected') AND NEW IS DISTINCT FROM OLD
  THEN RAISE EXCEPTION 'cash_payment_terminal_state_immutable'; END IF;
