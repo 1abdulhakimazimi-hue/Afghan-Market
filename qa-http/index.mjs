@@ -13,6 +13,10 @@ import apps from "../api/apps.js";
 import adminUsers from "../api/admin/users.js";
 import adminSubmissions from "../api/admin/submissions.js";
 import adminReports from "../api/admin/reports.js";
+import adminApps from "../api/admin/apps.js";
+import adminOverview from "../api/admin/overview.js";
+import adminSession from "../api/admin/session.js";
+import adminSettings from "../api/admin/settings.js";
 
 const routes = new Map([
   ["/api/auth/register", register],
@@ -23,6 +27,10 @@ const routes = new Map([
   ["/api/admin/users", adminUsers],
   ["/api/admin/submissions", adminSubmissions],
   ["/api/admin/reports", adminReports],
+  ["/api/admin/apps", adminApps],
+  ["/api/admin/overview", adminOverview],
+  ["/api/admin/session", adminSession],
+  ["/api/admin/settings", adminSettings],
 ]);
 
 function database() {
@@ -110,48 +118,26 @@ async function qaRoute(request, url) {
     const input = await request.json();
     const email = String(input.owner_email || "").trim().toLowerCase();
     const sql = database();
-    const users = await sql`SELECT id FROM users WHERE lower(email)=${email} AND status='active' AND role='user' LIMIT 1`;
-    if (!users.length) return Response.json({ error: "کاربر آزمایشی فعال پیدا نشد." }, { status: 404 });
-    const id = randomUUID();
-    const key = `s3-apks/${id}.apk`;
-    const bytes = Buffer.from([0x50,0x4b,0x03,0x04, ...Array.from({length:78},(_,i)=>(i*37+11)%256)]);
-    const client = s3();
-    await client.send(new PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key, Body: bytes, ContentType: "application/vnd.android.package-archive", ContentLength: bytes.length }));
-    try {
-      const rows = await sql`INSERT INTO apps (id, owner_id, name, description, category, version, package_name, apk_object_key, file_size, status) VALUES (${id},${users[0].id},'QA HTTP Synthetic App','Synthetic test package for isolated API validation.','ابزار','1.0.0','com.qa.afghanmarket.synthetic',${key},${bytes.length},'published') RETURNING id,name,status,file_size`;
-      return Response.json({ ok: true, app: rows[0], object_key: key, expected_bytes: bytes.length, expected_hex: bytes.toString("hex") });
-    } catch (error) {
-      await client.send(new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key })).catch(()=>{});
-      throw error;
-    }
-  }
-  if (url.pathname === "/__qa/result" && request.method === "POST") {
-    const input = await request.json();
-    const runId = String(input.run_id || "").slice(0, 100);
-    const ok = input.ok === true;
-    const output = Array.isArray(input.output) ? input.output.slice(0, 40).map(x => String(x).slice(0, 300)) : [];
-    const error = String(input.error || "").slice(0, 300);
-    if (!/^[a-zA-Z0-9-]{8,100}$/.test(runId)) return Response.json({ error: "شناسهٔ اجرای QA معتبر نیست." }, { status: 400 });
-    const sql = database();
-    const id = randomUUID();
-    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
-      VALUES ('qa-runner@afghan-market.invalid', 'qa_http_suite_result', 'qa', ${id}, ${JSON.stringify({ run_id: runId, ok, output, error })}::jsonb)`;
-    return Response.json({ ok: true, recorded: true });
-  }
-  if (url.pathname === "/__qa/cleanup" && request.method === "POST") {
-    const input = await request.json();
-    const email = String(input.owner_email || "").trim().toLowerCase();
-    if (!/^qa-http-[a-z0-9-]+@example\.invalid$/.test(email)) return Response.json({ error: "شناسهٔ پاک‌سازی آزمایشی معتبر نیست." }, { status: 400 });
-    const sql = database();
     const users = await sql`SELECT id FROM users WHERE lower(email)=${email}`;
     const ids = users.map(x=>x.id);
     const appRows = ids.length ? await sql`SELECT id,apk_object_key FROM apps WHERE owner_id=ANY(${ids}::uuid[])` : [];
+    const adminAppIds = Array.isArray(input.admin_app_ids)
+      ? input.admin_app_ids.filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))).slice(0, 20)
+      : [];
+    const adminAppRows = adminAppIds.length
+      ? await sql`SELECT id,apk_object_key FROM apps WHERE id=ANY(${adminAppIds}::uuid[]) AND owner_id IS NULL`
+      : [];
+    const allAppRows = [...appRows, ...adminAppRows];
     const client = s3();
-    for (const app of appRows) {
-      if (String(app.apk_object_key||"").startsWith("s3-apks/")) await client.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:app.apk_object_key})).catch(()=>{});
+    for (const app of allAppRows) {
+      if (String(app.apk_object_key||'').startsWith('s3-apks/') && client) await client.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:app.apk_object_key})).catch(()=>{});
     }
-    if (appRows.length) {
-      const appIds = appRows.map(x=>x.id);
+    const stagingKeys = Array.isArray(input.staging_object_keys)
+      ? input.staging_object_keys.filter(key => /^s3-staging\/[0-9a-f-]{36}\.apk$/i.test(String(key))).slice(0, 20)
+      : [];
+    if (client) for (const key of stagingKeys) await client.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:key})).catch(()=>{});
+    if (allAppRows.length) {
+      const appIds = allAppRows.map(x=>x.id);
       await sql`DELETE FROM reports WHERE app_id=ANY(${appIds}::uuid[])`;
       await sql`DELETE FROM app_reviews WHERE app_id=ANY(${appIds}::uuid[])`;
       await sql`DELETE FROM apps WHERE id=ANY(${appIds}::uuid[])`;
@@ -173,10 +159,11 @@ async function qaRoute(request, url) {
           AND lower(created_by) = ${adminEmail}
           AND title LIKE 'QA HTTP Extended %'`;
     }
+    await sql`DELETE FROM store_settings WHERE id=1 AND lower(updated_by)=${adminEmail}`;
     await sql`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM request_rate_limits`;
-    const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps`;
-    return Response.json({ ok: true, deleted_users: ids.length, deleted_apps: appRows.length, remaining: remaining[0] });
+    const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps, (SELECT count(*)::int FROM apps WHERE id=ANY(${adminAppIds}::uuid[])) AS admin_apps`;
+    return Response.json({ ok: true, deleted_users: ids.length, deleted_apps: allAppRows.length, remaining: remaining[0] });
   }
   return Response.json({ error: "مسیر آزمایشی پیدا نشد." }, { status: 404 });
 }
