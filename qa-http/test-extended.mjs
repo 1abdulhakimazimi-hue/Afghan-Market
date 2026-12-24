@@ -1,5 +1,4 @@
-import { randomBytes } from "node:crypto";
-import { SignJWT } from "jose";
+import { randomBytes, createHmac } from "node:crypto";
 
 const base = String(process.env.QA_HTTP_URL || "").replace(/\/$/, "");
 const qaKey = String(process.env.QA_HTTP_KEY || "");
@@ -50,11 +49,14 @@ async function test(label, fn) {
   results.push(label);
   console.log("PASS:", label);
 }
+function b64url(value) { return Buffer.from(JSON.stringify(value)).toString("base64url"); }
 async function signed(payload, issuer, audience, issuedAt, expiresAt) {
-  let jwt = new SignJWT(payload).setProtectedHeader({ alg: "HS256" });
-  jwt = issuedAt === undefined ? jwt.setIssuedAt() : jwt.setIssuedAt(issuedAt);
-  jwt = expiresAt === undefined ? jwt.setExpirationTime("10m") : jwt.setExpirationTime(expiresAt);
-  return jwt.setIssuer(issuer).setAudience(audience).sign(new TextEncoder().encode(secret));
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url({ alg: "HS256", typ: "JWT" });
+  const body = b64url({ ...payload, iss: issuer, aud: audience, iat: issuedAt === undefined ? now : issuedAt, exp: expiresAt === undefined ? now + 600 : expiresAt });
+  const input = header + "." + body;
+  const signature = createHmac("sha256", secret).update(input).digest("base64url");
+  return input + "." + signature;
 }
 let cleanupError = null;
 try {
