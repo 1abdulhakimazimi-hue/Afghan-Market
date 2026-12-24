@@ -1,6 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import { S3Client, PutObjectCommand, HeadObjectCommand, GetObjectCommand, DeleteObjectCommand, CopyObjectCommand } from "@aws-sdk/client-s3";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { get as getBlob } from "@vercel/blob";
 import { isApkZipHeader } from "../../lib/server/apk-validation.js";
 import { validReleaseUrl } from "../../lib/server/release-download.js";
@@ -18,6 +18,15 @@ function storageClient(){
  const S3_SECRET_ACCESS_KEY=process.env.S3_SECRET_ACCESS_KEY||process.env.AWS_SECRET_ACCESS_KEY;
   if(!S3_ENDPOINT||!S3_BUCKET||!S3_ACCESS_KEY_ID||!S3_SECRET_ACCESS_KEY)return null;
   return new S3Client({region:process.env.S3_REGION||process.env.AWS_REGION||"us-east-2",endpoint:S3_ENDPOINT,forcePathStyle:true,requestChecksumCalculation:"WHEN_REQUIRED",responseChecksumValidation:"WHEN_REQUIRED",credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}});
+}
+async function hashStoredObject(client, params) {
+  const result = await client.send(new GetObjectCommand(params));
+  if (!result.Body) throw new Error("Stored object body is missing.");
+  const bytes = Buffer.from(await result.Body.transformToByteArray());
+  return {
+    size: bytes.length,
+    sha256: createHash("sha256").update(bytes).digest("hex")
+  };
 }
 function validObjectKey(value) {
   return /^(?:apks|s3-apks)\/[a-zA-Z0-9_./-]+\.apk$/i.test(value) &&
@@ -222,6 +231,17 @@ export default async function handler(req, res) {
         ContentType: "application/vnd.android.package-archive",
         Metadata: { uploadedby: admin.email.toLowerCase() }
       }));
+      let integrityCheck = null;
+      if (process.env.QA_VERIFY_S3_CONTENT === "true") {
+        const [stagingIntegrity, publishedIntegrity] = await Promise.all([
+          hashStoredObject(client, params),
+          hashStoredObject(client, { Bucket: process.env.S3_BUCKET, Key: finalObjectKey })
+        ]);
+        if (stagingIntegrity.size !== publishedIntegrity.size || stagingIntegrity.sha256 !== publishedIntegrity.sha256) {
+          throw new Error("Staged and published S3 object contents do not match.");
+        }
+        integrityCheck = { verified: true, size: stagingIntegrity.size, sha256: stagingIntegrity.sha256 };
+      }
       try {
         await client.send(new DeleteObjectCommand(params));
         stagingDeleted = true;
@@ -247,7 +267,10 @@ export default async function handler(req, res) {
         app: rows[0],
         message: "فایل APK در فضای ذخیره‌سازی خصوصی ثبت شد.",
         audit_warning: auditRecorded ? null : "ثبت رویداد ممیزی انجام نشد.",
-        storage_cleanup_warning: stagingDeleted ? null : "پاک‌سازی فایل موقت نیازمند بررسی است."
+        storage_cleanup_warning: stagingDeleted ? null : "پاک‌سازی فایل موقت نیازمند بررسی است.",
+        integrity_verified: integrityCheck?.verified ?? false,
+        verified_bytes: integrityCheck?.size ?? null,
+        content_sha256: integrityCheck?.sha256 ?? null
       });
     } catch {
       if (!appCreated && finalObjectKey) {
