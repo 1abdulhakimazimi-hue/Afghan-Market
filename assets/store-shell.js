@@ -13,7 +13,7 @@ window.AfghanMarketDownloadState=function(state,percent,downloaded,total,speed){
    const current=rows.find(x=>String(x.id)===String(id))||{id,name:'برنامه',date:new Date().toISOString()};
    current.status=state;current.progress=Math.max(0,Math.min(100,Number(percent)||0));current.downloaded_bytes=Math.max(0,Number(downloaded)||0);current.total_bytes=Math.max(0,Number(total)||0);current.speed_bytes_per_second=Math.max(0,Number(speed)||0);current.updated_at=new Date().toISOString();
    localStorage.setItem(key,JSON.stringify([current,...rows.filter(x=>String(x.id)!==String(id))].slice(0,100)));
-   if(['installed','install_cancelled','failed'].includes(state))localStorage.removeItem('am_active_download_id');
+   if(['installed','install_cancelled','failed','cancelled'].includes(state))localStorage.removeItem('am_active_download_id');
   }
  }catch{}
  if(typeof priorDownloadState==='function')priorDownloadState(state,percent,downloaded,total,speed);
