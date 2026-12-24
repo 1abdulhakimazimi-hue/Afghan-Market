@@ -324,9 +324,14 @@ export default async function handler(req, res) {
     const category = req.body?.category == null ? null : String(req.body.category).trim().slice(0, 40);
     const version = req.body?.version == null ? null : String(req.body.version).trim().slice(0, 40);
     const downloadUrl = req.body?.download_url == null ? null : String(req.body.download_url).trim();
-    const apkSha256 = req.body?.apk_sha256 == null ? null : String(req.body.apk_sha256).trim().toLowerCase();
+    let apkSha256 = req.body?.apk_sha256 == null ? null : String(req.body.apk_sha256).trim().toLowerCase();
     if (apkSha256 !== null && !validSha256(apkSha256)) return json(res, 400, { error: "اثر انگشت SHA-256 باید دقیقاً ۶۴ رقم هگزادسیمال باشد." });
-    if ((downloadUrl !== null || status === "published") && !apkSha256) return json(res, 400, { error: "برای انتشار یا تغییر فایل، مقدار SHA-256 معتبر الزامی است." });
+    if (status === "published" && apkSha256 === null) {
+      const current = await sql`SELECT apk_sha256 FROM apps WHERE id = ${id}::uuid LIMIT 1`;
+      const existingSha = String(current[0]?.apk_sha256 || "").trim().toLowerCase();
+      if (validSha256(existingSha)) apkSha256 = existingSha;
+    }
+    if ((downloadUrl !== null || status === "published") && !validSha256(apkSha256)) return json(res, 400, { error: "برای انتشار یا تغییر فایل، مقدار SHA-256 معتبر الزامی است." });
     if (name !== null && !name || category !== null && !category || version !== null && !version) {
       return json(res, 400, { error: "نام، دسته‌بندی و نسخه نمی‌توانند خالی باشند." });
     }
