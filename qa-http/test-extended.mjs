@@ -13,6 +13,21 @@ const email = "qa-http-" + run + "-extended@example.invalid";
 const password = randomBytes(24).toString("base64url");
 const origin = new URL(base).origin;
 const results = [];
+globalThis.__qaHttpTrace = [];
+const originalFetch = globalThis.fetch.bind(globalThis);
+globalThis.fetch = async (input, init = {}) => {
+  const target = input instanceof Request ? input.url : String(input);
+  const response = await originalFetch(input, init);
+  try {
+    const url = new URL(target, base);
+    globalThis.__qaHttpTrace.push({
+      method: String(init.method || (input instanceof Request ? input.method : "GET")).toUpperCase(),
+      path: url.pathname,
+      status: response.status
+    });
+  } catch {}
+  return response;
+};
 let userCookie = "";
 let adminCookie = "";
 let publishedAppId = "";
@@ -51,13 +66,14 @@ function cookieFrom(response, name) {
   return match ? name + "=" + match[1] : "";
 }
 async function test(label, fn) {
+  const traceStart = globalThis.__qaHttpTrace.length;
   try {
     await fn();
-    results.push({ label, status: "PASS" });
+    results.push({ label, status: "PASS", http: globalThis.__qaHttpTrace.slice(traceStart) });
     console.log("PASS:", label);
   } catch (error) {
     const message = String(error?.message || error || "Unknown test failure").slice(0, 500);
-    results.push({ label, status: "FAIL", error: message });
+    results.push({ label, status: "FAIL", error: message, http: globalThis.__qaHttpTrace.slice(traceStart) });
     console.error("FAIL:", label, message);
   }
 }
@@ -657,6 +673,7 @@ try {
 
   console.log("Extended HTTP QA passed: " + results.length + " test groups.");
 } finally {
+  globalThis.__qaTestsHttpTraceEnd = globalThis.__qaHttpTrace.length;
   try {
     const r = await call("/__qa/cleanup", {
       method: "POST",
@@ -672,6 +689,8 @@ try {
     cleanupError = new Error("Extended QA cleanup request failed.");
   }
   if (cleanupError) console.error("CLEANUP FAIL:", cleanupError.message);
+  globalThis.__qaCleanupHttpTrace = globalThis.__qaHttpTrace.slice(globalThis.__qaTestsHttpTraceEnd || 0);
+  globalThis.fetch = originalFetch;
 }
 const findings = Array.isArray(globalThis.__qaSecurityFindings) ? globalThis.__qaSecurityFindings.map(String) : [];
 globalThis.__qaExtendedResults = results;
