@@ -80,6 +80,10 @@ async function installMocks(page, options = {}) {
         qaMoneyCampaigns.push(item); data = { ok: true, campaign: item, message: 'کمپین آزمایشی ثبت شد.' };
       } else { responseStatus = 400; data = { error: 'unsupported monetization mock action' }; }
     }
+    else if (p === '/api/referrals') {
+      if (req.method() === 'GET') data = { referral_code: 'qa-referral-2026', referrals: 3, converted: 1, reward_rule: 'test only' };
+      else data = { ok: true, referral: { id: '66666666-6666-4666-8666-666666666666', status: 'pending' }, message: 'کد معرفی آزمایشی ثبت شد.' };
+    }
     else if (p === '/api/wallet') {
       if (req.method() === 'GET') data = { currency: 'AFN', earned_minor: 0, reserved_minor: 0, available_minor: 0, entries: [], payouts: [], withdrawals_enabled: false };
       else data = { ok: true, payout: { id: '55555555-5555-4555-8555-555555555555', amount_minor: body.amount_minor, currency: 'AFN', status: 'pending' }, message: 'درخواست آزمایشی ثبت شد؛ پرداخت واقعی انجام نشد.' };
@@ -234,6 +238,11 @@ for (const [name, url] of routes) {
     await page.waitForTimeout(150);
     if (!requests.some(x => x.method === 'POST' && x.path === '/api/wallet' && x.body.amount_minor === 100)) failures.push('wallet payout request did not submit expected amount');
     if (!(await page.locator('#payoutMessage').innerText()).includes('پرداخت واقعی انجام نشد')) failures.push('wallet page did not state that no real payout occurred');
+    if ((await page.locator('#referralCode').innerText()) !== 'qa-referral-2026') failures.push('wallet referral code did not load');
+    await page.locator('#referralInput').fill('qa-referral-2026');
+    await page.locator('#applyReferral').evaluate(form => form.requestSubmit());
+    await page.waitForTimeout(100);
+    if (!requests.some(x => x.method === 'POST' && x.path === '/api/referrals')) failures.push('wallet referral application did not submit');
   }
   if (name === 'home') {
     await page.setViewportSize({ width: 1440, height: 1000 });
