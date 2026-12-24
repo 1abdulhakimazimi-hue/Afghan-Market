@@ -66,6 +66,10 @@ export default async function handler(req, res) {
           if (!uploadClaims || typeof uploadClaims.admin !== "string" || !uploadClaims.admin.includes("@")) {
             throw new Error("اطلاعات تأیید بارگذاری معتبر نیست.");
           }
+          const activeAdmin = await requireAdmin(req);
+          if (!activeAdmin || activeAdmin.email !== uploadClaims.admin.trim().toLowerCase()) {
+            throw new Error("نشست مدیر برای تکمیل بارگذاری دیگر معتبر نیست.");
+          }
           const stored = await getBlob(blob.pathname, { access: "private" });
           if (!stored || stored.statusCode !== 200 || !stored.stream) {
             throw new Error("فایل بارگذاری‌شده از فضای خصوصی قابل بررسی نیست.");
