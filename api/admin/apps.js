@@ -280,20 +280,26 @@ export default async function handler(req, res) {
     }
     try {
       const rows = await sql`UPDATE apps SET
-        name = COALESCE(${name}, name),
-        description = COALESCE(${description}, description),
-        category = COALESCE(${category}, category),
-        version = COALESCE(${version}, version),
-        apk_object_key = COALESCE(${downloadUrl}, apk_object_key),
-        status = COALESCE(${status}, status),
-        reviewed_at = CASE WHEN ${status} IS NULL THEN reviewed_at ELSE now() END
-        WHERE id = ${id}
+        name = COALESCE(${name}::varchar(120), name),
+        description = COALESCE(${description}::text, description),
+        category = COALESCE(${category}::varchar(40), category),
+        version = COALESCE(${version}::varchar(40), version),
+        apk_object_key = COALESCE(${downloadUrl}::text, apk_object_key),
+        status = COALESCE(${status}::varchar(20), status),
+        reviewed_at = CASE WHEN ${status}::varchar(20) IS NULL THEN reviewed_at ELSE now() END
+        WHERE id = ${id}::uuid
         RETURNING id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url`;
       if (!rows.length) return json(res, 404, { error: "برنامه پیدا نشد." });
-      await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
-        VALUES (${admin.email}, 'admin_app_updated', 'app', ${id}, ${JSON.stringify({ status, name_changed: name !== null, version_changed: version !== null })}::jsonb)`;
-      return json(res, 200, { ok: true, app: rows[0] });
-    } catch {
+      let auditRecorded = true;
+      try {
+        await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+          VALUES (${admin.email}, 'admin_app_updated', 'app', ${id}, ${JSON.stringify({ status, name_changed: name !== null, version_changed: version !== null })}::jsonb)`;
+      } catch {
+        auditRecorded = false;
+      }
+      return json(res, 200, { ok: true, app: rows[0], audit_warning: auditRecorded ? null : "ثبت رویداد ممیزی انجام نشد." });
+    } catch (error) {
+      console.error("admin apps PATCH failed", { code: error?.code || null, message: String(error?.message || "unknown").slice(0, 300) });
       return json(res, 500, { error: "ذخیره تغییرات برنامه ناموفق بود." });
     }
   }
