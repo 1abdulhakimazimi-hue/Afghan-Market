@@ -31,6 +31,7 @@ export default async function handler(req, res) {
   const id = String(req.body?.id || "");
   const decision = String(req.body?.decision || "");
   const reason = String(req.body?.reason || "").trim().slice(0, 1000);
+  const apkSha256 = String(req.body?.apk_sha256 || "").trim().toLowerCase();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
     return json(res, 400, { error: "شناسه درخواست معتبر نیست." });
   }
@@ -38,10 +39,14 @@ export default async function handler(req, res) {
     return json(res, 400, { error: "تصمیم تأیید یا رد معتبر نیست." });
   }
   if (decision === "rejected" && !reason) return json(res, 400, { error: "برای رد درخواست، دلیل را بنویسید." });
+  if (decision === "published" && !/^[0-9a-f]{64}$/.test(apkSha256)) {
+    return json(res, 400, { error: "برای تأیید برنامه، اثر انگشت SHA-256 معتبر فایل APK الزامی است." });
+  }
 
   try {
-    const rows = await sql`UPDATE apps SET status = ${decision}, rejection_reason = ${decision === "rejected" ? reason : null}, reviewed_at = now()
-      WHERE id = ${id} AND status = 'pending' RETURNING id, name, status`;
+    const rows = await sql`UPDATE apps SET status = ${decision}, apk_sha256 = CASE WHEN ${decision} = 'published' THEN ${apkSha256}::char(64) ELSE apk_sha256 END,
+      rejection_reason = ${decision === "rejected" ? reason : null}, reviewed_at = now()
+      WHERE id = ${id} AND status = 'pending' RETURNING id, name, status, apk_sha256`;
     if (!rows.length) return json(res, 404, { error: "درخواست پیدا نشد یا قبلاً بررسی شده است." });
     await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, ${decision === "published" ? "app_approved" : "app_rejected"}, 'app', ${id}, ${JSON.stringify({ reason })}::jsonb)`;
