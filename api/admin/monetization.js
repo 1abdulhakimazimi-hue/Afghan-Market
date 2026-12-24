@@ -15,6 +15,7 @@ export default async function handler(req,res) {
   if (!db) return json(res,503,{error:"پایگاه‌داده وصل نیست."});
   const sql = neon(db);
   if (req.method !== "GET" && !sameOrigin(req)) return json(res,403,{error:"درخواست از مبدأ مجاز نیست."});
+  if (req.method === "PATCH") return json(res,423,{error:"بررسی و پرداخت درخواست‌های برداشت تا اتصال حساب بانکی غیرفعال است."});
   let rate;
   try { rate = await enforceAdminRateLimit(sql,req,admin,"monetization",req.method==="GET"?60:20,60); }
   catch { return json(res,503,{error:"سامانهٔ محدودیت درخواست مدیر در دسترس نیست."}); }
@@ -34,7 +35,14 @@ export default async function handler(req,res) {
         sql`SELECT p.id,p.user_id,u.display_name,u.email,p.amount_minor,p.currency,p.destination_type,p.destination_hint,p.status,p.admin_note,p.created_at FROM payout_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100`,
         sql`SELECT id,title,format,budget_minor,currency,status,payment_transaction_id,starts_at,ends_at,created_at FROM ad_campaigns ORDER BY created_at DESC LIMIT 100`
       ]);
-      return json(res,200,{sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns,withdrawals_enabled:false,real_payments_enabled:false});
+      const [estimates,providers,platformWallets,userWallets,controls] = await Promise.all([
+        sql`SELECT id,source_key,user_id,amount_minor,currency,estimate_status,external_reference,evidence_ref,period_start,period_end,recorded_by,created_at FROM monetization_estimates ORDER BY created_at DESC LIMIT 100`,
+        sql`SELECT provider_key,provider_state,enabled,last_verified_at,updated_at FROM monetization_provider_connections ORDER BY provider_key`,
+        sql`SELECT currency,COALESCE(sum(CASE WHEN entry_type='credit' THEN amount_minor ELSE -amount_minor END),0)::bigint AS balance_minor,count(*)::int AS ledger_entries FROM wallet_ledger WHERE wallet_type='platform' GROUP BY currency`,
+        sql`SELECT currency,count(DISTINCT user_id)::int AS wallet_count,COALESCE(sum(CASE WHEN entry_type='credit' THEN amount_minor ELSE -amount_minor END),0)::bigint AS confirmed_total_minor FROM wallet_ledger WHERE wallet_type='user' GROUP BY currency`,
+        sql`SELECT payouts_enabled,transfers_enabled,withdrawable_enabled,bank_account_configured FROM monetization_runtime_settings WHERE id=1`
+      ]);
+      return json(res,200,{sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns,estimates,providers,platformWallets,userWallets,controls:controls[0]||{payouts_enabled:false,transfers_enabled:false,withdrawable_enabled:false,bank_account_configured:false},withdrawals_enabled:false,transfers_enabled:false,real_payments_enabled:false});
     } catch (e) {
       return json(res,500,{error:"خواندن گزارش مالی ناموفق بود. مهاجرت دفترکل را بررسی کنید.",detail:process.env.NODE_ENV==="development"?String(e.message):undefined});
     }
@@ -42,11 +50,31 @@ export default async function handler(req,res) {
 
   const body=req.body||{};
   try {
+    if (req.method==="POST" && body.action==="estimate.create") {
+      const source=String(body.source_key||""), amount=Number(body.amount_minor), status=String(body.estimate_status||"");
+      const currency=String(body.currency||"AFN").toUpperCase(), evidence=String(body.evidence_ref||"").trim();
+      const userId=body.user_id?String(body.user_id):null;
+      if(!SOURCES.has(source)||!safeInt(amount)||!["estimated","unconfirmed"].includes(status)||!CURRENCIES.has(currency)||evidence.length<8||evidence.length>1000)
+        return json(res,400,{error:"مبلغ، منبع، وضعیت یا سند تخمین معتبر نیست."});
+      if(userId){const user=await sql`SELECT id FROM users WHERE id=${userId} AND status='active' LIMIT 1`;if(!user.length)return json(res,400,{error:'کاربر دریافت‌کننده معتبر نیست.'});}
+      const rows=await sql`INSERT INTO monetization_estimates(source_key,user_id,amount_minor,currency,period_start,period_end,estimate_status,external_reference,evidence_ref,metadata,recorded_by)
+        VALUES(${source},${userId},${amount},${currency},${body.period_start||null},${body.period_end||null},${status},${String(body.external_reference||"").slice(0,180)},${evidence},${JSON.stringify(body.metadata||{})}::jsonb,${admin.email})
+        RETURNING id,source_key,user_id,amount_minor,currency,estimate_status,created_at`;
+      await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'monetization_estimate_created','monetization_estimate',${rows[0].id},${JSON.stringify({source,amount_minor:amount,currency,status,user_id:userId})}::jsonb)`;
+      return json(res,201,{ok:true,estimate:rows[0],wallet_credited:false,message:"تخمین ثبت شد و به موجودی کیف پول اضافه نشد."});
+    }
+
     if (req.method==="POST" && body.action==="source.update") {
       const key=String(body.source_key||"");
       const platform=Number(body.platform_bps), user=Number(body.user_bps);
       if (!SOURCES.has(key)||!Number.isInteger(platform)||!Number.isInteger(user)||platform<0||user<0||platform>10000||user>10000||platform+user!==10000)
         return json(res,400,{error:"منبع یا درصد سهم‌ها معتبر نیست؛ مجموع دو سهم باید دقیقاً ۱۰۰٪ باشد."});
+      if(body.enabled===true){
+        const providerKey=key==="ads_banner"||key==="ads_video"?"admob":"afghanistan_gateway";
+        const provider=await sql`SELECT provider_state,enabled FROM monetization_provider_connections WHERE provider_key=${providerKey} LIMIT 1`;
+        if(!provider.length||provider[0].provider_state!=="configured"||!provider[0].enabled)
+          return json(res,423,{error:"ابتدا ارائه‌دهندهٔ مربوط را به‌صورت امن پیکربندی و آزمایش کنید؛ منبع درآمد فعال نشد."});
+      }
       const rows=await sql`UPDATE monetization_source_settings SET enabled=${body.enabled===true},platform_bps=${platform},user_bps=${user},updated_at=now(),updated_by=${admin.email} WHERE source_key=${key} RETURNING source_key,enabled,platform_bps,user_bps`;
       await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'monetization_source_updated','revenue_source',${key},${JSON.stringify({enabled:body.enabled===true,platform_bps:platform,user_bps:user})}::jsonb)`;
       return json(res,200,{ok:true,source:rows[0]});
