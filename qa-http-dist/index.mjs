@@ -28476,7 +28476,7 @@ var require_dist_cjs11 = __commonJS({
     var { markUnrecoverable: markUnrecoverable2, getCredentialRequestOptions: getCredentialRequestOptions2, createProfileKeyedRefreshProvider: createProfileKeyedRefreshProvider2, setCredentialFeature: setCredentialFeature2 } = (init_client3(), __toCommonJS(client_exports2));
     var { CredentialsProviderError: CredentialsProviderError2, getProfileName: getProfileName2, parseKnownFiles: parseKnownFiles2 } = (init_config2(), __toCommonJS(config_exports));
     var { HttpRequest: HttpRequest2 } = (init_protocols(), __toCommonJS(protocols_exports));
-    var { createHash: createHash8, createPrivateKey, createPublicKey, sign: sign4 } = __require("node:crypto");
+    var { createHash: createHash9, createPrivateKey, createPublicKey, sign: sign4 } = __require("node:crypto");
     var { promises } = __require("node:fs");
     var { homedir: homedir2 } = __require("node:os");
     var { dirname, join: join5 } = __require("node:path");
@@ -28668,7 +28668,7 @@ var require_dist_cjs11 = __commonJS({
       getTokenFilePath() {
         const directory = process.env.AWS_LOGIN_CACHE_DIRECTORY ?? join5(homedir2(), ".aws", "login", "cache");
         const loginSessionBytes = Buffer.from(this.loginSession, "utf8");
-        const loginSessionSha256 = createHash8("sha256").update(loginSessionBytes).digest("hex");
+        const loginSessionSha256 = createHash9("sha256").update(loginSessionBytes).digest("hex");
         return join5(directory, `${loginSessionSha256}.json`);
       }
       derToRawSignature(derSignature) {
@@ -56269,7 +56269,7 @@ async function handler8(req, res) {
 
 // api/admin/apps.js
 var import_client_s32 = __toESM(require_dist_cjs16(), 1);
-import { randomUUID as randomUUID2 } from "node:crypto";
+import { randomUUID as randomUUID2, createHash as createHash8 } from "node:crypto";
 
 // lib/server/apk-validation.js
 function isApkZipHeader(value) {
@@ -56675,6 +56675,15 @@ function storageClient2() {
   if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) return null;
   return new import_client_s32.S3Client({ region: process.env.S3_REGION || process.env.AWS_REGION || "us-east-2", endpoint: S3_ENDPOINT, forcePathStyle: true, requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED", credentials: { accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY } });
 }
+async function hashStoredObject(client, params) {
+  const result = await client.send(new import_client_s32.GetObjectCommand(params));
+  if (!result.Body) throw new Error("Stored object body is missing.");
+  const bytes = Buffer.from(await result.Body.transformToByteArray());
+  return {
+    size: bytes.length,
+    sha256: createHash8("sha256").update(bytes).digest("hex")
+  };
+}
 function validObjectKey(value) {
   return /^(?:apks|s3-apks)\/[a-zA-Z0-9_./-]+\.apk$/i.test(value) && !value.includes("..") && !value.startsWith("/") && !value.includes("\\");
 }
@@ -56881,6 +56890,17 @@ async function handler9(req, res) {
         ContentType: "application/vnd.android.package-archive",
         Metadata: { uploadedby: admin.email.toLowerCase() }
       }));
+      let integrityCheck = null;
+      if (process.env.QA_VERIFY_S3_CONTENT === "true") {
+        const [stagingIntegrity, publishedIntegrity] = await Promise.all([
+          hashStoredObject(client, params),
+          hashStoredObject(client, { Bucket: process.env.S3_BUCKET, Key: finalObjectKey })
+        ]);
+        if (stagingIntegrity.size !== publishedIntegrity.size || stagingIntegrity.sha256 !== publishedIntegrity.sha256) {
+          throw new Error("Staged and published S3 object contents do not match.");
+        }
+        integrityCheck = { verified: true, size: stagingIntegrity.size, sha256: stagingIntegrity.sha256 };
+      }
       try {
         await client.send(new import_client_s32.DeleteObjectCommand(params));
         stagingDeleted = true;
@@ -56911,7 +56931,10 @@ async function handler9(req, res) {
         app: rows[0],
         message: "\u0641\u0627\u06CC\u0644 APK \u062F\u0631 \u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC \u062E\u0635\u0648\u0635\u06CC \u062B\u0628\u062A \u0634\u062F.",
         audit_warning: auditRecorded ? null : "\u062B\u0628\u062A \u0631\u0648\u06CC\u062F\u0627\u062F \u0645\u0645\u06CC\u0632\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.",
-        storage_cleanup_warning: stagingDeleted ? null : "\u067E\u0627\u06A9\u200C\u0633\u0627\u0632\u06CC \u0641\u0627\u06CC\u0644 \u0645\u0648\u0642\u062A \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0631\u0631\u0633\u06CC \u0627\u0633\u062A."
+        storage_cleanup_warning: stagingDeleted ? null : "\u067E\u0627\u06A9\u200C\u0633\u0627\u0632\u06CC \u0641\u0627\u06CC\u0644 \u0645\u0648\u0642\u062A \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0631\u0631\u0633\u06CC \u0627\u0633\u062A.",
+        integrity_verified: integrityCheck?.verified ?? false,
+        verified_bytes: integrityCheck?.size ?? null,
+        content_sha256: integrityCheck?.sha256 ?? null
       });
     } catch {
       if (!appCreated && finalObjectKey) {
