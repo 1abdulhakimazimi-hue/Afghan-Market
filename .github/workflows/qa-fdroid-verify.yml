@@ -27,8 +27,8 @@ jobs:
           node-version: 22
       - name: آماده‌سازی ابزار امضا
         uses: android-actions/setup-android@v3
-      - name: دریافت ابزار apksigner
-        run: sdkmanager "build-tools;35.0.0"
+        with:
+          packages: 'platform-tools build-tools;35.0.0'
       - name: دریافت APK رسمی نسخه پایدار ۲.۰.۳
         run: |
           set -euo pipefail
