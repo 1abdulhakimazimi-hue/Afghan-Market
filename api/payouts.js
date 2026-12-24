@@ -4,6 +4,7 @@ import { cookie,json,method,sameOrigin } from "../lib/server/http.js";
 import { hasActiveAuthSession } from "../lib/server/sessions.js";
 import { consumeRateLimit,clientIp } from "../lib/server/rate-limit.js";
 
+// Fail-closed until an Afghan-origin, Turkey-card provider is contractually approved and its signed webhook is live.
 const statuses={pending:"در انتظار بررسی",under_review:"در حال بررسی",approved:"تأیید اداری؛ پرداخت نشده",processing:"در حال پردازش توسط ارائه‌دهنده",paid:"پرداخت‌شده و تأییدشده",rejected:"ردشده",failed:"ناموفق",cancelled:"لغوشده"};
 
 export default async function handler(req,res){
