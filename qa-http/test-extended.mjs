@@ -263,6 +263,26 @@ try {
     check(saved.status === 200 && sv.ok && sv.settings.default_language, "Valid settings update failed.");
   });
 
+  await test("admin user suspension blocks access and reactivation restores it", async () => {
+    const list = await call("/api/admin/users", { cookie: adminCookie });
+    const ld = await json(list);
+    const target = (ld.users || []).find(x => x.email === email);
+    check(list.status === 200 && target && target.id, "Admin user list omitted QA user.");
+    const suspended = await call("/api/admin/users", {
+      method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "suspended" }
+    });
+    const session = await call("/api/auth/session", { cookie: userCookie });
+    const sd = await json(session);
+    const access = await call("/api/submissions?my_apps=1", { cookie: userCookie });
+    check(suspended.status === 200 && session.status === 200 && sd.authenticated === false && access.status === 403, "Suspended user retained access.");
+    const active = await call("/api/admin/users", {
+      method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "active" }
+    });
+    const restored = await call("/api/auth/session", { cookie: userCookie });
+    const rd = await json(restored);
+    check(active.status === 200 && restored.status === 200 && rd.authenticated === true, "Reactivated user session did not restore.");
+  });
+
   await test("admin apps list and update routes enforce role and state changes", async () => {
     const seed = await call("/__qa/seed-app", { method: "POST", body: { owner_email: email } });
     seededApp = await json(seed);
