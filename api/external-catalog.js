@@ -3,7 +3,7 @@ const SOURCES = {
   github: "https://api.github.com/search/repositories",
   gitlab: "https://gitlab.com/api/v4/projects"
 };
-const safeText = (value, max = 500) => String(value ?? "").replace(/[\\u0000-\\u001f\\u007f]/g, " ").trim().slice(0, max);
+const safeText = (value, max = 500) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
 function json(res, status, body) {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
