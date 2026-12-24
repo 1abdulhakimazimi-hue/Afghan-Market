@@ -1,4 +1,4 @@
-name: Afghan Market QA Release APK (existing key only)
+name: Afghan Market QA Release APK (separate QA key)
 
 on:
   push:
@@ -46,16 +46,16 @@ jobs:
       - name: بررسی وجود Secretها بدون نمایش مقدار
         shell: bash
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_QA_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_QA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_QA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_QA_KEY_PASSWORD }}
         run: |
           set +x
           missing=0
           for item in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [[ -z "${!item}" ]]; then
-              echo "::error::Required GitHub secret is missing or empty: ${item}"
+              echo "::error::Required QA GitHub secret is missing or empty: ${item}"
               missing=1
             fi
           done
@@ -82,15 +82,15 @@ jobs:
           raw = raw.replace("\\\\r", "").replace("\\\\n", "")
           raw = re.sub(r"\\s+", "", raw).replace("-", "+").replace("_", "/")
           if not re.fullmatch(r"[A-Za-z0-9+/]*={0,2}", raw):
-              raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid standard or URL-safe Base64; secret value was not printed.")
+              raise SystemExit("ANDROID_QA_KEYSTORE_BASE64 is not valid standard or URL-safe Base64; secret value was not printed.")
           raw += "=" * (-len(raw) % 4)
           try:
               decoded = base64.b64decode(raw, validate=True)
           except Exception:
-              raise SystemExit("ANDROID_KEYSTORE_BASE64 could not be decoded; secret value was not printed.")
+              raise SystemExit("ANDROID_QA_KEYSTORE_BASE64 could not be decoded; secret value was not printed.")
           if not decoded:
               raise SystemExit("Decoded keystore is empty.")
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "afghan-market-release.jks"), "wb") as out:
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "afghan-market-qa-release.jks"), "wb") as out:
               out.write(decoded)
           PY
           test -s "$RUNNER_TEMP/afghan-market-release.jks"
@@ -98,31 +98,27 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/afghan-market-release.jks" >> "$GITHUB_ENV"
           echo "Existing keystore decoded in temporary runner storage; bytes are not printed."
 
-      - name: بررسی الگوریتم، اندازه و fingerprint گواهی اصلی
+      - name: بررسی الگوریتم، اندازه و fingerprint گواهی مستقل QA
         shell: bash
         env:
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_QA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_QA_KEY_ALIAS }}
         run: |
           set +x
           keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > "$RUNNER_TEMP/key-certificate.txt"
-          grep -Eiq '2048-bit RSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::Signing key is not RSA 2048."; exit 1; }
-          grep -Eiq 'SHA256withRSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::Certificate signature algorithm is not SHA256withRSA."; exit 1; }
-          echo "Keystore entry and required RSA-2048 / SHA256withRSA properties verified."
-          actual_cert=$(grep -E 'SHA256:' "$RUNNER_TEMP/key-certificate.txt" | head -1 | sed 's/.*SHA256: *//' | tr -d ':' | tr '[:lower:]' '[:upper:]')
-          expected_cert='183F5CD171B8C54DFC6E4EEE4CC2E75AE61728CB8C48802DF063B1EC472A8038'
-          if [[ "$actual_cert" != "$expected_cert" ]]; then
-            echo "::error::Keystore certificate fingerprint does not match the previously recorded Afghan Market release certificate."
-            exit 1
-          fi
-          echo "Existing Afghan Market release certificate fingerprint matched."
+          grep -Eiq '2048-bit RSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::QA signing key is not RSA 2048."; exit 1; }
+          grep -Eiq 'SHA256withRSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::QA certificate signature algorithm is not SHA256withRSA."; exit 1; }
+          cert=$(grep -E 'SHA256:' "$RUNNER_TEMP/key-certificate.txt" | head -1 | sed 's/.*SHA256: *//' | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          if [[ -z "$cert" ]]; then echo "::error::Could not read QA certificate fingerprint."; exit 1; fi
+          echo "QA_CERT_SHA256=$cert" >> "$GITHUB_ENV"
+          echo "Separate QA keystore verified: RSA-2048 / SHA256withRSA. Fingerprint captured without exposing key material."
 
       - name: آماده‌سازی Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: کامپایل، آزمون واحد و ساخت APK آزمایشی با کلید دائمی
+      - name: کامپایل، آزمون واحد و ساخت APK آزمایشی با کلید مستقل QA
         shell: bash
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -146,12 +142,11 @@ jobs:
           grep -Eiq 'Verified using v3 scheme.*true' "$RUNNER_TEMP/apk-signature.txt"
           echo "APK signature schemes v1, v2 and v3 verified."
           apk_cert=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | head -1 | tr '[:lower:]' '[:upper:]')
-          expected_cert='183F5CD171B8C54DFC6E4EEE4CC2E75AE61728CB8C48802DF063B1EC472A8038'
-          if [[ "$apk_cert" != "$expected_cert" ]]; then
-            echo "::error::APK signer certificate does not match the existing Afghan Market release certificate."
+          if [[ "$apk_cert" != "$QA_CERT_SHA256" ]]; then
+            echo "::error::APK signer certificate does not match the separate QA keystore."
             exit 1
           fi
-          echo "APK signer matches the existing release certificate; future QA updates can retain this signing identity."
+          echo "APK signer matches the separate QA certificate; future QA updates must keep this QA keystore and package ID."
           sha256sum "$APK" | tee "$RUNNER_TEMP/apk-sha256.txt"
           cp "$RUNNER_TEMP/apk-signature.txt" app/build/outputs/apk/release/signature-verification.txt
           cp "$RUNNER_TEMP/apk-sha256.txt" app/build/outputs/apk/release/apk-sha256.txt
