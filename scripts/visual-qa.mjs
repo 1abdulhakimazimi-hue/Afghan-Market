@@ -55,7 +55,8 @@ async function installMocks(page, options = {}) {
     let responseStatus = 200;
     let body = {};
     try { body = req.postDataJSON() || {}; } catch {}
-    const requestRecord = { method: req.method(), path: p, body };\n    requests.push(requestRecord);
+    const requestRecord = { method: req.method(), path: p, body };
+    requests.push(requestRecord);
     if (p === '/api/admin/session') data = { authenticated: true };
     else if (p === '/api/admin/overview') data = { stats: { total_downloads: 87500, published_apps: 42, total_users: 52300, pending_apps: 3, total_reports: 8 } };
     else if (p === '/api/admin/apps') data = req.method() === 'GET' ? { apps } : { ok: true, app: { id: 'qa-app', name: body.name || 'برنامه آزمایشی', status: 'published' } };
@@ -87,7 +88,9 @@ async function installMocks(page, options = {}) {
       if (url.searchParams.has('business_profile')) data = req.method() === 'POST' ? { ok: true, message: 'حساب تجاری آزمایشی ذخیره شد.', business: { business_name: body.business_name || 'تیم آزمایشی', developer_name: body.developer_name || 'سازنده آزمایشی', contact_email: body.contact_email || 'qa@example.test', status: 'active' } } : { business: { business_name: 'تیم آزمایشی', developer_name: 'سازنده آزمایشی', contact_email: 'qa@example.test', status: 'active' } };
       else data = req.method() === 'POST' ? { ok: true, message: 'درخواست آزمایشی ثبت شد.', submission: { id: 'qa-submission', status: 'pending' } } : { profile: { business_name: 'سازنده نمونه' }, apps: [] };
     }
-    await route.fulfill({ status: responseStatus, contentType: 'application/json; charset=utf-8', body: JSON.stringify(data) });\n    requestRecord.status = responseStatus;\n    requestRecord.response = data;
+    await route.fulfill({ status: responseStatus, contentType: 'application/json; charset=utf-8', body: JSON.stringify(data) });
+    requestRecord.status = responseStatus;
+    requestRecord.response = data;
   });
 }
 
