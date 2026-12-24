@@ -19,7 +19,8 @@ window.AfghanMarketDownloadState=function(state,percent,downloaded,total,speed){
   awaiting:['تأیید نصب در اندروید','', 'در پنجرهٔ رسمی اندروید گزینهٔ «نصب» را بزنید.'],
   installed:['نصب شد ✓','installed','برنامه با موفقیت روی گوشی نصب شد.'],
   install_cancelled:['نصب لغو شد؛ دوباره تلاش کنید','','برای نصب دوباره، دکمهٔ دریافت و نصب را بزنید.'],
-  failed:['دریافت ناموفق شد؛ دوباره تلاش کنید','','دریافت کامل نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.']
+  failed:['دریافت ناموفق شد؛ دوباره تلاش کنید','','دریافت کامل نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.'],
+  cancelled:['دانلود لغو شد','','دریافت فایل لغو شد و فایل موقت پاک گردید.']
  };
  const item=states[state];if(!item)return;
  const formatBytes=value=>{const n=Math.max(0,Number(value)||0);if(n<1024)return Math.round(n)+' بایت';if(n<1048576)return (n/1024).toFixed(0)+' کیلوبایت';return (n/1048576).toFixed(1)+' مگابایت';};
