@@ -51,9 +51,15 @@ function cookieFrom(response, name) {
   return match ? name + "=" + match[1] : "";
 }
 async function test(label, fn) {
-  await fn();
-  results.push(label);
-  console.log("PASS:", label);
+  try {
+    await fn();
+    results.push({ label, status: "PASS" });
+    console.log("PASS:", label);
+  } catch (error) {
+    const message = String(error?.message || error || "Unknown test failure").slice(0, 500);
+    results.push({ label, status: "FAIL", error: message });
+    console.error("FAIL:", label, message);
+  }
 }
 function b64url(value) { return Buffer.from(JSON.stringify(value)).toString("base64url"); }
 async function signed(payload, issuer, audience, issuedAt, expiresAt) {
@@ -489,7 +495,7 @@ try {
       "Review/report validation accepted malformed values.");
   });
 
-  await test("admin user status rejects malformed IDs/status and cross-origin updates", async () => {
+  await test("admin user status rejects malformed IDs/status, blocks cross-origin updates and enforces 429", async () => {
     const invalid = await call("/api/admin/users", {
       method: "PATCH", cookie: adminCookie, body: { id: "bad", status: "admin" }
     });
@@ -499,7 +505,20 @@ try {
       headers: { Origin: "https://attacker.invalid" }
     });
     const method = await call("/api/apps", { method: "PUT", body: {} });
-    check(invalid.status === 400 && cross.status === 403 && method.status === 405, "Admin update or method guard failed.");
+    const list = await call("/api/admin/users", { cookie: adminCookie });
+    const listData = await json(list);
+    const target = (listData.users || []).find(x => x.email === email);
+    check(invalid.status === 400 && cross.status === 403 && method.status === 405 && list.status === 200 && target?.id,
+      "Admin update, cross-origin guard, method guard or QA user lookup failed.");
+    const allowed = await call("/api/admin/users", {
+      method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "active" }
+    });
+    const blocked = await call("/api/admin/users", {
+      method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "active" }
+    });
+    const blockedData = await json(blocked);
+    check(allowed.status === 200 && blocked.status === 429 && Number(blockedData.retry_after) > 0,
+      "Admin user mutation rate limit did not return HTTP 429.");
   });
 
   await test("login rate limit returns 429 after six failures", async () => {
@@ -652,7 +671,19 @@ try {
   } catch {
     cleanupError = new Error("Extended QA cleanup request failed.");
   }
-  if (cleanupError) throw cleanupError;
+  if (cleanupError) console.error("CLEANUP FAIL:", cleanupError.message);
 }
-for (const finding of globalThis.__qaSecurityFindings) results.push("SECURITY_FINDING: " + finding);
+const findings = Array.isArray(globalThis.__qaSecurityFindings) ? globalThis.__qaSecurityFindings.map(String) : [];
 globalThis.__qaExtendedResults = results;
+globalThis.__qaCleanupStatus = cleanupError
+  ? { status: "FAIL", error: cleanupError.message }
+  : { status: "PASS" };
+globalThis.__qaSecurityFindingsResult = findings;
+globalThis.__qaExtendedSummary = {
+  total: results.length,
+  passed: results.filter(x => x.status === "PASS").length,
+  failed: results.filter(x => x.status === "FAIL").length,
+  securityFindings: findings.length,
+  cleanup: globalThis.__qaCleanupStatus.status
+};
+console.log("Extended HTTP QA summary:", JSON.stringify(globalThis.__qaExtendedSummary));
