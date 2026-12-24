@@ -395,7 +395,9 @@ try {
     check(create.status === 200 && cd.upload_url && objectKey.startsWith("s3-staging/") && cd.headers, "Admin S3 upload URL creation failed: " + JSON.stringify(cd));
     const bytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00]);
     const upload = await fetch(cd.upload_url, { method: "PUT", headers: cd.headers, body: bytes, signal: AbortSignal.timeout(30000) });
-    check(upload.status === 200, "Real S3 staging PUT failed.");
+    const uploadBody = await upload.text();
+    const uploadRequestId = upload.headers.get("x-amz-request-id") || upload.headers.get("x-amz-id-2") || "";
+    check(upload.status === 200, `Real S3 staging PUT failed: HTTP ${upload.status}; request-id=${uploadRequestId}; body=${uploadBody.slice(0, 1200)}`);
     const finalize = await call("/api/admin/apps", {
       method: "POST", cookie: adminCookie,
       body: {
