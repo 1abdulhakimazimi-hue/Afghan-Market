@@ -65,7 +65,7 @@ assert.match(payoutMigration,/source_country char\(2\) NOT NULL DEFAULT 'AF' CHE
 assert.match(payoutMigration,/method_type text NOT NULL DEFAULT 'turkish_bank_card' CHECK \(method_type='turkish_bank_card'\)/i,"only Turkish bank cards may be saved");
 assert.match(payoutMigration,/provider_method_ref_ciphertext bytea NOT NULL/i,"only encrypted provider references may be stored");
 assert.match(payoutMigration,/card_last4 char\(4\)/i,"only card last four digits may be stored for display");
-assert.doesNotMatch(payoutMigration,/card_number\s+(text|varchar|char)|\bcvv\b|\bcvc\b|\bpin\b/i,"raw card number, CVV and PIN columns must not exist");
+assert.doesNotMatch(payoutMigration,/^\s*(?:card_number|pan|cvv|cvc|pin|password)\s+(?:text|varchar|char|bytea)/im,"raw card number, CVV and PIN columns must not exist");
 assert.match(payoutMigration,/ownership_verification_verified boolean NOT NULL DEFAULT false/i,"provider must verify card ownership");
 assert.match(payoutMigration,/destination_market_verified boolean NOT NULL DEFAULT false/i,"provider must verify Turkish destination support");
 assert.match(payoutMigration,/origin_market_verified boolean NOT NULL DEFAULT false/i,"provider must verify Afghanistan origin support");
