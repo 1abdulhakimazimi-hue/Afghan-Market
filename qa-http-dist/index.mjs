@@ -57202,8 +57202,35 @@ async function qaRoute(request, url) {
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json", "Set-Cookie": `afghan_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`, "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/__qa/seed-app" && request.method === "POST") {
+    try {
+      const input = await request.json();
+      const email = String(input.owner_email || "").trim().toLowerCase();
+      if (!/^qa-http-\d+-extended@example\.invalid$/.test(email)) {
+        return Response.json({ error: "\u0634\u0646\u0627\u0633\u0647 \u0645\u0627\u0644\u06A9 \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0633\u0627\u062E\u062A\u06AF\u06CC QA \u0645\u062C\u0627\u0632 \u0627\u0633\u062A." }, { status: 400 });
+      }
+      const sql = database();
+      const users = await sql`SELECT id FROM users WHERE lower(email) = ${email} AND role = 'user' AND status = 'active' LIMIT 1`;
+      if (!users.length) return Response.json({ error: "\u06A9\u0627\u0631\u0628\u0631 \u0633\u0627\u062E\u062A\u06AF\u06CC QA \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." }, { status: 404 });
+      const existing = await sql`SELECT id, name, description, category, version, status FROM apps
+        WHERE owner_id = ${users[0].id} AND name = 'QA HTTP Extended Seeded App'
+        ORDER BY created_at DESC LIMIT 1`;
+      if (existing.length) return Response.json({ ok: true, app: existing[0] });
+      const rows = await sql`INSERT INTO apps
+        (owner_id, name, description, category, version, status, reviewed_at)
+        VALUES (${users[0].id}, 'QA HTTP Extended Seeded App',
+          'Synthetic app fixture for isolated HTTP QA only.', 'ابزار', '1.0.0', 'published', now())
+        RETURNING id, name, description, category, version, status`;
+      return Response.json({ ok: true, app: rows[0] });
+    } catch {
+      return Response.json({ error: "\u0633\u0627\u062E\u062A \u0628\u0631\u0646\u0627\u0645\u0647 \u0633\u0627\u062E\u062A\u06AF\u06CC QA \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." }, { status: 500 });
+    }
+  }
+  if (url.pathname === "/__qa/cleanup" && request.method === "POST") {
     const input = await request.json();
     const email = String(input.owner_email || "").trim().toLowerCase();
+    if (!/^qa-http-\d+-extended@example\.invalid$/.test(email)) {
+      return Response.json({ error: "\u067E\u0627\u06A9\u200C\u0633\u0627\u0632\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0633\u0627\u062E\u062A\u06AF\u06CC QA \u0645\u062C\u0627\u0632 \u0627\u0633\u062A." }, { status: 400 });
+    }
     const sql = database();
     const users = await sql`SELECT id FROM users WHERE lower(email)=${email}`;
     const ids = users.map((x2) => x2.id);
