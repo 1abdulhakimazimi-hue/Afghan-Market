@@ -53568,7 +53568,7 @@ async function handler2(req, res) {
     if (!ipLimit.allowed || !emailLimit.allowed) {
       return json(res, 429, { error: "\u062A\u0644\u0627\u0634\u200C\u0647\u0627\u06CC \u0648\u0631\u0648\u062F \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A\u061B \u06A9\u0645\u06CC \u0628\u0639\u062F \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.", retry_after: Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds) });
     }
-    const rows = await sql2`SELECT id, display_name, email, password_hash, role, status FROM users WHERE lower(email) = ${email} LIMIT 1`;
+    const rows = await sql2`SELECT id, display_name, email, password_hash, role, status FROM users WHERE lower(email) = ${email} AND role = 'user' LIMIT 1`;
     if (!rows.length || rows[0].status !== "active" || !await bcryptjs_default.compare(password, rows[0].password_hash))
       return json(res, 401, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u06CC\u0627 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0646\u0627\u062F\u0631\u0633\u062A \u0627\u0633\u062A." });
     const user = rows[0];
@@ -56664,6 +56664,10 @@ async function handler9(req, res) {
           }
           if (!uploadClaims || typeof uploadClaims.admin !== "string" || !uploadClaims.admin.includes("@")) {
             throw new Error("\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062A\u0623\u06CC\u06CC\u062F \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+          }
+          const activeAdmin = await requireAdmin(req);
+          if (!activeAdmin || activeAdmin.email !== uploadClaims.admin.trim().toLowerCase()) {
+            throw new Error("\u0646\u0634\u0633\u062A \u0645\u062F\u06CC\u0631 \u0628\u0631\u0627\u06CC \u062A\u06A9\u0645\u06CC\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u062F\u06CC\u06AF\u0631 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
           }
           const stored = await get2(blob.pathname, { access: "private" });
           if (!stored || stored.statusCode !== 200 || !stored.stream) {
