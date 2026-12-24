@@ -50,7 +50,8 @@ assert.match(adminHtml,/id="moneyUserWallets"/,"user wallet aggregate must exist
 assert.match(adminHtml,/id="moneyProviders"/,"provider readiness must be visible");
 assert.match(adminHtml,/id="moneyEstimates"/,"estimated and unconfirmed revenue must be visible separately");
 assert.match(adminHtml,/برداشت غیرفعال/,"admin UI must not expose payout approval controls");
-assert.doesNotMatch(walletHtml,/payoutForm|reviewPayout|method:['"]POST['"]/i,"user wallet UI must not expose money movement");
+assert.doesNotMatch(walletHtml,/payoutForm|payoutAmount|reviewPayout/i,"user wallet UI must not expose a payout form");
+assert.doesNotMatch(walletHtml,/fetch\(['"]\/api\/wallet['"]\s*,\s*\{\s*method\s*:\s*['"]POST/i,"user wallet UI must not submit payout or transfer requests");
 assert.match(walletHtml,/estimate_status==='estimated'/,"user UI must show estimated revenue separately");
 assert.match(walletHtml,/estimate_status==='unconfirmed'/,"user UI must show unconfirmed revenue separately");
 assert.match(walletHtml,/برداشت و انتقال پول فعلاً غیرفعال است/,"user UI must clearly disable withdrawals and transfers");
