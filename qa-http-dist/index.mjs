@@ -56949,20 +56949,26 @@ async function handler9(req, res) {
     }
     try {
       const rows = await sql`UPDATE apps SET
-        name = COALESCE(${name2}, name),
-        description = COALESCE(${description2}, description),
-        category = COALESCE(${category2}, category),
-        version = COALESCE(${version2}, version),
-        apk_object_key = COALESCE(${downloadUrl2}, apk_object_key),
-        status = COALESCE(${status}, status),
-        reviewed_at = CASE WHEN ${status} IS NULL THEN reviewed_at ELSE now() END
-        WHERE id = ${id}
+        name = COALESCE(${name2}::varchar(120), name),
+        description = COALESCE(${description2}::text, description),
+        category = COALESCE(${category2}::varchar(40), category),
+        version = COALESCE(${version2}::varchar(40), version),
+        apk_object_key = COALESCE(${downloadUrl2}::text, apk_object_key),
+        status = COALESCE(${status}::varchar(20), status),
+        reviewed_at = CASE WHEN ${status}::varchar(20) IS NULL THEN reviewed_at ELSE now() END
+        WHERE id = ${id}::uuid
         RETURNING id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url`;
       if (!rows.length) return json(res, 404, { error: "\u0628\u0631\u0646\u0627\u0645\u0647 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
-      await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
-        VALUES (${admin.email}, 'admin_app_updated', 'app', ${id}, ${JSON.stringify({ status, name_changed: name2 !== null, version_changed: version2 !== null })}::jsonb)`;
-      return json(res, 200, { ok: true, app: rows[0] });
-    } catch {
+      let auditRecorded = true;
+      try {
+        await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+          VALUES (${admin.email}, 'admin_app_updated', 'app', ${id}, ${JSON.stringify({ status, name_changed: name2 !== null, version_changed: version2 !== null })}::jsonb)`;
+      } catch {
+        auditRecorded = false;
+      }
+      return json(res, 200, { ok: true, app: rows[0], audit_warning: auditRecorded ? null : "\u062B\u0628\u062A \u0631\u0648\u06CC\u062F\u0627\u062F \u0645\u0645\u06CC\u0632\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F." });
+    } catch (error2) {
+      console.error("admin apps PATCH failed", { code: error2?.code || null, message: String(error2?.message || "unknown").slice(0, 300) });
       return json(res, 500, { error: "\u0630\u062E\u06CC\u0631\u0647 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0628\u0631\u0646\u0627\u0645\u0647 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
     }
   }
