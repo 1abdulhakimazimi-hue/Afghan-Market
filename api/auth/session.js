@@ -10,15 +10,25 @@ export default async function handler(req, res) {
     const token = cookie(req, "afghan_user");
     const secret = process.env.AUTH_SECRET || "";
     const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-    if (token && secret.length >= 32 && databaseUrl) {
+    let revocationUnavailable = false;
+    if (token && secret.length >= 32) {
+      let payload = null;
       try {
-        const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), { issuer: "afghan-store", audience: "afghan-store-user" });
-        await revokeAuthSession(neon(databaseUrl), payload);
+        const verified = await jwtVerify(token, new TextEncoder().encode(secret), { issuer: "afghan-store", audience: "afghan-store-user" });
+        payload = verified.payload;
       } catch {
-        // Always clear the browser cookie; invalid or expired tokens need no revocation.
+        // Invalid or expired tokens have no active session to revoke.
+      }
+      if (payload) {
+        if (!databaseUrl) revocationUnavailable = true;
+        else {
+          try { await revokeAuthSession(neon(databaseUrl), payload); }
+          catch { revocationUnavailable = true; }
+        }
       }
     }
     res.setHeader("Set-Cookie", "afghan_user=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
+    if (revocationUnavailable) return json(res, 503, { ok: false, error: "کوکی پاک شد، اما ثبت خروج در سرور تأیید نشد؛ اتصال پایگاه‌داده را بررسی کنید." });
     return json(res, 200, { ok: true });
   }
   const token = cookie(req, "afghan_user");
