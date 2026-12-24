@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   browser-screenshots:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: دریافت کد شاخه آزمایشی
         uses: actions/checkout@v4
@@ -37,6 +37,12 @@ jobs:
             if [ "$page" != "index" ]; then url="$url$page.html"; fi
             echo "Capturing $page"
             npx --yes playwright@1.56.1 screenshot --browser chromium --viewport-size="1440,1000" --full-page --wait-for-timeout=1200 "$url" "qa-ui-screenshots/$page.png"
+          done
+          for page in index apps app categories downloads dashboard; do
+            url="http://127.0.0.1:4173/"
+            if [ "$page" != "index" ]; then url="$url$page.html"; fi
+            echo "Capturing mobile $page"
+            npx --yes playwright@1.56.1 screenshot --browser chromium --viewport-size="360,800" --full-page --wait-for-timeout=1200 "$url" "qa-ui-screenshots/mobile-$page.png"
           done
       - name: ذخیره تصاویر مرورگر
         uses: actions/upload-artifact@v4
