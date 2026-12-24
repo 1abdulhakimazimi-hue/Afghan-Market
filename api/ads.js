@@ -30,7 +30,7 @@ export default async function handler(req,res){
  try{
   const valid=await sql`SELECT id FROM ad_campaigns c JOIN monetization_transactions t ON t.id=c.payment_transaction_id AND t.status='confirmed' WHERE c.id=${campaignId} AND c.status='active' LIMIT 1`;
   if(!valid.length)return json(res,404,{error:"تبلیغ فعال پیدا نشد."});
-  const visitorHash=createHash("sha256").update("afghan-market-ad-v1:"+ip).digest("hex");
+  const visitorHash=createHash("sha256").update("afghan-market-ad-event-v1:"+eventKey).digest("hex");
   const rows=await sql`INSERT INTO ad_events(campaign_id,event_type,event_key,visitor_hash) VALUES(${campaignId},${eventType},${eventKey},${visitorHash}) ON CONFLICT(campaign_id,event_type,event_key) DO NOTHING RETURNING id`;
   return json(res,202,{ok:true,recorded:rows.length===1});
  }catch{return json(res,500,{error:"ثبت رویداد تبلیغاتی ناموفق بود."});}
