@@ -36,10 +36,12 @@ jobs:
       - name: آماده‌سازی Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
+          packages: platform-tools
+
+      - name: نصب Android Platform و Build Tools مورد نیاز
+        shell: bash
+        run: |
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: بررسی وجود Secretها بدون نمایش مقدار
         shell: bash
