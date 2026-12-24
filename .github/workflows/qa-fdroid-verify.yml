@@ -1,0 +1,72 @@
+name: F-Droid Official APK Verification (QA only)
+
+on:
+  push:
+    branches: [qa/autonomous-hardening-2026-12-24]
+    paths:
+      - 'scripts/test-android-download-file.mjs'
+      - '.github/workflows/qa-fdroid-verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fdroid-apk-qa
+  cancel-in-progress: true
+
+jobs:
+  verify-official-apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: دریافت کد
+        uses: actions/checkout@v4
+      - name: آماده‌سازی Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: آماده‌سازی ابزار امضا
+        uses: android-actions/setup-android@v3
+      - name: دریافت ابزار apksigner
+        run: sdkmanager "build-tools;35.0.0"
+      - name: دریافت APK رسمی نسخه پایدار ۲.۰.۳
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/fdroid-qa
+          trap 'rm -rf /tmp/fdroid-qa' EXIT
+          curl --fail --location --retry 3 --connect-timeout 25 --max-time 180 \
+            https://f-droid.org/repo/org.fdroid.fdroid_2000053.apk \
+            --output /tmp/fdroid-qa/F-Droid-2.0.3.apk
+          curl --fail --location --retry 3 --connect-timeout 25 --max-time 90 \
+            https://f-droid.org/repo/org.fdroid.fdroid_2000053.apk.asc \
+            --output /tmp/fdroid-qa/F-Droid-2.0.3.apk.asc
+          test -s /tmp/fdroid-qa/F-Droid-2.0.3.apk
+          test -s /tmp/fdroid-qa/F-Droid-2.0.3.apk.asc
+          echo "Official F-Droid repository download: PASS"
+      - name: بررسی کلید و امضای PGP
+        run: |
+          set -euo pipefail
+          export GNUPGHOME=/tmp/fdroid-gnupg
+          mkdir -m 700 "$GNUPGHOME"
+          gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys 37D2C98789D8311948394E3E41E7044E1DBA2E89
+          FINGERPRINT="$(gpg --with-colons --fingerprint 37D2C98789D8311948394E3E41E7044E1DBA2E89 | awk -F: '$1=="fpr"{print $10;exit}')"
+          test "$FINGERPRINT" = "37D2C98789D8311948394E3E41E7044E1DBA2E89"
+          gpg --batch --verify /tmp/fdroid-qa/F-Droid-2.0.3.apk.asc /tmp/fdroid-qa/F-Droid-2.0.3.apk
+          echo "PGP_KEY_FINGERPRINT=$FINGERPRINT"
+          echo "PGP_SIGNATURE_VERIFICATION=PASS"
+      - name: بررسی امضای APK اندروید
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs /tmp/fdroid-qa/F-Droid-2.0.3.apk | tee /tmp/fdroid-apksigner.txt
+          grep -qi "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab" /tmp/fdroid-apksigner.txt
+          echo "APK_SIGNING_CERTIFICATE_FINGERPRINT=PASS"
+      - name: محاسبه SHA-256 فایل رسمی
+        run: |
+          set -euo pipefail
+          sha256sum /tmp/fdroid-qa/F-Droid-2.0.3.apk
+          echo "APK_SHA256_COMPUTED=PASS"
+      - name: آزمون دانلود با همان فایل APK واقعی
+        run: node scripts/test-android-download-file.mjs /tmp/fdroid-qa/F-Droid-2.0.3.apk
+      - name: پاک‌سازی فایل آزمایشی
+        if: always()
+        run: rm -rf /tmp/fdroid-qa /tmp/fdroid-gnupg /tmp/fdroid-apksigner.txt
