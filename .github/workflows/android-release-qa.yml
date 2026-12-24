@@ -100,7 +100,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_QA_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: afghan-market-qa
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_QA_KEY_PASSWORD }}
-          AFGHAN_MARKET_HOME: https://example.invalid/
+          AFGHAN_MARKET_HOME: https://afghan-market-qwap.vercel.app/
         run: |
           set +x
           gradle --no-daemon compileDebugJavaWithJavac testDebugUnitTest assembleRelease
