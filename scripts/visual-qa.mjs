@@ -72,11 +72,22 @@ async function installMocks(page, options = {}) {
         const item = qaMoneySources.find(x => x.source_key === body.source_key);
         if (!item || Number(body.platform_bps) + Number(body.user_bps) !== 10000) { responseStatus = 400; data = { error: 'invalid split' }; }
         else { Object.assign(item, { enabled: body.enabled === true, platform_bps: Number(body.platform_bps), user_bps: Number(body.user_bps) }); data = { ok: true, source: item }; }
+      } else if (req.method() === 'POST' && body.action === 'transaction.create') {
+        if (!qaMoneySources.find(x => x.source_key === body.source_key)?.enabled) { responseStatus = 409; data = { error: 'source disabled' }; }
+        else { responseStatus = 201; const item = { id: '22222222-2222-4222-8222-222222222222', source_key: body.source_key, status: 'pending', gross_minor: body.gross_minor, platform_minor: body.gross_minor, user_minor: 0, currency: body.currency, created_at: new Date().toISOString() }; qaMoneyTransactions.push(item); data = { ok: true, transaction: item, message: 'در انتظار بررسی آزمایشی' }; }
+      } else if (req.method() === 'POST' && body.action === 'transaction.verify') {
+        const item = qaMoneyTransactions.find(x => x.id === body.id);
+        if (!item || item.status !== 'pending') { responseStatus = 409; data = { error: 'transaction not pending' }; }
+        else { item.status = 'confirmed'; data = { ok: true, transaction: { transaction_id: item.id, transaction_status: item.status, platform_minor: item.platform_minor, user_minor: item.user_minor } }; }
+      } else if (req.method() === 'POST' && body.action === 'transaction.reject') {
+        const item = qaMoneyTransactions.find(x => x.id === body.id);
+        if (!item || item.status !== 'pending') { responseStatus = 409; data = { error: 'transaction not pending' }; }
+        else { item.status = 'rejected'; data = { ok: true, transaction: item }; }
       } else if (req.method() === 'POST' && body.action === 'plan.save') {
         const item = { id: '44444444-4444-4444-8444-444444444444', slug: body.slug, kind: body.kind, name: body.name, price_minor: body.price_minor, currency: body.currency, duration_days: body.duration_days, active: body.active };
         qaMoneyPlans.push(item); data = { ok: true, plan: item };
       } else if (req.method() === 'POST' && body.action === 'campaign.create') {
-        const item = { id: '33333333-3333-4333-8333-333333333333', title: body.title, format: body.format, budget_minor: body.budget_minor, currency: body.currency, status: 'pending_payment' };
+        responseStatus = 201; const item = { id: '33333333-3333-4333-8333-333333333333', title: body.title, format: body.format, budget_minor: body.budget_minor, currency: body.currency, status: 'pending_payment' };
         qaMoneyCampaigns.push(item); data = { ok: true, campaign: item, message: 'کمپین آزمایشی ثبت شد.' };
       } else { responseStatus = 400; data = { error: 'unsupported monetization mock action' }; }
     }
@@ -219,6 +230,26 @@ for (const [name, url] of routes) {
           await page.locator('#moneyPlanForm').evaluate(form => form.requestSubmit());
           await page.waitForTimeout(100);
           if (!adminRequests.some(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'plan.save')) failures.push('monetization plan save did not submit');
+          await page.locator('#moneyAmount').fill('12.5');
+          await page.locator('#moneyExternal').fill('QA-ORDER-2026');
+          await page.locator('#moneyEvidence').fill('QA evidence reference only');
+          await page.locator('#moneyDescription').fill('تراکنش آزمایشی، درآمد واقعی نیست.');
+          await page.locator('#moneyTransactionForm').evaluate(form => form.requestSubmit());
+          await page.waitForTimeout(150);
+          const created = adminRequests.find(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'transaction.create');
+          if (!created || created.body.gross_minor !== 1250 || created.status !== 201) failures.push('monetization revenue transaction did not create with expected amount');
+          const verifyButton = page.locator('#moneyTransactions button').first();
+          if (await verifyButton.count()) await verifyButton.click();
+          await page.waitForTimeout(150);
+          const verified = adminRequests.find(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'transaction.verify');
+          if (!verified || verified.status !== 200 || verified.response?.transaction?.transaction_status !== 'confirmed') failures.push('monetization admin verification did not confirm the transaction');
+          await page.locator('#campaignTitle').fill('کمپین آزمایشی');
+          await page.locator('#campaignFormat').selectOption('business');
+          await page.locator('#campaignBudget').fill('30');
+          await page.locator('#campaignUrl').fill('https://qa.example.test/landing');
+          await page.locator('#moneyCampaignForm').evaluate(form => form.requestSubmit());
+          await page.waitForTimeout(120);
+          if (!adminRequests.some(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'campaign.create')) failures.push('monetization campaign creation did not submit');
         }
 
         await page.screenshot({ path: path.join(out, 'admin-' + section + '-mobile.png'), fullPage: true });
