@@ -42,32 +42,12 @@ export default async function handler(req,res){
    const beneficiary=body.beneficiary_user_id?String(body.beneficiary_user_id):null;
    if(!SOURCES.has(source)||!Number.isSafeInteger(amount)||amount<1||amount>1000000000000||!CURRENCIES.has(currency)||order.length<4||order.length>180||description.length<3||!UUID.test(idempotency)|| (beneficiary&&!UUID.test(beneficiary)))
     return json(res,400,{error:"منبع، مبلغ، ارز، سفارش یا شناسهٔ یکتا معتبر نیست."});
-   const settings=await sql`SELECT enabled,user_bps FROM monetization_source_settings WHERE source_key=${source} LIMIT 1`;
-   if(!settings.length||!settings[0].enabled)return json(res,423,{error:"این منبع درآمد در محیط فعلی فعال نیست."});
-   const userBps=Number(settings[0].user_bps||0);
-   if(userBps>0&&!beneficiary)return json(res,400,{error:"برای این نوع درآمد، شناسهٔ دریافت‌کنندهٔ سهم الزامی است."});
-   if(beneficiary){const b=await sql`SELECT id FROM users WHERE id=${beneficiary} AND status='active' LIMIT 1`;if(!b.length)return json(res,400,{error:"دریافت‌کنندهٔ سهم معتبر نیست."});}
-   if(source==="affiliate"){
-    const referral=await sql`SELECT id FROM affiliate_referrals WHERE referrer_user_id=${beneficiary} AND referred_user_id=${payload.sub} AND status='pending' LIMIT 1`;
-    if(!referral.length)return json(res,409,{error:"ارجاع معتبر و در انتظار تبدیل برای این خرید پیدا نشد."});
-   }
-   const existing=await sql`SELECT c.id,c.source_key,c.amount_minor,c.currency,c.order_reference,c.status
-    FROM cash_payment_requests c WHERE c.idempotency_key=${"cash:"+idempotency} LIMIT 1`;
-   if(existing.length){
-    const x=existing[0];if(x.source_key!==source||Number(x.amount_minor)!==amount||x.currency!==currency||x.order_reference!==order)return json(res,409,{error:"شناسهٔ یکتا قبلاً برای اطلاعات متفاوت استفاده شده است."});
-    return json(res,200,{ok:true,idempotent:true,request:x});
-   }
-   const id=randomUUID(),transactionId=randomUUID(),external="CASH-"+id.toUpperCase();
-   const userShare=Math.floor(amount*userBps/10000),platformShare=amount-userShare;
-   const inserted=await sql`INSERT INTO monetization_transactions(id,idempotency_key,source_key,status,gross_minor,platform_minor,user_minor,currency,user_id,external_reference,evidence_ref,description,metadata,created_by)
-    VALUES(${transactionId},${"cash:"+idempotency},${source},'pending',${amount},${platformShare},${userShare},${currency},${beneficiary},${external},${"cash-pending:"+id},${description},${JSON.stringify({payment_method:"cash_in_person",cash_request_id:id,buyer_user_id:payload.sub,order_reference:order})}::jsonb,${String(payload.email||"").toLowerCase()})
-    RETURNING id,status,gross_minor,platform_minor,user_minor`;
-   const rows=await sql`INSERT INTO cash_payment_requests(id,buyer_user_id,source_key,order_reference,order_description,amount_minor,currency,beneficiary_user_id,idempotency_key,transaction_id)
-    VALUES(${id},${payload.sub},${source},${order},${description},${amount},${currency},${beneficiary},${"cash:"+idempotency},${inserted[0].id})
-    RETURNING id,source_key,order_reference,amount_minor,currency,status,created_at`;
+   const id=randomUUID(),transactionId=randomUUID(),key="cash:"+idempotency;
+   const rows=await sql`SELECT * FROM create_cash_payment_request(${id}::uuid,${transactionId}::uuid,${payload.sub}::uuid,${source},${order},${description},${amount},${currency},${beneficiary}::uuid,${key},${String(payload.email||"").toLowerCase()})`;
+   const saved=rows[0];
    await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata)
-    VALUES(${String(payload.email||"").toLowerCase()},'cash_payment_requested','cash_payment_request',${id},${JSON.stringify({transaction_id:transactionId,source,amount_minor:amount,currency,order_reference:order})}::jsonb)`;
-   return json(res,201,{ok:true,request:rows[0],transaction:inserted[0],message:"درخواست ثبت شد. پس از پرداخت حضوری، رسید را بارگذاری کنید؛ تا تأیید دریافت واقعی توسط مدیر، کیف پول شارژ نمی‌شود."});
+    VALUES(${String(payload.email||"").toLowerCase()},'cash_payment_requested','cash_payment_request',${saved.cash_request_id},${JSON.stringify({transaction_id:saved.transaction_id,source,amount_minor:amount,currency,order_reference:order})}::jsonb)`;
+   return json(res,200,{ok:true,idempotent:saved.status!=='requested',request:{id:saved.cash_request_id,source_key:saved.source_key,order_reference:saved.order_reference,amount_minor:saved.amount_minor,currency:saved.currency,status:saved.status,created_at:saved.created_at},transaction:{id:saved.transaction_id,platform_minor:saved.platform_minor,user_minor:saved.user_minor},message:"درخواست ثبت شد. پس از پرداخت حضوری، رسید را بارگذاری کنید؛ تا تأیید دریافت واقعی توسط مدیر، کیف پول شارژ نمی‌شود."});
   }
   if(body.action==="evidence.upload"){
    const id=String(body.id||""),mime=String(body.mime_type||""),filename=String(body.filename||"receipt").slice(0,180);
