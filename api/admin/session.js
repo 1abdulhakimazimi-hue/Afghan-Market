@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookie, json, method, sameOrigin } from "../../lib/server/http.js";
 import { neon } from "@neondatabase/serverless";
 import { clientIp, consumeRateLimit } from "../../lib/server/rate-limit.js";
+import { createAuthSession, hasActiveAuthSession, revokeAuthSession } from "../../lib/server/sessions.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
@@ -36,12 +37,24 @@ export default async function handler(req, res) {
       try { passwordOk = await bcrypt.compare(password, passwordHash); } catch {}
       if (email !== adminEmail || !passwordOk)
         return json(res, 401, { error: "ایمیل یا رمز عبور نادرست است." });
-      const token = await new SignJWT({ role: "admin", email: adminEmail })
+      const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+      const jti = await createAuthSession(sql, { role: "admin", email: adminEmail, expiresAt });
+      const token = await new SignJWT({ role: "admin", email: adminEmail, jti })
         .setProtectedHeader({ alg: "HS256" }).setIssuedAt()
         .setExpirationTime("8h").setIssuer("afghan-store")
         .setAudience("afghan-store-admin").sign(new TextEncoder().encode(secret));
       res.setHeader("Set-Cookie", `afghan_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
       return json(res, 200, { ok: true, email: adminEmail, message: "ورود مدیر موفق بود." });
+    }
+    const token = cookie(req, "afghan_admin");
+    const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    if (token && secret.length >= 32 && databaseUrl) {
+      try {
+        const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), { issuer: "afghan-store", audience: "afghan-store-admin" });
+        await revokeAuthSession(neon(databaseUrl), payload);
+      } catch {
+        // Always clear the browser cookie; invalid or expired tokens need no revocation.
+      }
     }
     res.setHeader("Set-Cookie", "afghan_admin=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
     return json(res, 200, { ok: true });
@@ -54,6 +67,8 @@ export default async function handler(req, res) {
       issuer: "afghan-store", audience: "afghan-store-admin"
     });
     if (payload.role !== "admin" || payload.email !== String(process.env.ADMIN_EMAIL || "").trim().toLowerCase())
+      return json(res, 401, { authenticated: false });
+    if (!databaseUrl || !await hasActiveAuthSession(neon(databaseUrl), payload, "admin"))
       return json(res, 401, { authenticated: false });
     return json(res, 200, { authenticated: true, email: payload.email });
   } catch {
