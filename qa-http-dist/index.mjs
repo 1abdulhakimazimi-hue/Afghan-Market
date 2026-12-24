@@ -56798,12 +56798,12 @@ async function handler9(req, res) {
   }
   if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
   if (req.method === "POST" && req.body?.type === "s3.create-upload") {
-    const client = storageClient2();
-    if (!client) return json(res, 503, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC S3 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062D\u06CC\u0637 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
     const filename = String(req.body?.filename || "application.apk").trim();
     if (!/^[a-zA-Z0-9_-]{1,100}\.apk$/i.test(filename)) {
       return json(res, 400, { error: "\u0646\u0627\u0645 \u0641\u0627\u06CC\u0644 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
     }
+    const client = storageClient2();
+    if (!client) return json(res, 503, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC S3 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062D\u06CC\u0637 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
     const objectKey2 = `s3-staging/${randomUUID2()}.apk`;
     const uploadedBy = admin.email.toLowerCase();
     try {
@@ -56827,8 +56827,6 @@ async function handler9(req, res) {
     }
   }
   if (req.method === "POST" && req.body?.type === "s3.finalize-upload") {
-    const client = storageClient2();
-    if (!client) return json(res, 503, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC S3 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062D\u06CC\u0637 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
     const objectKey2 = String(req.body?.object_key || "").trim();
     const name2 = String(req.body?.name || "").trim().slice(0, 120);
     const description2 = String(req.body?.description || "").trim().slice(0, 3e3);
@@ -56840,6 +56838,8 @@ async function handler9(req, res) {
     if (!name2 || !category2 || !version2) {
       return json(res, 400, { error: "\u0646\u0627\u0645\u060C \u062F\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC \u0648 \u0646\u0633\u062E\u0647 \u0628\u0631\u0646\u0627\u0645\u0647 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
     }
+    const client = storageClient2();
+    if (!client) return json(res, 503, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC S3 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062D\u06CC\u0637 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
     const params = { Bucket: process.env.S3_BUCKET, Key: objectKey2 };
     let ownsObject = false, appCreated = false, finalObjectKey = null, stagingDeleted = false;
     try {
@@ -57313,6 +57313,8 @@ async function qaRoute(request, url) {
       return Response.json({ error: "\u067E\u0627\u06A9\u200C\u0633\u0627\u0632\u06CC \u0641\u0642\u0637 \u0628\u0631\u0627\u06CC \u06A9\u0627\u0631\u0628\u0631 \u0633\u0627\u062E\u062A\u06AF\u06CC QA \u0645\u062C\u0627\u0632 \u0627\u0633\u062A." }, { status: 400 });
     }
     const sql = database();
+    const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+    await sql`DELETE FROM auth_sessions WHERE lower(email) IN (${email}, ${adminEmail})`;
     const users = await sql`SELECT id FROM users WHERE lower(email)=${email}`;
     const ids = users.map((x2) => x2.id);
     const appRows = ids.length ? await sql`SELECT id,apk_object_key FROM apps WHERE owner_id=ANY(${ids}::uuid[])` : [];
@@ -57341,7 +57343,6 @@ async function qaRoute(request, url) {
       await sql`DELETE FROM users WHERE id=ANY(${ids}::uuid[])`;
     }
     await sql`DELETE FROM reports WHERE lower(coalesce(reporter_email,''))=${email}`;
-    const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
     const announcementIds = Array.isArray(input.announcement_ids) ? input.announcement_ids.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))).slice(0, 20) : [];
     if (announcementIds.length) {
       await sql`DELETE FROM store_announcements
@@ -57350,7 +57351,6 @@ async function qaRoute(request, url) {
           AND title LIKE 'QA HTTP Extended %'`;
     }
     await sql`DELETE FROM store_settings WHERE id=1 AND lower(updated_by)=${adminEmail}`;
-    await sql`DELETE FROM auth_sessions WHERE lower(email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM request_rate_limits`;
     const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps, (SELECT count(*)::int FROM apps WHERE id=ANY(${adminAppIds}::uuid[])) AS admin_apps`;
