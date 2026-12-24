@@ -1,4 +1,8 @@
 name: Afghan Market QA HTTP Function Package
+
+concurrency:
+  group: qa-http-package-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [qa/autonomous-hardening-2026-12-24]
@@ -31,6 +35,11 @@ jobs:
           zip -q ../qa-http-function.zip index.mjs
       - name: Publish bundle source to isolated QA branch for private Neon bootstrap
         run: |
+          git fetch origin "$GITHUB_REF_NAME"
+          if [ "$(git rev-parse "origin/$GITHUB_REF_NAME")" != "$GITHUB_SHA" ]; then
+            echo "QA branch advanced during bundle build; artifact is retained, branch bundle commit skipped."
+            exit 0
+          fi
           mkdir -p qa-http-dist
           cp dist/index.mjs qa-http-dist/index.mjs
           git config user.name "github-actions[bot]"
@@ -38,7 +47,10 @@ jobs:
           git add qa-http-dist/index.mjs
           if ! git diff --cached --quiet; then
             git commit -m "Update isolated QA HTTP function bundle"
-            git push
+            if ! git push; then
+              echo "Remote branch changed during push; generated artifact remains available."
+              exit 0
+            fi
           fi
       - uses: actions/upload-artifact@v4
         with:
