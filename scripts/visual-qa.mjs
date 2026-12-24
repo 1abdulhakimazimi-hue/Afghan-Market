@@ -28,7 +28,8 @@ const routes = [
   ['developer-dashboard', '/dashboard.html'],
   ['about', '/about.html'],
   ['contact', '/contact.html'],
-  ['admin', '/admin.html']
+  ['admin', '/admin.html'],
+  ['wallet', '/wallet.html']
 ];
 
 async function installMocks(page, options = {}) {
@@ -46,6 +47,11 @@ async function installMocks(page, options = {}) {
     await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: icons[name] || icons['whatsapp.svg'] });
   });
   let qaSubmissionStatus = 'pending';
+  const qaMoneySources = ['ads_banner','ads_video','app_sale_commission','featured_listing','subscription','business_promotion','paid_service','affiliate'].map(source_key=>({source_key,enabled:false,platform_bps:10000,user_bps:0}));
+  const qaMoneyPlans = [];
+  const qaMoneyTransactions = [];
+  const qaMoneyPayouts = [];
+  const qaMoneyCampaigns = [];
   let qaSubmissionSha = null;
   await page.route('**/api/**', async route => {
     const req = route.request();
@@ -60,6 +66,24 @@ async function installMocks(page, options = {}) {
     if (p === '/api/admin/session') data = { authenticated: true };
     else if (p === '/api/admin/overview') data = { stats: { total_downloads: 87500, published_apps: 42, total_users: 52300, pending_apps: 3, total_reports: 8 } };
     else if (p === '/api/admin/apps') data = req.method() === 'GET' ? { apps } : { ok: true, app: { id: 'qa-app', name: body.name || 'برنامه آزمایشی', status: 'published' } };
+    else if (p === '/api/admin/monetization') {
+      if (req.method() === 'GET') data = { sources: qaMoneySources, plans: qaMoneyPlans, totals: [], daily: [], weekly: [], monthly: [], transactions: qaMoneyTransactions, payouts: qaMoneyPayouts, campaigns: qaMoneyCampaigns, withdrawals_enabled: false, real_payments_enabled: false };
+      else if (req.method() === 'POST' && body.action === 'source.update') {
+        const item = qaMoneySources.find(x => x.source_key === body.source_key);
+        if (!item || Number(body.platform_bps) + Number(body.user_bps) !== 10000) { responseStatus = 400; data = { error: 'invalid split' }; }
+        else { Object.assign(item, { enabled: body.enabled === true, platform_bps: Number(body.platform_bps), user_bps: Number(body.user_bps) }); data = { ok: true, source: item }; }
+      } else if (req.method() === 'POST' && body.action === 'plan.save') {
+        const item = { id: '44444444-4444-4444-8444-444444444444', slug: body.slug, kind: body.kind, name: body.name, price_minor: body.price_minor, currency: body.currency, duration_days: body.duration_days, active: body.active };
+        qaMoneyPlans.push(item); data = { ok: true, plan: item };
+      } else if (req.method() === 'POST' && body.action === 'campaign.create') {
+        const item = { id: '33333333-3333-4333-8333-333333333333', title: body.title, format: body.format, budget_minor: body.budget_minor, currency: body.currency, status: 'pending_payment' };
+        qaMoneyCampaigns.push(item); data = { ok: true, campaign: item, message: 'کمپین آزمایشی ثبت شد.' };
+      } else { responseStatus = 400; data = { error: 'unsupported monetization mock action' }; }
+    }
+    else if (p === '/api/wallet') {
+      if (req.method() === 'GET') data = { currency: 'AFN', earned_minor: 0, reserved_minor: 0, available_minor: 0, entries: [], payouts: [], withdrawals_enabled: false };
+      else data = { ok: true, payout: { id: '55555555-5555-4555-8555-555555555555', amount_minor: body.amount_minor, currency: 'AFN', status: 'pending' }, message: 'درخواست آزمایشی ثبت شد؛ پرداخت واقعی انجام نشد.' };
+    }
     else if (p === '/api/admin/submissions') {
       if (req.method() === 'GET') data = { submissions: [{ id: '11111111-1111-4111-8111-111111111111', name: 'برنامه آزمایشی', owner_name: 'کاربر آزمایشی', category: 'ابزار', version: '1.0', file_size: 1024, screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'], status: qaSubmissionStatus }] };
       else if (req.method() === 'PATCH' && body.decision === 'published' && /^[0-9a-f]{64}$/i.test(String(body.apk_sha256 || ''))) {
@@ -126,7 +150,7 @@ for (const [name, url] of routes) {
     const sideState = await page.evaluate(() => { const side = document.getElementById('side'); return { className: side?.className, right: side ? getComputedStyle(side).right : null, transform: side ? getComputedStyle(side).transform : null, rect: side ? side.getBoundingClientRect().toJSON() : null }; });
     console.log('ADMIN_SIDE_STATE ' + JSON.stringify(sideState));
     await page.screenshot({ path: path.join(out, 'admin-menu-mobile.png'), fullPage: true });
-    for (const section of ['overview','apps','submissions','users','reports','analytics','settings']) {
+    for (const section of ['overview','apps','submissions','users','reports','analytics','settings','monetization']) {
       const clicked = await page.evaluate(section => {
         const button = document.querySelector('#nav button[data-page="' + section + '"]');
         if (!button) return false;
@@ -179,6 +203,20 @@ for (const [name, url] of routes) {
           const status = await page.locator('#settingsStatus').innerText();
           if (!status.includes('با موفقیت ذخیره شد')) failures.push('admin settings save action did not complete');
         }
+        if (section === 'monetization') {
+          await page.locator('#mp-ads_banner').fill('100');
+          await page.locator('#mu-ads_banner').fill('0');
+          await page.locator('#moneySources button').first().click();
+          await page.waitForTimeout(100);
+          if (!adminRequests.some(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'source.update')) failures.push('monetization source settings did not submit');
+          await page.locator('#planSlug').fill('qa-plan');
+          await page.locator('#planName').fill('اشتراک آزمایشی');
+          await page.locator('#planPrice').fill('25');
+          await page.locator('#moneyPlanForm').evaluate(form => form.requestSubmit());
+          await page.waitForTimeout(100);
+          if (!adminRequests.some(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'plan.save')) failures.push('monetization plan save did not submit');
+        }
+
         await page.screenshot({ path: path.join(out, 'admin-' + section + '-mobile.png'), fullPage: true });
       } else {
         failures.push('admin navigation button missing: ' + section);
@@ -188,6 +226,14 @@ for (const [name, url] of routes) {
     await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(out, 'admin-dashboard-desktop.png'), fullPage: true });
+  }
+  if (name === 'wallet') {
+    await page.locator('#payoutAmount').fill('1');
+    await page.locator('#destinationHint').fill('qa@example.test');
+    await page.locator('#payoutForm').evaluate(form => form.requestSubmit());
+    await page.waitForTimeout(150);
+    if (!requests.some(x => x.method === 'POST' && x.path === '/api/wallet' && x.body.amount_minor === 100)) failures.push('wallet payout request did not submit expected amount');
+    if (!(await page.locator('#payoutMessage').innerText()).includes('پرداخت واقعی انجام نشد')) failures.push('wallet page did not state that no real payout occurred');
   }
   if (name === 'home') {
     await page.setViewportSize({ width: 1440, height: 1000 });
