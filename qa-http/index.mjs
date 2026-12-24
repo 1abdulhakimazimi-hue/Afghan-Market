@@ -148,6 +148,9 @@ async function qaRoute(request, url) {
       return Response.json({ error: "پاک‌سازی فقط برای کاربر ساختگی QA مجاز است." }, { status: 400 });
     }
     const sql = database();
+    const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+    // Remove sessions before users to satisfy the auth_sessions.user_id foreign key.
+    await sql`DELETE FROM auth_sessions WHERE lower(email) IN (${email}, ${adminEmail})`;
     const users = await sql`SELECT id FROM users WHERE lower(email)=${email}`;
     const ids = users.map(x=>x.id);
     const appRows = ids.length ? await sql`SELECT id,apk_object_key FROM apps WHERE owner_id=ANY(${ids}::uuid[])` : [];
@@ -178,7 +181,6 @@ async function qaRoute(request, url) {
       await sql`DELETE FROM users WHERE id=ANY(${ids}::uuid[])`;
     }
     await sql`DELETE FROM reports WHERE lower(coalesce(reporter_email,''))=${email}`;
-    const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
     const announcementIds = Array.isArray(input.announcement_ids)
       ? input.announcement_ids.filter(id => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))).slice(0, 20)
       : [];
@@ -189,7 +191,6 @@ async function qaRoute(request, url) {
           AND title LIKE 'QA HTTP Extended %'`;
     }
     await sql`DELETE FROM store_settings WHERE id=1 AND lower(updated_by)=${adminEmail}`;
-    await sql`DELETE FROM auth_sessions WHERE lower(email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM request_rate_limits`;
     const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps, (SELECT count(*)::int FROM apps WHERE id=ANY(${adminAppIds}::uuid[])) AS admin_apps`;
