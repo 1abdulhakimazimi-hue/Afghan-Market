@@ -8,6 +8,7 @@ import { createAuthSession, hasActiveAuthSession, revokeAuthSession } from "../.
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
   const secret = process.env.AUTH_SECRET || "";
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 
   if (req.method === "POST") {
     if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
@@ -20,7 +21,6 @@ export default async function handler(req, res) {
         return json(res, 503, { error: "تنظیمات امن مدیر در سرور تکمیل نشده است." });
       if (!email || !password || email.length > 254 || password.length > 200)
         return json(res, 400, { error: "ایمیل و رمز عبور را درست وارد کنید." });
-      const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
       if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده برای کنترل امن ورود مدیر تنظیم نشده است." });
       let ipLimit, adminLimit;
       try {
@@ -47,7 +47,6 @@ export default async function handler(req, res) {
       return json(res, 200, { ok: true, email: adminEmail, message: "ورود مدیر موفق بود." });
     }
     const token = cookie(req, "afghan_admin");
-    const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
     let revocationUnavailable = false;
     if (token && secret.length >= 32) {
       let payload = null;
