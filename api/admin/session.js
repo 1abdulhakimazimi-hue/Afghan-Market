@@ -22,9 +22,9 @@ export default async function handler(req, res) {
       if (!email || !password || email.length > 254 || password.length > 200)
         return json(res, 400, { error: "ایمیل و رمز عبور را درست وارد کنید." });
       if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده برای کنترل امن ورود مدیر تنظیم نشده است." });
+      const sql = neon(databaseUrl);
       let ipLimit, adminLimit;
       try {
-        const sql = neon(databaseUrl);
         ipLimit = await consumeRateLimit(sql, "admin-login-ip", clientIp(req), 6, 900);
         adminLimit = await consumeRateLimit(sql, "admin-login-account", adminEmail, 5, 900);
       } catch {
