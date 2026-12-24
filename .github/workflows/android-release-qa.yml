@@ -73,9 +73,13 @@ jobs:
           set +x
           python3 - <<'PY'
           import base64, os, re
-          raw = os.environ["KEYSTORE_B64"].strip()
+          raw = os.environ["KEYSTORE_B64"].strip().lstrip("\\ufeff")
           if raw.startswith("data:") and ";base64," in raw:
               raw = raw.split(",", 1)[1]
+          if raw.lower().startswith("base64:"):
+              raw = raw.split(":", 1)[1]
+          raw = raw.strip().strip('"').strip("'")
+          raw = raw.replace("\\\\r", "").replace("\\\\n", "")
           raw = re.sub(r"\\s+", "", raw).replace("-", "+").replace("_", "/")
           if not re.fullmatch(r"[A-Za-z0-9+/]*={0,2}", raw):
               raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid standard or URL-safe Base64; secret value was not printed.")
