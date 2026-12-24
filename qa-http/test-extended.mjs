@@ -274,6 +274,18 @@ try {
     const badUrl = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: seededApp.app.id, download_url: "http://127.0.0.1/private.apk" } });
     const badObject = await call("/api/admin/apps", { method: "POST", cookie: adminCookie, body: { name: "Bad", category: "ابزار", version: "1", object_key: "apks/../escape.apk" } });
     check(badId.status === 400 && badStatus.status === 400 && badUrl.status === 400 && badObject.status === 400, "Admin app validation accepted invalid values.");
+    const created = await call("/api/admin/apps", {
+      method: "POST", cookie: adminCookie,
+      body: {
+        name: "QA HTTP Extended Admin Release",
+        description: "Synthetic admin-created app for isolated API testing.",
+        category: "ابزار", version: "1.0.0",
+        download_url: "https://github.com/openai/example/releases/download/v1.0.0/admin.apk"
+      }
+    });
+    const createdData = await json(created);
+    if (createdData.app && createdData.app.id) adminAppIds.push(createdData.app.id);
+    check(created.status === 201 && createdData.ok && createdData.app.status === "published", "Admin GitHub release app creation failed.");
     const suspended = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: seededApp.app.id, status: "suspended" } });
     const publicHidden = await call("/api/apps?app_id=" + encodeURIComponent(seededApp.app.id));
     const restored = await call("/api/admin/apps", { method: "PATCH", cookie: adminCookie, body: { id: seededApp.app.id, status: "published" } });
