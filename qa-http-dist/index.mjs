@@ -57064,14 +57064,6 @@ async function handler11(req, res) {
       res.setHeader("Set-Cookie", `afghan_admin=${encodeURIComponent(token3)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
       return json(res, 200, { ok: true, email: adminEmail, message: "\u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
     }
-    if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0628\u0631\u0627\u06CC \u062B\u0628\u062A \u062E\u0631\u0648\u062C \u0645\u062F\u06CC\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
-    let logoutLimit;
-    try {
-      logoutLimit = await consumeRateLimit(ys(databaseUrl), "admin-logout-ip", clientIp(req), 30, 60);
-    } catch {
-      return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u062E\u0631\u0648\u062C \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
-    }
-    if (!logoutLimit.allowed) return json(res, 429, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A\u200C\u0647\u0627\u06CC \u062E\u0631\u0648\u062C \u0645\u062F\u06CC\u0631 \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: logoutLimit.retryAfterSeconds });
     const token2 = cookie(req, "afghan_admin");
     let revocationUnavailable = false;
     if (token2 && secret.length >= 32) {
