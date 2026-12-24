@@ -50,6 +50,7 @@ async function installMocks(page, options = {}) {
     const url = new URL(req.url());
     const p = url.pathname;
     let data = {};
+    let responseStatus = 200;
     let body = {};
     try { body = req.postDataJSON() || {}; } catch {}
     const requestRecord = { method: req.method(), path: p, body };\n    requests.push(requestRecord);
