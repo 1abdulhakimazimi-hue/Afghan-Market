@@ -75,7 +75,7 @@ public class MainActivity extends Activity {
   web.post(()->web.evaluateJavascript(script,null));
  }
  private void showDownloadPanel(){
-  downloadPanel.setVisibility(View.GONE);
+  downloadPanel.setVisibility(View.VISIBLE);
   progress.setIndeterminate(true);progress.setProgress(0);
   progressText.setText("در حال آغاز دریافت از افغان مارکت…");
   cancelButton.setText("لغو دانلود");
@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
   if(userAgent!=null)request.addRequestHeader("User-Agent",userAgent);
   request.setTitle("دریافت برنامه از افغان مارکت");
   request.setDescription("درصد دریافت در داخل افغان مارکت نمایش داده می‌شود");
-  request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+  request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_HIDDEN);
   request.setAllowedOverMetered(true);request.setAllowedOverRoaming(true);
   request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"afghan-market-app-"+now+".apk");
   active=dm.enqueue(request);
@@ -184,7 +184,7 @@ public class MainActivity extends Activity {
   });
   web.setDownloadListener((url,ua,cd,mime,len)->startDownload(url,ua,cd,mime));
   downloadPanel=new LinearLayout(this);downloadPanel.setOrientation(LinearLayout.VERTICAL);
-  downloadPanel.setPadding(18,14,18,14);downloadPanel.setBackgroundColor(0xFF062B1B);downloadPanel.setElevation(18);
+  downloadPanel.setPadding(18,14,18,14);downloadPanel.setBackgroundColor(0xFF082B69);downloadPanel.setElevation(18);
   progressText=new TextView(this);progressText.setTextColor(0xFFFFFFFF);progressText.setTextSize(14);progressText.setGravity(Gravity.CENTER);
   progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progress.setMax(100);
   if(Build.VERSION.SDK_INT>=21)progress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF18A957));
@@ -194,7 +194,9 @@ public class MainActivity extends Activity {
   downloadPanel.addView(cancelButton,new LinearLayout.LayoutParams(-1,-2));downloadPanel.setVisibility(View.GONE);
   cancelButton.setOnClickListener(v->{if(active>=0&&polling){dm.remove(active);polling=false;progressText.setText("دانلود لغو شد.");cancelButton.setText("بستن");}else hideDownloadPanel();});
   FrameLayout root=new FrameLayout(this);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
-  // وضعیت دریافت اکنون داخل دکمهٔ سبز صفحه نمایش داده می‌شود؛ پنل بزرگ پایین حذف شد.
+  FrameLayout.LayoutParams panelParams=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
+  panelParams.setMargins(12,0,12,16);
+  root.addView(downloadPanel,panelParams);
   setContentView(root);
   if(b==null)web.loadUrl(HOME);else web.restoreState(b);
  }
