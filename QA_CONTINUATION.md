@@ -177,3 +177,35 @@ CI note: the HTTP runner selects the package run by its source commit SHA (`88a4
 - بررسی نحو JavaScript سرور و ۱۱ بلوک JavaScript داخل HTML: موفق.
 - این اجرای Code Quality شامل ۳۴ گروه HTTP نبود؛ نتیجهٔ HTTP جداگانه همان ۳۳ PASS و ۱ FAIL در run `51510912509` است و runner اجرای مجدد برای SHA جدید 404 داده است.
 - درصدها بدون تغییر می‌مانند: کدنویسی ۹۰٪، آزمایش ۶۰٪، آمادگی انتشار ۲۰٪.
+
+
+## نقطهٔ ادامه — ۲۴ دسامبر ۲۰۲۶، ساعت ۰۵:۱۰ UTC
+
+### وضعیت فعلی
+- اجرای یک‌بارهٔ Neon از 404 خارج شده است؛ تابع `qahttp` در deployment شمارهٔ 8 از توکن کوتاه‌عمر GitHub Actions و شناسهٔ اجرا/commit/branch برای احراز هویت runner استفاده می‌کند.
+- آخرین اجرای HTTP: [51515185205](https://github.com/1abdulhakimazimi-hue/Afghan-Market/actions/runs/51515185205)، artifact شواهد: [17739850333](https://github.com/1abdulhakimazimi-hue/Afghan-Market/actions/runs/51515185205/artifacts/17739850333).
+- ۳۳/۳۴ گروه PASS، صفر security findings، cleanup PASS. فقط گروه S3 به‌علت نبود تنظیمات S3 در محیط تابع 503 می‌گیرد.
+- PATCH مدیر، تأیید، رد، تعلیق و فعال‌سازی مجدد، و رد دسترسی کاربر عادی در اجرای HTTP موفق‌اند.
+- پاک‌سازی پیش‌اجرا ۲ کاربر و ۷ برنامهٔ مصنوعی باقی‌مانده را حذف کرد. پس از آزمایش، همهٔ شمارنده‌های دادهٔ QA صفر و سطل خصوصی بدون شیء است.
+- پاک‌سازی اکنون نشست‌ها را پیش از کاربران حذف می‌کند و بدون تنظیمات S3 هم داده‌های پایگاه‌داده را پاک می‌کند.
+- ورودی S3 پیش از بررسی وجود client اعتبارسنجی می‌شود: نام ناامن 400، cross-origin برابر 403؛ بارگذاری معتبر هنوز 503 است.
+
+### کارهای بعدی با اولویت
+1. در Neon برای شاخهٔ `br-calm-darkness-boyn1r4v` یک credential موقت با scopeهای `storage:read` و `storage:write` بسازید.
+2. در Environment Variables تابع `qahttp` این متغیرها را تنظیم کنید:
+   - `S3_ENDPOINT=https://br-calm-darkness-boyn1r4v.storage.c-11.us-east-2.aws.neon.tech`
+   - `S3_BUCKET=afghan-market-connection-test`
+   - `S3_REGION=us-east-2`
+   - `S3_ACCESS_KEY_ID=<token_id credential تازه>`
+   - `S3_SECRET_ACCESS_KEY=<secret_access_key credential تازه>`
+   پس از ذخیره، تابع آزمایشی را با همان کد فعلی redeploy کنید. کلیدها را در گفتگو ارسال نکنید.
+3. پس از تنظیم S3، workflow را اجرا کنید. باید هر ۳۴ گروه، شامل PUT واقعی به فضای ذخیره‌سازی و finalize، PASS شوند و cleanup PASS بماند.
+4. credentialهای موقت قبلی را در Neon لغو کنید. لغو گروهی از طریق ابزار این نوبت مسدود شد و نباید لغوشده فرض شوند: `temporary-afghan-market-qa-http-20261224`, `qa-http-s3-temporary`, `qa-http-runtime-temporary`, `qa-http-runner-s3-temporary`. credentialهای پیش‌فرض را لغو نکنید.
+5. پس از تکمیل HTTP، فقط APK هم‌نسخه را از artifactهای قبلی جست‌وجو کنید؛ APK جدید نسازید. سپس آزمایش گوشی با APK هم‌نسخه و بازبینی نهایی انجام شود.
+
+### درصدهای معیار ثابت
+- کدنویسی ۹۰٪ (۹/۱۰)
+- آزمایش ۶۰٪ (۶/۱۰)
+- آمادگی انتشار ۲۰٪ (۲/۱۰)
+
+هیچ ادغام تازه، انتشار عمومی، تغییر در `main` یا سایت اصلی، یا ساخت APK جدید مجاز نیست. تا PASS شدن ۳۴/۳۴ و تکمیل آزمایش اندروید، پروژه آمادهٔ انتشار نیست.
