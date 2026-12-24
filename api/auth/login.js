@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length > 200)
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !password || password.length > 200)
     return json(res, 400, { error: "ایمیل و رمز عبور معتبر وارد کنید." });
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   const secret = process.env.AUTH_SECRET || "";
