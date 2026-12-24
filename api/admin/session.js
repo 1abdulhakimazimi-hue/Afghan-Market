@@ -46,6 +46,11 @@ export default async function handler(req, res) {
       res.setHeader("Set-Cookie", `afghan_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
       return json(res, 200, { ok: true, email: adminEmail, message: "ورود مدیر موفق بود." });
     }
+    if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده برای ثبت خروج مدیر تنظیم نشده است." });
+    let logoutLimit;
+    try { logoutLimit = await consumeRateLimit(neon(databaseUrl), "admin-logout-ip", clientIp(req), 30, 60); }
+    catch { return json(res, 503, { error: "سامانهٔ امنیتی خروج مدیر موقتاً در دسترس نیست." }); }
+    if (!logoutLimit.allowed) return json(res, 429, { error: "درخواست‌های خروج مدیر بیش از حد مجاز است.", retry_after: logoutLimit.retryAfterSeconds });
     const token = cookie(req, "afghan_admin");
     let revocationUnavailable = false;
     if (token && secret.length >= 32) {
@@ -69,6 +74,11 @@ export default async function handler(req, res) {
     return json(res, 200, { ok: true });
   }
 
+  if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده برای بررسی نشست مدیر تنظیم نشده است." });
+  let sessionLimit;
+  try { sessionLimit = await consumeRateLimit(neon(databaseUrl), "admin-session-check-ip", clientIp(req), 60, 60); }
+  catch { return json(res, 503, { error: "سامانهٔ امنیتی نشست مدیر موقتاً در دسترس نیست." }); }
+  if (!sessionLimit.allowed) return json(res, 429, { error: "درخواست‌های بررسی نشست مدیر بیش از حد مجاز است.", retry_after: sessionLimit.retryAfterSeconds });
   const token = cookie(req, "afghan_admin");
   if (secret.length < 32 || !token) return json(res, 401, { authenticated: false });
   try {
