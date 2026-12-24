@@ -204,8 +204,9 @@ async function editApp(id){
  const category=prompt('دسته‌بندی:',a.category||'');if(category===null)return;
  const version=prompt('نسخه:',a.version||'');if(version===null)return;
  const description=prompt('توضیحات:',a.description||'');if(description===null)return;
- const download_url=prompt('لینک مستقیم APK از GitHub Releases:',a.download_url||'');if(download_url===null)return;
- const payload={id,name,category,version,description};if(download_url.trim()!==String(a.download_url||''))payload.download_url=download_url.trim();
+ const download_url=prompt('لینک مستقیم APK از GitHub Releases (برای فایل خصوصی همان مقدار قبلی را نگه دارید):',a.download_url||'');if(download_url===null)return;
+ const apk_sha256=prompt('اثر انگشت SHA-256 فایل APK (۶۴ رقم هگزادسیمال):',a.apk_sha256||'');if(apk_sha256===null)return;
+ const payload={id,name,category,version,description,apk_sha256:apk_sha256.trim().toLowerCase()};if(download_url.trim()!==String(a.download_url||''))payload.download_url=download_url.trim();
  try{
   const r=await fetch('/api/admin/apps',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const d=await r.json();if(!r.ok)throw new Error(d.error||'ویرایش ناموفق بود.');
@@ -227,8 +228,8 @@ async function renderSubs(){
  setText('statPending',submissions.length.toLocaleString('fa-IR'));setText('pendingBadge',submissions.length.toLocaleString('fa-IR'));
  }catch(e){$('subBody').innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';}
 }
-async function review(i,approved){const s=submissions[i];let reason='';if(!approved){reason=prompt('دلیل رد درخواست را بنویسید:')||'';if(!reason.trim())return;}else if(!confirm('آیا برنامه «'+s.name+'» را تأیید و منتشر می‌کنید؟'))return;
- try{const r=await fetch('/api/admin/submissions',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:s.id,decision:approved?'published':'rejected',reason})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره تصمیم ناموفق بود');alert(approved?'برنامه تأیید شد.':'درخواست رد شد.');await renderSubs();await loadOverview();}catch(e){alert(e.message);}
+async function review(i,approved){const s=submissions[i];let reason='',apk_sha256='';if(!approved){reason=prompt('دلیل رد درخواست را بنویسید:')||'';if(!reason.trim())return;}else{apk_sha256=prompt('پیش از انتشار، SHA-256 فایل APK را وارد کنید (۶۴ رقم هگزادسیمال):')||'';if(!/^[0-9a-f]{64}$/i.test(apk_sha256))return alert('SHA-256 معتبر وارد نشده است؛ برنامه منتشر نشد.');if(!confirm('آیا برنامه «'+s.name+'» را پس از ثبت SHA-256 تأیید و منتشر می‌کنید؟'))return;}
+ try{const r=await fetch('/api/admin/submissions',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:s.id,decision:approved?'published':'rejected',reason,apk_sha256:apk_sha256.toLowerCase()})});const d=await r.json();if(!r.ok)throw new Error(d.error||'ذخیره تصمیم ناموفق بود');alert(approved?'برنامه تأیید شد.':'درخواست رد شد.');await renderSubs();await loadOverview();}catch(e){alert(e.message);}
 }
 
 async function renderUsers(){
