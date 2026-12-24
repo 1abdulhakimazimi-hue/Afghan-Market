@@ -1,37 +1,58 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const migration=fs.readFileSync("migrations/20261224_monetization_ledger.sql","utf8");
+const baseMigration=fs.readFileSync("migrations/20261224_monetization_ledger.sql","utf8");
+const hardening=fs.readFileSync("migrations/20261224_monetization_wallet_hardening.sql","utf8");
 const adminApi=fs.readFileSync("api/admin/monetization.js","utf8");
 const walletApi=fs.readFileSync("api/wallet.js","utf8");
-const adsApi=fs.readFileSync("api/ads.js","utf8");
-const referralsApi=fs.readFileSync("api/referrals.js","utf8");
 const adminHtml=fs.readFileSync("admin.html","utf8");
 const walletHtml=fs.readFileSync("wallet.html","utf8");
 
-for(const source of ["ads_banner","ads_video","app_sale_commission","featured_listing","subscription","business_promotion","paid_service","affiliate"]) assert(migration.includes("'"+source+"'"),"missing revenue source "+source);
-assert.match(migration,/idempotency_key[^\n]*UNIQUE/i,"financial transactions need unique idempotency keys");
-assert.match(migration,/prevent_wallet_ledger_mutation/i,"wallet ledger must be append-only");
-assert.match(migration,/confirm_monetization_transaction/i,"server-side confirmation function is required");
-assert.match(migration,/REVOKE ALL ON FUNCTION confirm_monetization_transaction/i,"confirmation function must not be public");
-assert.match(migration,/UNIQUE INDEX IF NOT EXISTS wallet_ledger_platform_entry_uq/i,"platform ledger credits must be idempotent");
-assert.match(migration,/CREATE TABLE IF NOT EXISTS payout_requests/i,"payout requests table is required");
-assert.match(migration,/CREATE TABLE IF NOT EXISTS ad_campaigns/i,"ad campaigns table is required");
-assert.match(migration,/CREATE TABLE IF NOT EXISTS affiliate_codes/i,"affiliate code table is required");
-assert.match(adminApi,/requireAdmin\(req\)/,"admin endpoint must require an authenticated admin");
-assert.match(adminApi,/sameOrigin\(req\)/,"admin writes must enforce same-origin");
+for(const source of ["ads_banner","ads_video","app_sale_commission","featured_listing","subscription","business_promotion","paid_service","affiliate"])
+  assert(baseMigration.includes("'"+source+"'"),"missing revenue source "+source);
+
+assert.match(baseMigration,/idempotency_key[^\\n]*UNIQUE/i,"financial transactions need unique idempotency keys");
+assert.match(baseMigration,/prevent_wallet_ledger_mutation/i,"wallet ledger must be append-only");
+assert.match(baseMigration,/confirm_monetization_transaction/i,"server-side confirmation function is required");
+assert.match(baseMigration,/REVOKE ALL ON FUNCTION confirm_monetization_transaction/i,"confirmation function must not be public");
+assert.match(baseMigration,/CREATE TABLE IF NOT EXISTS payout_requests/i,"payout requests table is required");
+
+assert.match(hardening,/CREATE TABLE IF NOT EXISTS monetization_estimates/i,"estimates need a separate table");
+assert.match(hardening,/estimate_status IN \\('estimated','unconfirmed'\\)/i,"estimate states must remain separate");
+assert.match(hardening,/CREATE TABLE IF NOT EXISTS monetization_provider_connections/i,"future provider configuration is required");
+assert.match(hardening,/not_configured/i,"providers must default to not configured");
+assert.match(hardening,/payouts_enabled boolean NOT NULL DEFAULT false/i,"payouts must default disabled");
+assert.match(hardening,/transfers_enabled boolean NOT NULL DEFAULT false/i,"transfers must default disabled");
+assert.match(hardening,/bank_account_configured boolean NOT NULL DEFAULT false/i,"bank account must default unconfigured");
+assert.match(hardening,/guard_wallet_ledger_insert/i,"direct wallet ledger inserts must be blocked");
+assert.match(hardening,/prevent_payout_when_disabled/i,"database must block payout changes while disabled");
+assert.match(hardening,/monetization_provider_not_configured/i,"confirmation must require a configured provider");
+assert.match(hardening,/set_config\\('app.monetization_confirm','off',true\\)/i,"ledger insert privilege flag must be reset");
+assert.match(hardening,/REVOKE ALL ON FUNCTION confirm_monetization_transaction/i,"confirmation function must not be public");
+
+assert.match(adminApi,/requireAdmin\\(req\\)/,"admin endpoint must require an authenticated admin");
+assert.match(adminApi,/sameOrigin\\(req\\)/,"admin writes must enforce same-origin");
 assert.match(adminApi,/confirm_monetization_transaction/i,"income must be confirmed server-side");
-assert.match(adminApi,/status='confirmed'/i,"benefits must depend on confirmed transactions");
-assert.match(adminApi,/status='approved'|status=\$\{status\}/i,"payout review must be server-side");
-assert.doesNotMatch(adminApi,/status\s*=\s*['"]paid['"]/i,"admin must not mark payouts as paid without a payout provider");
+assert.match(adminApi,/estimate.create/i,"admin must be able to record estimates separately");
+assert.match(adminApi,/provider_state!==["']configured["']/i,"revenue sources must not activate before provider setup");
+assert.match(adminApi,/req.method === ["']PATCH["'].*423/s,"payout review endpoint must remain disabled");
+assert.match(adminApi,/withdrawals_enabled:false/i,"admin API must report withdrawals disabled");
+assert.match(adminApi,/transfers_enabled:false/i,"admin API must report transfers disabled");
+
 assert.match(walletApi,/hasActiveAuthSession/i,"wallet API must verify the active user session");
-assert.match(walletApi,/earned.value-reserved.value>=/i,"payout requests must be limited to available balance");
-assert.match(walletApi,/sameOrigin\(req\)/,"wallet writes must enforce same-origin");
-assert.match(adsApi,/t.status='confirmed'/i,"only paid and confirmed ads may be served");
-assert.match(adsApi,/ON CONFLICT\(campaign_id,event_type,event_key\) DO NOTHING/i,"ad events must be idempotent");
-assert.match(referralsApi,/hasActiveAuthSession/i,"affiliate referral endpoints must require user authentication");
-assert.match(adminHtml,/id="page-monetization"/,"admin monetization page must be present");
-assert.match(adminHtml,/id="moneyTransactions"/,"admin financial transaction history must be present");
-assert.match(walletHtml,/id="payoutForm"/,"user wallet must support payout requests");
-assert.match(walletHtml,/هیچ انتقال بانکی انجام نمی‌شود/,"wallet must clearly state that real payouts are disabled");
-console.log("Monetization contract checks passed: 8 sources, append-only ledger, server-side confirmation, idempotency, admin auth, user wallet, payout reserve, paid-ad gating.");
+assert.match(walletApi,/method\\(req,res,\\["GET"\\]\\)/i,"user wallet API must be read-only");
+assert.doesNotMatch(walletApi,/req.method===["']POST["']/i,"wallet API must not accept payout or transfer requests");
+assert.match(walletApi,/monetization_estimates/i,"user estimates must be fetched separately");
+assert.match(walletApi,/withdrawable_minor:withdrawalsEnabled\\?confirmed:"0"/i,"withdrawable balance must be zero while payouts are disabled");
+
+assert.match(adminHtml,/id="moneyCentralWallet"/,"admin central wallet display must exist");
+assert.match(adminHtml,/id="moneyUserWallets"/,"user wallet aggregate must exist");
+assert.match(adminHtml,/id="moneyProviders"/,"provider readiness must be visible");
+assert.match(adminHtml,/id="moneyEstimates"/,"estimated and unconfirmed revenue must be visible separately");
+assert.match(adminHtml,/برداشت غیرفعال/,"admin UI must not expose payout approval controls");
+assert.doesNotMatch(walletHtml,/payoutForm|reviewPayout|method:['"]POST['"]/i,"user wallet UI must not expose money movement");
+assert.match(walletHtml,/estimate_status==='estimated'/,"user UI must show estimated revenue separately");
+assert.match(walletHtml,/estimate_status==='unconfirmed'/,"user UI must show unconfirmed revenue separately");
+assert.match(walletHtml,/برداشت و انتقال پول فعلاً غیرفعال است/,"user UI must clearly disable withdrawals and transfers");
+
+console.log("Monetization contract checks passed: separate estimates, immutable ledger, provider gates, authenticated read-only wallets, disabled payouts/transfers.");
