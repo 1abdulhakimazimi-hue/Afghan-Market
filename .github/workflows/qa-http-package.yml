@@ -4,6 +4,10 @@ on:
     branches: [qa/autonomous-hardening-2026-12-24]
     paths:
       - 'qa-http/**'
+      - 'api/**'
+      - 'lib/server/**'
+      - 'migrations/**'
+      - 'schema.sql'
       - '.github/workflows/qa-http-package.yml'
 permissions:
   contents: write
