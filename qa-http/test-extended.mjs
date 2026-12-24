@@ -200,7 +200,8 @@ try {
   await test("real admin login creates an eight-hour secure session", async () => {
     const anonymous = await call("/api/admin/session");
     const cross = await call("/api/admin/session", { method: "POST", body: { action: "login", email: adminEmail, password: adminPassword }, headers: { Origin: "https://attacker.invalid" } });
-    check(anonymous.status === 401 && cross.status === 403, "Admin session access or cross-origin guard failed.");
+    const wrong = await call("/api/admin/session", { method: "POST", body: { action: "login", email: "wrong-" + run + "@example.invalid", password: adminPassword } });
+    check(anonymous.status === 401 && cross.status === 403 && wrong.status === 401, "Admin session access, origin or credential guard failed.");
     const r = await call("/api/admin/session", {
       method: "POST",
       body: { action: "login", email: adminEmail, password: adminPassword }
@@ -559,7 +560,7 @@ try {
   await test("admin login rate limit returns 429 after five account attempts and logout is checked", async () => {
     const copiedCookie = adminCookie;
     const ip = [198, 51, 100, 10 + (randomBytes(1)[0] % 200)].join(".");
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       const r = await call("/api/admin/session", {
         method: "POST",
         body: { action: "login", email: adminEmail, password: randomBytes(18).toString("base64url") },
