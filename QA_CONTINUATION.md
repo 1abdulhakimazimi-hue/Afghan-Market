@@ -129,3 +129,6 @@
 ### حفاظت‌ها
 - هیچ merge جدید، تغییر main، انتشار عمومی، استقرار سایت اصلی یا ساخت APK انجام نشده است.
 - طراحی و قابلیت‌های فعلی حفظ شده‌اند؛ تغییرات این دور محدود به کنترل امنیتی API، ابزار QA، آزمون‌ها و گزارش‌ها بوده‌اند.
+
+
+CI note: the HTTP runner selects the package run by its source commit SHA (`88a40332c210afd66a78c39e68533a3793f27801`), not the generated bundle commit. The CI workflow now points to the source commit so the final rerun uses the matching packaged bundle.
