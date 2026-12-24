@@ -147,7 +147,7 @@ for (const [name, url] of routes) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const errors = [];
   const requests = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', error => errors.push(error.stack || error.message));
   if (name === 'admin') page.on('dialog', dialog => dialog.type === 'prompt' ? dialog.accept('a'.repeat(64)) : dialog.accept());
   await installMocks(page, { requests });
   await page.goto(base + url, { waitUntil: 'domcontentloaded', timeout: 45000 });
