@@ -211,7 +211,7 @@ public class MainActivity extends Activity {
  }
  private void recoverWebView(){
   if(web==null)return;
-  View old=web;
+  WebView old=web;
   if(old.getParent() instanceof FrameLayout)((FrameLayout)old.getParent()).removeView(old);
   old.stopLoading();
   old.destroy();
@@ -248,7 +248,8 @@ public class MainActivity extends Activity {
    }
   });
   web.setDownloadListener((url,ua,cd,mime,len)->startDownload(url,ua,cd,mime));
-  FrameLayout root=(FrameLayout)findViewById(android.R.id.content).getChildAt(0);
+  FrameLayout content=(FrameLayout)findViewById(android.R.id.content);
+  FrameLayout root=(FrameLayout)content.getChildAt(0);
   root.addView(web,0,new FrameLayout.LayoutParams(-1,-1));
   web.loadUrl(HOME);
  }
