@@ -32,6 +32,15 @@ table{width:100%;border-collapse:collapse;min-width:500px;font-size:12px}th,td{t
 <section class="card"><div class="label">درآمد تأییدنشده</div><div class="value" id="unconfirmed">۰ ؋</div><div class="note">تا تأیید نهایی وارد کیف پول نمی‌شود</div></section>
 </div>
 <section class="section"><h2>گردش دفترکل</h2><div class="tablewrap"><table><thead><tr><th>تاریخ</th><th>منبع درآمد</th><th>شرح</th><th>مبلغ</th></tr></thead><tbody id="entries"></tbody></table><div id="entriesEmpty" class="empty" hidden>هنوز درآمد تأییدشده‌ای در کیف پول شما ثبت نشده است.</div></div></section>
+<section class="section"><h2>روش برداشت</h2><div class="card">
+<div class="label">روش مجاز این بخش</div><div class="value">کارت بانکی ترکیه</div>
+<p class="note">فعلاً فقط کارت صادرشده توسط بانک ترکیه در نظر گرفته شده است. این روش هنوز فعال نیست؛ ارائه‌دهنده باید پشتیبانی مبدأ افغانستان، مقصد ترکیه، بانک صادرکننده و مالکیت کارت را تأیید کند.</p>
+<div id="payoutMethodStatus" class="notice" style="margin-top:10px">اتصال ارائه‌دهنده هنوز تأیید نشده است؛ ورود و ذخیره کارت موقتاً غیرفعال است.</div>
+<button class="nav" id="saveTurkishCard" type="button" disabled aria-disabled="true">ورود و ذخیره کارت بانکی ترکیه — فعلاً غیرفعال</button>
+<p class="note">پس از اتصال، شماره کارت فقط در فرم امن میزبانی‌شدهٔ ارائه‌دهنده وارد می‌شود. افغان مارکت شماره کامل کارت، CVV، رمز یا PIN را دریافت یا ذخیره نمی‌کند؛ فقط توکن امن، چهار رقم آخر و نتیجهٔ تأیید ارائه‌دهنده نگهداری می‌شود.</p>
+<div id="savedPayoutMethods" class="empty">روش ذخیره‌شده‌ای وجود ندارد.</div>
+</div></section>
+<section class="section"><h2>درخواست‌های برداشت</h2><div class="tablewrap"><table style="min-width:760px"><thead><tr><th>تاریخ</th><th>مبلغ از کیف پول</th><th>کارمزد</th><th>خالص</th><th>مبلغ مقصد</th><th>وضعیت</th><th>رسید</th></tr></thead><tbody id="payoutRows"></tbody></table><div id="payoutEmpty" class="empty">هنوز درخواست برداشتی ثبت نشده است.</div></div><p class="note">وضعیت «پرداخت‌شده» فقط پس از تأیید امضای وب‌هوک و پاسخ قطعی ارائه‌دهنده نمایش داده می‌شود. تا آن زمان پرداخت واقعی غیرفعال است.</p></section>
 <section class="section"><h2>همکاری در فروش و معرفی دوستان</h2><div class="card"><p class="note">کد معرفی خود را به دیگران بدهید. پاداش فقط پس از خرید معتبر و تأییدشده محاسبه می‌شود.</p><div class="grid"><div><div class="label">کد معرفی شما</div><div class="value" id="referralCode">—</div><button class="nav" type="button" id="copyReferral">کپی کد</button></div><div><div class="label">معرفی‌ها</div><div class="value" id="referralCount">—</div></div><div><div class="label">خرید معتبر</div><div class="value" id="referralConverted">—</div></div></div><form id="applyReferral" style="margin-top:12px"><label for="referralInput">کد معرفی دوست</label><input id="referralInput" maxlength="80" required style="display:block;width:100%;padding:10px;border:1px solid #dfe7f1;border-radius:9px;margin:6px 0"><button class="nav" type="submit">ثبت کد معرفی</button><span id="referralMessage" class="note"></span></form></div></section>
 </div>
 </main>
@@ -56,6 +65,35 @@ async function load(){
  }catch(e){el('status').className='error';el('status').textContent=e.message;}
 }
 load();
+const payoutFmt=(n,c)=>n==null?'—':(Number(n)/100).toLocaleString('fa-IR',{maximumFractionDigits:2})+' '+(c==='TRY'?'₺':c==='USD'?'{try{const r=await fetch('/api/referrals',{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'کد معرفی دریافت نشد');el('referralCode').textContent=d.referral_code||'—';el('referralCount').textContent=String(d.referrals||0);el('referralConverted').textContent=String(d.converted||0);}catch(e){el('referralMessage').textContent=e.message;}}
+el('copyReferral').onclick=async()=>{try{await navigator.clipboard.writeText(el('referralCode').textContent);el('referralMessage').textContent='کد کپی شد.';}catch{el('referralMessage').textContent='کد را دستی انتخاب کنید.';}};
+el('applyReferral').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/referrals',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({referral_code:el('referralInput').value.trim()})}),d=await r.json();if(!r.ok)throw Error(d.error||'ثبت کد ناموفق بود');el('referralMessage').textContent=d.message||'کد ثبت شد.';el('applyReferral').reset();}catch(e){el('referralMessage').textContent=e.message;}};
+loadReferrals();
+</script>
+</body></html>:'؋');
+async function loadPayoutData(){
+ try{
+  const [mr,pr]=await Promise.all([
+   fetch('/api/payout-methods',{credentials:'same-origin',cache:'no-store'}),
+   fetch('/api/payouts',{credentials:'same-origin',cache:'no-store'})
+  ]);
+  const [md,pd]=await Promise.all([mr.json(),pr.json()]);
+  if(mr.status===401||pr.status===401)return;
+  if(!mr.ok||!pr.ok)throw Error('وضعیت روش برداشت دریافت نشد.');
+  const option=(md.method_options||[]).find(x=>x.method_type==='turkish_bank_card');
+  el('payoutMethodStatus').textContent=option?.reason||'ارائه‌دهنده و روش برداشت هنوز برای استفاده تأیید نشده‌اند.';
+  el('saveTurkishCard').disabled=true;
+  el('savedPayoutMethods').innerHTML=(md.methods||[]).map(x=>'<div class="card" style="margin-top:8px"><strong>کارت بانکی ترکیه •••• '+esc(x.card_last4)+'</strong><div class="note">مالکیت: '+esc(x.ownership_status)+' — واجد شرایط: '+esc(x.eligibility_status)+' — وضعیت: '+esc(x.method_status)+'</div><button type="button" class="nav" data-remove-method="'+esc(x.id)+'">حذف کارت</button></div>').join('')||'<div class="empty">هنوز کارت تأییدشده‌ای ذخیره نشده است.</div>';
+  el('savedPayoutMethods').querySelectorAll('[data-remove-method]').forEach(btn=>btn.onclick=async()=>{if(!confirm('این کارت غیرفعال شود؟'))return;const r=await fetch('/api/payout-methods',{method:'DELETE',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:btn.dataset.removeMethod})});if(r.ok)loadPayoutData();});
+  const rows=pd.requests||[];
+  el('payoutRows').innerHTML=rows.map(x=>{
+   const receipt=x.receipt_url&&/^https:\/\//i.test(x.receipt_url)?'<a href="'+esc(x.receipt_url)+'" target="_blank" rel="noopener noreferrer">مشاهده رسید</a>':esc(x.receipt_reference||'—');
+   return '<tr><td>'+new Date(x.created_at).toLocaleDateString('fa-IR')+'</td><td>'+payoutFmt(x.amount_minor,x.currency)+'</td><td>'+payoutFmt(x.fee_minor,x.currency)+'</td><td>'+payoutFmt(x.net_amount_minor,x.currency)+'</td><td>'+payoutFmt(x.payout_amount_minor,x.payout_currency)+'</td><td>'+esc(x.status_label)+'</td><td>'+receipt+'</td></tr>';
+  }).join('');
+  el('payoutEmpty').hidden=rows.length>0;
+ }catch(e){el('payoutMethodStatus').textContent=e.message;}
+}
+loadPayoutData();
 async function loadReferrals(){try{const r=await fetch('/api/referrals',{credentials:'same-origin',cache:'no-store'}),d=await r.json();if(!r.ok)throw Error(d.error||'کد معرفی دریافت نشد');el('referralCode').textContent=d.referral_code||'—';el('referralCount').textContent=String(d.referrals||0);el('referralConverted').textContent=String(d.converted||0);}catch(e){el('referralMessage').textContent=e.message;}}
 el('copyReferral').onclick=async()=>{try{await navigator.clipboard.writeText(el('referralCode').textContent);el('referralMessage').textContent='کد کپی شد.';}catch{el('referralMessage').textContent='کد را دستی انتخاب کنید.';}};
 el('applyReferral').onsubmit=async e=>{e.preventDefault();try{const r=await fetch('/api/referrals',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({referral_code:el('referralInput').value.trim()})}),d=await r.json();if(!r.ok)throw Error(d.error||'ثبت کد ناموفق بود');el('referralMessage').textContent=d.message||'کد ثبت شد.';el('applyReferral').reset();}catch(e){el('referralMessage').textContent=e.message;}};
