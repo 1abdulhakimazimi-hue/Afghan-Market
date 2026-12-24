@@ -121,7 +121,7 @@ async function qaRoute(request, url) {
     try {
       const input = await request.json();
       const email = String(input.owner_email || "").trim().toLowerCase();
-      if (!/^qa-http-\\d+-extended@example\\.invalid$/.test(email)) {
+      if (!/^qa-http-\d+-extended@example\.invalid$/.test(email)) {
         return Response.json({ error: "شناسه مالک فقط برای کاربر ساختگی QA مجاز است." }, { status: 400 });
       }
       const sql = database();
@@ -144,7 +144,7 @@ async function qaRoute(request, url) {
   if (url.pathname === "/__qa/cleanup" && request.method === "POST") {
     const input = await request.json();
     const email = String(input.owner_email || "").trim().toLowerCase();
-    if (!/^qa-http-\\d+-extended@example\\.invalid$/.test(email)) {
+    if (!/^qa-http-\d+-extended@example\.invalid$/.test(email)) {
       return Response.json({ error: "پاک‌سازی فقط برای کاربر ساختگی QA مجاز است." }, { status: 400 });
     }
     const sql = database();
