@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { json, method, sameOrigin } from "../../lib/server/http.js";
 import { requireAdmin } from "../../lib/server/admin.js";
+import { enforceAdminRateLimit } from "../../lib/server/admin-rate-limit.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "PATCH"])) return;
@@ -9,6 +10,11 @@ export default async function handler(req, res) {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده وصل نیست." });
   const sql = neon(databaseUrl);
+  if (req.method !== "GET" && !sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+  let limit;
+  try { limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "reports-read" : "reports-write", req.method === "GET" ? 60 : 12, 60); }
+  catch { return json(res, 503, { error: "سامانهٔ محدودیت درخواست مدیر موقتاً در دسترس نیست." }); }
+  if (!limit.allowed) return json(res, 429, { error: "درخواست‌های مدیریتی بیش از حد مجاز است.", retry_after: limit.retryAfterSeconds });
   if (req.method === "GET") {
     try {
       const rows = await sql`SELECT r.id, r.reporter_email, r.reason, r.status, r.created_at,
@@ -17,7 +23,6 @@ export default async function handler(req, res) {
       return json(res, 200, { reports: rows });
     } catch { return json(res, 500, { error: "خواندن گزارش‌ها ناموفق بود." }); }
   }
-  if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
   const id = String(req.body?.id || "");
   const status = String(req.body?.status || "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["reviewed", "closed"].includes(status))
