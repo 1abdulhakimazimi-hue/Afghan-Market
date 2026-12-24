@@ -62,7 +62,7 @@ final class DownloadSecurity {
         if (requestedOffset <= 0 || status != 206 || contentRange == null ||
                 expectedEtag == null || expectedEtag.isEmpty() ||
                 expectedEtag.startsWith("W/") || !expectedEtag.equals(responseEtag)) return false;
-        java.util.regex.Matcher match = Pattern.compile("(?i)^bytes\\\\s+(\\\\d+)-(\\\\d+)/(\\\\d+)$").matcher(contentRange);
+        java.util.regex.Matcher match = Pattern.compile("(?i)^bytes\\s+(\\d+)-(\\d+)/(\\d+)$").matcher(contentRange);
         if (!match.matches()) return false;
         try {
             long start = Long.parseLong(match.group(1));
