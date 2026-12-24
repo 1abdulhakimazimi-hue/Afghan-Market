@@ -409,7 +409,7 @@ try {
     });
     const fd = await json(finalize);
     if (fd.app && fd.app.id) adminAppIds.push(fd.app.id);
-    check(finalize.status === 201 && fd.ok && fd.app && fd.app.status === "published", "Admin S3 finalize did not publish the synthetic app.");
+    check(finalize.status === 201 && fd.ok && fd.app && fd.app.status === "published" && fd.integrity_verified === true && fd.verified_bytes === bytes.length && /^[a-f0-9]{64}$/.test(fd.content_sha256 || ""), "Admin S3 finalize did not publish and verify the exact uploaded file content.");
   });
 
   await test("admin can approve pending app", async () => {
