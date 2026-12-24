@@ -134,6 +134,7 @@ for (const [name, url] of routes) {
         if (section === 'submissions') {
           const screenshotLinks = await page.locator('#subBody a').evaluateAll(els => els.map(el => el.href));
           if (screenshotLinks.length !== 1 || !screenshotLinks[0].startsWith('https://qa.local/')) failures.push('admin submissions rendered an unsafe screenshot URL');
+          await page.evaluate(() => { window.prompt = () => 'a'.repeat(64); window.confirm = () => true; });
           await page.locator('#subBody button').first().click();
           await page.waitForTimeout(150);
           if (!adminRequests.some(x => x.method === 'PATCH' && x.path === '/api/admin/submissions')) failures.push('admin submission approval action did not submit');
