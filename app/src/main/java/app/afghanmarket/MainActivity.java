@@ -154,6 +154,12 @@ public class MainActivity extends Activity {
   web=new WebView(this);
   web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(false);web.getSettings().setCacheMode(WebSettings.LOAD_NO_CACHE);
   web.setWebViewClient(new WebViewClient(){
+   @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail){
+    if(view!=web)return true;
+    recoverWebView();
+    Toast.makeText(MainActivity.this,"نمایش سایت دوباره راه‌اندازی شد.",Toast.LENGTH_LONG).show();
+    return true;
+   }
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
     Uri uri=request.getUrl();
     if("https".equalsIgnoreCase(uri.getScheme())&&HOME.startsWith(uri.getScheme()+"://"+uri.getHost()+"/")&&
@@ -198,7 +204,58 @@ public class MainActivity extends Activity {
   panelParams.setMargins(12,0,12,16);
   root.addView(downloadPanel,panelParams);
   setContentView(root);
-  if(b==null)web.loadUrl(HOME);else web.restoreState(b);
+  if(b==null){web.loadUrl(HOME);}else{
+   android.webkit.WebBackForwardList restored=web.restoreState(b);
+   if(restored==null||restored.getSize()==0)web.loadUrl(HOME);
+  }
+ }
+ private void recoverWebView(){
+  if(web==null)return;
+  View old=web;
+  if(old.getParent() instanceof FrameLayout)((FrameLayout)old.getParent()).removeView(old);
+  old.stopLoading();
+  old.destroy();
+  web=new WebView(this);
+  web.getSettings().setJavaScriptEnabled(true);
+  web.getSettings().setDomStorageEnabled(true);
+  web.getSettings().setAllowFileAccess(false);
+  web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+  web.setWebViewClient(new WebViewClient(){
+   @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail){
+    if(view!=web)return true;
+    handler.post(()->recoverWebView());
+    return true;
+   }
+   @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
+    Uri uri=request.getUrl();
+    if(isMarketDownload(uri)){startDownload(uri.toString(),null,null,null);return true;}
+    return false;
+   }
+   @Override public boolean shouldOverrideUrlLoading(WebView view,String url){
+    Uri uri=Uri.parse(url);
+    if(isMarketDownload(uri)){startDownload(url,null,null,null);return true;}
+    return false;
+   }
+  });
+  web.setWebChromeClient(new WebChromeClient(){
+   @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){
+    if(filePathCallback!=null)filePathCallback.onReceiveValue(null);
+    filePathCallback=callback;
+    Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType(APK_MIME);
+    try{startActivityForResult(pick,REQUEST_FILE_CHOOSER);return true;}
+    catch(Exception e){filePathCallback=null;callback.onReceiveValue(null);return false;}
+   }
+  });
+  web.setDownloadListener((url,ua,cd,mime,len)->startDownload(url,ua,cd,mime));
+  FrameLayout root=(FrameLayout)findViewById(android.R.id.content).getChildAt(0);
+  root.addView(web,0,new FrameLayout.LayoutParams(-1,-1));
+  web.loadUrl(HOME);
+ }
+ private boolean isMarketDownload(Uri uri){
+  return "https".equalsIgnoreCase(uri.getScheme())&&
+   HOME.startsWith(uri.getScheme()+"://"+uri.getHost()+"/")&&
+   "/api/apps".equals(uri.getPath())&&uri.getQueryParameter("download_id")!=null;
  }
  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
   super.onActivityResult(requestCode,resultCode,data);
