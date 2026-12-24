@@ -85,6 +85,10 @@ CREATE TABLE IF NOT EXISTS wallet_ledger (
 );
 CREATE INDEX IF NOT EXISTS wallet_ledger_platform_idx
  ON wallet_ledger(currency,created_at DESC) WHERE wallet_type='platform';
+CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_platform_entry_uq
+ ON wallet_ledger(transaction_id,entry_type) WHERE wallet_type='platform';
+CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_user_entry_uq
+ ON wallet_ledger(transaction_id,user_id,entry_type) WHERE wallet_type='user';
 CREATE INDEX IF NOT EXISTS wallet_ledger_user_idx
  ON wallet_ledger(user_id,currency,created_at DESC) WHERE wallet_type='user';
 
@@ -129,6 +133,8 @@ BEGIN
   RETURN QUERY SELECT t.id,t.status,t.platform_minor,t.user_minor;
 END;
 $$;
+
+REVOKE ALL ON FUNCTION confirm_monetization_transaction(UUID,TEXT) FROM PUBLIC;
 
 CREATE TABLE IF NOT EXISTS payout_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
