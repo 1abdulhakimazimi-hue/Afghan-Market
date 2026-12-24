@@ -52,6 +52,8 @@ async function installMocks(page, options = {}) {
   const qaMoneyTransactions = [];
   const qaMoneyPayouts = [];
   const qaMoneyCampaigns = [];
+  const qaMoneyEstimates = [];
+  const qaMoneyProviders = [{provider_key:'afghanistan_gateway',provider_state:'not_configured',enabled:false},{provider_key:'admob',provider_state:'not_configured',enabled:false}];
   let qaSubmissionSha = null;
   await page.route('**/api/**', async route => {
     const req = route.request();
@@ -67,7 +69,7 @@ async function installMocks(page, options = {}) {
     else if (p === '/api/admin/overview') data = { stats: { total_downloads: 87500, published_apps: 42, total_users: 52300, pending_apps: 3, total_reports: 8 } };
     else if (p === '/api/admin/apps') data = req.method() === 'GET' ? { apps } : { ok: true, app: { id: 'qa-app', name: body.name || 'برنامه آزمایشی', status: 'published' } };
     else if (p === '/api/admin/monetization') {
-      if (req.method() === 'GET') data = { sources: qaMoneySources, plans: qaMoneyPlans, totals: [], daily: [], weekly: [], monthly: [], transactions: qaMoneyTransactions, payouts: qaMoneyPayouts, campaigns: qaMoneyCampaigns, withdrawals_enabled: false, real_payments_enabled: false };
+      if (req.method() === 'GET') data = { sources: qaMoneySources, plans: qaMoneyPlans, totals: [], daily: [], weekly: [], monthly: [], sourceTotals: [], transactions: qaMoneyTransactions, payouts: qaMoneyPayouts, campaigns: qaMoneyCampaigns, estimates: qaMoneyEstimates, providers: qaMoneyProviders, platformWallets: [], userWallets: [], controls: { payouts_enabled:false, transfers_enabled:false, withdrawable_enabled:false, bank_account_configured:false }, withdrawals_enabled: false, transfers_enabled: false, real_payments_enabled: false };
       else if (req.method() === 'POST' && body.action === 'source.update') {
         const item = qaMoneySources.find(x => x.source_key === body.source_key);
         if (!item || Number(body.platform_bps) + Number(body.user_bps) !== 10000) { responseStatus = 400; data = { error: 'invalid split' }; }
@@ -96,8 +98,8 @@ async function installMocks(page, options = {}) {
       else data = { ok: true, referral: { id: '66666666-6666-4666-8666-666666666666', status: 'pending' }, message: 'کد معرفی آزمایشی ثبت شد.' };
     }
     else if (p === '/api/wallet') {
-      if (req.method() === 'GET') data = { currency: 'AFN', earned_minor: 0, reserved_minor: 0, available_minor: 0, entries: [], payouts: [], withdrawals_enabled: false };
-      else data = { ok: true, payout: { id: '55555555-5555-4555-8555-555555555555', amount_minor: body.amount_minor, currency: 'AFN', status: 'pending' }, message: 'درخواست آزمایشی ثبت شد؛ پرداخت واقعی انجام نشد.' };
+      if (req.method() === 'GET') data = { wallet: { currency:'AFN', confirmed_minor:'0', ledger_entries:0, has_confirmed_activity:false, withdrawable_minor:'0', withdrawals_enabled:false, transfers_enabled:false }, estimates:[], entries:[], message:'برداشت و انتقال غیرفعال است.' };
+      else { responseStatus = 405; data = { error:'wallet is read-only; money movement disabled' }; }
     }
     else if (p === '/api/admin/submissions') {
       if (req.method() === 'GET') data = { submissions: [{ id: '11111111-1111-4111-8111-111111111111', name: 'برنامه آزمایشی', owner_name: 'کاربر آزمایشی', category: 'ابزار', version: '1.0', file_size: 1024, screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'], status: qaSubmissionStatus }] };
@@ -263,17 +265,15 @@ for (const [name, url] of routes) {
     await page.screenshot({ path: path.join(out, 'admin-dashboard-desktop.png'), fullPage: true });
   }
   if (name === 'wallet') {
-    await page.locator('#payoutAmount').fill('1');
-    await page.locator('#destinationHint').fill('qa@example.test');
-    await page.locator('#payoutForm').evaluate(form => form.requestSubmit());
-    await page.waitForTimeout(150);
-    if (!requests.some(x => x.method === 'POST' && x.path === '/api/wallet' && x.body.amount_minor === 100)) failures.push('wallet payout request did not submit expected amount');
-    if (!(await page.locator('#payoutMessage').innerText()).includes('پرداخت واقعی انجام نشد')) failures.push('wallet page did not state that no real payout occurred');
+    if (await page.locator('#payoutForm').count()) failures.push('wallet page must not expose a payout form');
+    if (!(await page.locator('.notice').first().innerText()).includes('برداشت و انتقال پول فعلاً غیرفعال است')) failures.push('wallet page must clearly show that payouts and transfers are disabled');
+    if ((await page.locator('#confirmed').innerText()).trim() !== '۰ ؋') failures.push('empty wallet must not display a fabricated confirmed balance');
     if ((await page.locator('#referralCode').innerText()) !== 'qa-referral-2026') failures.push('wallet referral code did not load');
     await page.locator('#referralInput').fill('qa-referral-2026');
     await page.locator('#applyReferral').evaluate(form => form.requestSubmit());
     await page.waitForTimeout(100);
     if (!requests.some(x => x.method === 'POST' && x.path === '/api/referrals')) failures.push('wallet referral application did not submit');
+    if (requests.some(x => x.method === 'POST' && x.path === '/api/wallet')) failures.push('read-only wallet unexpectedly submitted a money movement request');
   }
   if (name === 'home') {
     await page.setViewportSize({ width: 1440, height: 1000 });
