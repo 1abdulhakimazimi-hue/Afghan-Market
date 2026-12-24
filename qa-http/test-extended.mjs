@@ -589,4 +589,5 @@ try {
   }
   if (cleanupError) throw cleanupError;
 }
+for (const finding of globalThis.__qaSecurityFindings) results.push("SECURITY_FINDING: " + finding);
 globalThis.__qaExtendedResults = results;
