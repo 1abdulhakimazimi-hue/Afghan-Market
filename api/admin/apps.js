@@ -163,7 +163,7 @@ export default async function handler(req, res) {
 
   if (req.method === "GET") {
     try {
-      const rows = await sql`SELECT id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url
+      const rows = await sql`SELECT id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url, apk_sha256
         FROM apps ORDER BY created_at DESC LIMIT 500`;
       return json(res, 200, { apps: rows });
     } catch {
