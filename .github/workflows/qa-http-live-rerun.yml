@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   run-34-http-groups:
@@ -18,16 +19,13 @@ jobs:
       - name: Run the 34-group suite against the isolated Neon Function
         shell: bash
         env:
-          QA_HTTP_KEY: ${{ secrets.QA_HTTP_KEY }}
-          QA_RUN_ID: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
+          QA_RUN_ID: ${{ github.run_id }}
+          QA_RUN_SHA: ${{ github.sha }}
         run: |
           set +e
-          if [ -z "$QA_HTTP_KEY" ]; then
-            echo "Missing required GitHub Actions secret: QA_HTTP_KEY"
-            exit 1
-          fi
-          curl -sS --max-time 900 -H "x-qa-key: $QA_HTTP_KEY" -o qa-http-results.json -w '%{http_code}' \
-            "https://br-calm-darkness-boyn1r4v-qahttp.compute.c-11.us-east-2.aws.neon.tech/__qa/run-suite-once?run=$QA_RUN_ID" \
+          curl -sS --max-time 900 -H "Authorization: Bearer $GITHUB_TOKEN" -o qa-http-results.json -w '%{http_code}' \
+            "https://br-calm-darkness-boyn1r4v-qahttp.compute.c-11.us-east-2.aws.neon.tech/__qa/run-suite-once?run=$QA_RUN_ID&sha=$QA_RUN_SHA" \
             > http-status.txt
           CURL_EXIT=$?
           HTTP_STATUS="$(cat http-status.txt 2>/dev/null || echo 000)"
