@@ -8,6 +8,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { handleUpload } from "@vercel/blob/client";
 import { json, method, sameOrigin } from "../../lib/server/http.js";
 import { requireAdmin } from "../../lib/server/admin.js";
+import { enforceAdminRateLimit } from "../../lib/server/admin-rate-limit.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function storageClient(){
@@ -29,6 +30,15 @@ export default async function handler(req, res) {
   // Vercel Blob client-upload token requests and signed completion callbacks
   // share this existing admin route to stay within the serverless-function limit.
   if (req.method === "POST" && ["blob.generate-client-token", "blob.upload-completed"].includes(req.body?.type)) {
+    if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+    const uploadAdmin = await requireAdmin(req);
+    if (!uploadAdmin) return json(res, 401, { error: "ابتدا وارد حساب مدیر شوید." });
+    const uploadDatabaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    if (!uploadDatabaseUrl) return json(res, 503, { error: "پایگاه‌داده وصل نیست." });
+    let uploadLimit;
+    try { uploadLimit = await enforceAdminRateLimit(neon(uploadDatabaseUrl), req, uploadAdmin, "apps-blob", 12, 60); }
+    catch { return json(res, 503, { error: "سامانهٔ محدودیت درخواست مدیر موقتاً در دسترس نیست." }); }
+    if (!uploadLimit.allowed) return json(res, 429, { error: "درخواست‌های بارگذاری مدیریتی بیش از حد مجاز است.", retry_after: uploadLimit.retryAfterSeconds });
     try {
       const result = await handleUpload({
         body: req.body,
@@ -106,6 +116,11 @@ export default async function handler(req, res) {
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده وصل نیست." });
   const sql = neon(databaseUrl);
+  if (req.method !== "GET" && !sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
+  let adminLimit;
+  try { adminLimit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "apps-read" : "apps-write", req.method === "GET" ? 60 : 12, 60); }
+  catch { return json(res, 503, { error: "سامانهٔ محدودیت درخواست مدیر موقتاً در دسترس نیست." }); }
+  if (!adminLimit.allowed) return json(res, 429, { error: "درخواست‌های مدیریتی بیش از حد مجاز است.", retry_after: adminLimit.retryAfterSeconds });
 
   if (req.method === "GET") {
     try {
