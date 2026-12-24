@@ -371,12 +371,13 @@ for (const [name, url] of routes) {
   const verifications = requests.filter(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'cash.verify' && x.body.id === requestIds[0]);
   if (verifications.length !== 2 || verifications.some(x => x.response?.ledger_entry_count !== 2)) failures.push('repeated cash confirmation duplicated ledger entries');
 
-  const reject = page.locator('#cashPaymentAdminRows button').filter({ hasText: 'رد' }).first();
-  if (!(await reject.count())) failures.push('admin cash request rejection control was not rendered');
+  await page.waitForFunction(() => [...document.querySelectorAll('#cashPaymentAdminRows tr')].some(row => row.innerText.includes('qa-manager@example.test')), null, { timeout: 5000 });
+  const reject = page.locator('#cashPaymentAdminRows tr').nth(1).locator('button').filter({ hasText: 'رد' });
+  if (!(await reject.count())) failures.push('admin cash request rejection control was not rendered for the second request');
   else await reject.click();
-  await page.waitForTimeout(150);
-  const rejected = requests.find(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'cash.reject');
-  if (!rejected || rejected.response?.request?.status !== 'rejected') failures.push('manager cash rejection did not update request state');
+  await page.waitForTimeout(250);
+  const rejected = requests.find(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'cash.reject' && x.body.id === requestIds[1]);
+  if (!rejected || rejected.response?.request?.status !== 'rejected') failures.push('manager cash rejection did not update the second request state');
   if (errors.length) failures.push('cash payment UI flow: ' + errors.join(' | '));
   await page.close();
 }
