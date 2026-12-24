@@ -526,14 +526,17 @@ try {
     const target = (listData.users || []).find(x => x.email === email);
     check(invalid.status === 400 && cross.status === 403 && method.status === 405 && list.status === 200 && target?.id,
       "Admin update, cross-origin guard, method guard or QA user lookup failed.");
-    const allowed = await call("/api/admin/users", {
-      method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "active" }
-    });
+    for (let i = 0; i < 9; i++) {
+      const allowed = await call("/api/admin/users", {
+        method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "active" }
+      });
+      check(allowed.status === 200, "Admin user mutation was blocked before twelve requests.");
+    }
     const blocked = await call("/api/admin/users", {
       method: "PATCH", cookie: adminCookie, body: { id: target.id, status: "active" }
     });
     const blockedData = await json(blocked);
-    check(allowed.status === 200 && blocked.status === 429 && Number(blockedData.retry_after) > 0,
+    check(blocked.status === 429 && Number(blockedData.retry_after) > 0,
       "Admin user mutation rate limit did not return HTTP 429.");
   });
 
