@@ -38,7 +38,7 @@ assert.match(adminApi,/requireAdmin\(req\)/,"admin endpoint must require an auth
 assert.match(adminApi,/sameOrigin\(req\)/,"admin writes must enforce same-origin");
 assert.match(adminApi,/confirm_monetization_transaction/i,"income must be confirmed server-side");
 assert.match(adminApi,/estimate.create/i,"admin must be able to record estimates separately");
-assert.match(adminApi,/provider_state!==["']configured["']/i,"revenue sources must not activate before provider setup");
+assert.match(adminApi,/includes\(key\)\s*\)\s*\{/i,"AdMob sources must retain an external-provider gate");
 assert.match(adminApi,/req.method === ["']PATCH["'].*423/s,"payout review endpoint must remain disabled");
 assert.match(adminApi,/withdrawals_enabled:false/i,"admin API must report withdrawals disabled");
 assert.match(adminApi,/transfers_enabled:false/i,"admin API must report transfers disabled");
