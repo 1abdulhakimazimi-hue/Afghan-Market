@@ -31,7 +31,7 @@ export default async function handler(req,res) {
         sql`SELECT currency,COALESCE(sum(platform_minor),0)::bigint AS total FROM monetization_transactions WHERE status='confirmed' AND created_at>=date_trunc('month',now()) GROUP BY currency`,
         sql`SELECT id,idempotency_key,source_key,status,gross_minor,platform_minor,user_minor,currency,user_id,external_reference,evidence_ref,description,created_at,verified_at FROM monetization_transactions ORDER BY created_at DESC LIMIT 100`,
         sql`SELECT p.id,p.user_id,u.display_name,u.email,p.amount_minor,p.currency,p.destination_type,p.destination_hint,p.status,p.admin_note,p.created_at FROM payout_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100`,
-        sql`SELECT id,title,format,budget_minor,currency,status,starts_at,ends_at,created_at FROM ad_campaigns ORDER BY created_at DESC LIMIT 100`
+        sql`SELECT id,title,format,budget_minor,currency,status,payment_transaction_id,starts_at,ends_at,created_at FROM ad_campaigns ORDER BY created_at DESC LIMIT 100`
       ]);
       return json(res,200,{sources,plans,totals,daily,weekly,monthly,transactions,payouts,campaigns,withdrawals_enabled:false,real_payments_enabled:false});
     } catch (e) {
@@ -157,6 +157,17 @@ export default async function handler(req,res) {
       }
       const rows=await sql`INSERT INTO paid_service_orders(user_id,plan_id,payment_transaction_id,status,service_note) VALUES(${userId},${planId},${transactionId},'paid',${String(body.note||"").slice(0,1000)}) RETURNING id,user_id,status`;
       return json(res,201,{ok:true,benefit:rows[0]});
+    }
+
+    if (req.method==="POST" && body.action==="referrals.convert") {
+      const transactionId=String(body.transaction_id||""),referredUserId=String(body.referred_user_id||"");
+      if(!/^[0-9a-f-]{36}$/i.test(transactionId)||!/^[0-9a-f-]{36}$/i.test(referredUserId)) return json(res,400,{error:"شناسه تراکنش یا کاربر معرفی‌شده معتبر نیست."});
+      const tx=await sql\`SELECT id,user_id,source_key,status FROM monetization_transactions WHERE id=\${transactionId} AND source_key='affiliate' AND status='confirmed' LIMIT 1\`;
+      if(!tx.length||!tx[0].user_id) return json(res,409,{error:"تراکنش همکاری در فروش تأییدشده با دریافت‌کننده مشخص پیدا نشد."});
+      const rows=await sql\`UPDATE affiliate_referrals SET status='converted',conversion_transaction_id=\${transactionId},converted_at=now() WHERE referrer_user_id=\${tx[0].user_id} AND referred_user_id=\${referredUserId} AND status='pending' RETURNING id,status\`;
+      if(!rows.length) return json(res,409,{error:"ارجاع معتبری برای این تراکنش پیدا نشد یا قبلاً تبدیل شده است."});
+      await sql\`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(\${admin.email},'affiliate_referral_converted','affiliate_referral',\${rows[0].id},\${JSON.stringify({transaction_id:transactionId})}::jsonb)\`;
+      return json(res,200,{ok:true,referral:rows[0]});
     }
 
     return json(res,400,{error:"عملیات مالی ناشناخته است."});
