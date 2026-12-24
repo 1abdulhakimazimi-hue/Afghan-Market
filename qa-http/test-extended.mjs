@@ -91,7 +91,7 @@ try {
   });
 
   await test("wrong password is rejected", async () => {
-    const r = await call("/api/auth/login", { method: "POST", body: { email, password: "incorrect-password" } });
+    const r = await call("/api/auth/login", { method: "POST", body: { email, password: randomBytes(18).toString("base64url") } });
     check(r.status === 401, "Wrong password was not rejected.");
   });
 
@@ -351,18 +351,19 @@ try {
 
   await test("login rate limit returns 429 after six failures", async () => {
     const target = "qa-nonexistent-" + run + "@example.invalid";
+    const loginRateIp = [198, 51, 100, 10 + (randomBytes(1)[0] % 200)].join(".");
     for (let i = 0; i < 6; i++) {
       const r = await call("/api/auth/login", {
         method: "POST",
-        body: { email: target, password: "incorrect-password" },
-        headers: { "x-real-ip": "198.51.100.71" }
+        body: { email: target, password: randomBytes(18).toString("base64url") },
+        headers: { "x-real-ip": loginRateIp }
       });
       check(r.status === 401, "Login was blocked before six failed attempts.");
     }
     const blocked = await call("/api/auth/login", {
       method: "POST",
-      body: { email: target, password: "incorrect-password" },
-      headers: { "x-real-ip": "198.51.100.71" }
+      body: { email: target, password: randomBytes(18).toString("base64url") },
+      headers: { "x-real-ip": loginRateIp }
     });
     const d = await json(blocked);
     check(blocked.status === 429 && Number(d.retry_after) > 0, "Login limit did not return 429.");
