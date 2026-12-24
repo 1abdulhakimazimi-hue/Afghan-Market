@@ -163,7 +163,9 @@ async function qaRoute(request, url) {
     const adminAppRows = await sql`SELECT id,apk_object_key FROM apps
       WHERE owner_id IS NULL AND (id=ANY(${adminAppIds}::uuid[]) OR name LIKE 'QA HTTP Extended Admin %')`;
     const allAppRows = [...appRows, ...adminAppRows];
-    const client = s3();
+    // Database cleanup must still complete when optional S3 credentials are absent.
+    let client = null;
+    try { client = s3(); } catch { client = null; }
     for (const app of allAppRows) {
       if (String(app.apk_object_key||'').startsWith('s3-apks/') && client) await client.send(new DeleteObjectCommand({Bucket:process.env.S3_BUCKET,Key:app.apk_object_key})).catch(()=>{});
     }
