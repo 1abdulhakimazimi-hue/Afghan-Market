@@ -56801,7 +56801,7 @@ async function handler9(req, res) {
     const client = storageClient2();
     if (!client) return json(res, 503, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC S3 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062D\u06CC\u0637 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
     const filename = String(req.body?.filename || "application.apk").trim();
-    if (!/^[a-zA-Z0-9_-]{1,100}\\.apk$/i.test(filename)) {
+    if (!/^[a-zA-Z0-9_-]{1,100}\.apk$/i.test(filename)) {
       return json(res, 400, { error: "\u0646\u0627\u0645 \u0641\u0627\u06CC\u0644 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
     }
     const objectKey2 = `s3-staging/${randomUUID2()}.apk`;
