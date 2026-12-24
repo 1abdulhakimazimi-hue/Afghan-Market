@@ -209,7 +209,7 @@ try {
   });
 
   await test("admin endpoints reject ordinary user session", async () => {
-    const paths = ["/api/admin/users", "/api/admin/submissions", "/api/admin/reports", "/api/apps?announcements=1&admin=1"];
+    const paths = ["/api/admin/users", "/api/admin/submissions", "/api/admin/reports", "/api/admin/apps", "/api/admin/overview", "/api/admin/settings", "/api/admin/session", "/api/apps?announcements=1&admin=1"];
     for (const path of paths) {
       const r = await call(path, { cookie: userCookie });
       check(r.status === 401, "Ordinary user accessed admin endpoint: " + path);
