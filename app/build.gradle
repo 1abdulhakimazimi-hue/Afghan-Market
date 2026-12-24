@@ -5,9 +5,13 @@ def signingStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
 def signingKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
 def signingKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
 
+def appHomeUrl = System.getenv('AFGHAN_MARKET_HOME') ?: 'https://example.invalid/'
+
 android {
  namespace 'app.afghanmarket'
  compileSdk 35
+
+ buildFeatures { buildConfig true }
 
  defaultConfig {
   applicationId 'app.afghanmarket'
@@ -15,6 +19,7 @@ android {
   targetSdk 35
   versionCode 4
   versionName '1.0.3'
+  buildConfigField 'String', 'HOME_URL', '"' + appHomeUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
  }
 
  signingConfigs {
