@@ -72,8 +72,10 @@ export default async function handler(req,res) {
         VALUES(${key},${source},'pending',${gross},${platformShare},${userShare},${currency},${userId},${external},${evidence},${description},${admin.email})
         ON CONFLICT(idempotency_key) DO NOTHING RETURNING id,status,gross_minor,platform_minor,user_minor`;
       if (!inserted.length) {
-        const existing=await sql`SELECT id,status,gross_minor,platform_minor,user_minor FROM monetization_transactions WHERE idempotency_key=${key} LIMIT 1`;
-        return json(res,200,{ok:true,idempotent:true,transaction:existing[0]});
+        const existing=await sql`SELECT id,status,source_key,gross_minor,platform_minor,user_minor,currency,user_id,external_reference FROM monetization_transactions WHERE idempotency_key=${key} LIMIT 1`;
+        const prior=existing[0];
+        if(!prior||prior.source_key!==source||Number(prior.gross_minor)!==gross||prior.currency!==currency||prior.user_id!==userId||prior.external_reference!==external) return json(res,409,{error:"کلید تکرار برای اطلاعات متفاوت استفاده شده است؛ تراکنش جدید ثبت نشد."});
+        return json(res,200,{ok:true,idempotent:true,transaction:prior});
       }
       await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'monetization_transaction_created','monetization_transaction',${inserted[0].id},${JSON.stringify({source,gross_minor:gross,currency,external_reference:external})}::jsonb)`;
       return json(res,201,{ok:true,transaction:inserted[0],message:"تراکنش در انتظار تأیید مدیر ثبت شد؛ هنوز درآمد قابل برداشت نیست."});
@@ -145,7 +147,8 @@ export default async function handler(req,res) {
         sql`SELECT * FROM monetization_plans WHERE id=${planId} AND active=true AND kind=${kind} LIMIT 1`,
         sql`SELECT id,source_key,gross_minor,user_id FROM monetization_transactions WHERE id=${transactionId} AND status='confirmed' LIMIT 1`
       ]);
-      if(!plan.length||!tx.length||Number(tx[0].gross_minor)<Number(plan[0].price_minor)) return json(res,409,{error:"محصول فعال یا پرداخت تأییدشده با مبلغ کافی پیدا نشد."});
+      const expectedSource=kind==="subscription"?"subscription":kind==="featured_listing"?"featured_listing":"paid_service";
+      if(!plan.length||!tx.length||tx[0].source_key!==expectedSource||Number(tx[0].gross_minor)<Number(plan[0].price_minor)) return json(res,409,{error:"محصول فعال یا پرداخت تأییدشده با منبع و مبلغ کافی پیدا نشد."});
       if(kind==="subscription"){
         const rows=await sql`INSERT INTO user_subscriptions(user_id,plan_id,payment_transaction_id,starts_at,ends_at) VALUES(${userId},${planId},${transactionId},now(),now()+make_interval(days=>${Number(plan[0].duration_days||30)})) RETURNING id,user_id,ends_at,status`;
         await sql`UPDATE users SET account_tier='gold',gold_since=COALESCE(gold_since,now()) WHERE id=${userId}`;
@@ -153,6 +156,8 @@ export default async function handler(req,res) {
       }
       if(kind==="featured_listing"){
         if(!/^[0-9a-f-]{36}$/i.test(targetId)) return json(res,400,{error:"شناسه برنامه لازم است."});
+        const app=await sql`SELECT id FROM apps WHERE id=${targetId} AND status='published' LIMIT 1`;
+        if(!app.length) return json(res,404,{error:"فقط برنامهٔ منتشرشده می‌تواند معرفی ویژه بگیرد."});
         const rows=await sql`INSERT INTO featured_listings(app_id,plan_id,payment_transaction_id,starts_at,ends_at) VALUES(${targetId},${planId},${transactionId},now(),now()+make_interval(days=>${Number(plan[0].duration_days||7)})) RETURNING id,app_id,ends_at,status`;
         return json(res,201,{ok:true,benefit:rows[0]});
       }
