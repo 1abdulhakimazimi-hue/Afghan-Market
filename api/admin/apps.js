@@ -135,12 +135,12 @@ export default async function handler(req, res) {
   if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
 
   if (req.method === "POST" && req.body?.type === "s3.create-upload") {
-    const client = storageClient();
-    if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی S3 برای این محیط آزمایشی تنظیم نشده است." });
     const filename = String(req.body?.filename || "application.apk").trim();
     if (!/^[a-zA-Z0-9_-]{1,100}\.apk$/i.test(filename)) {
       return json(res, 400, { error: "نام فایل APK معتبر نیست." });
     }
+    const client = storageClient();
+    if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی S3 برای این محیط آزمایشی تنظیم نشده است." });
     const objectKey = `s3-staging/${randomUUID()}.apk`;
     const uploadedBy = admin.email.toLowerCase();
     try {
@@ -165,8 +165,6 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "POST" && req.body?.type === "s3.finalize-upload") {
-    const client = storageClient();
-    if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی S3 برای این محیط آزمایشی تنظیم نشده است." });
     const objectKey = String(req.body?.object_key || "").trim();
     const name = String(req.body?.name || "").trim().slice(0, 120);
     const description = String(req.body?.description || "").trim().slice(0, 3000);
@@ -178,6 +176,8 @@ export default async function handler(req, res) {
     if (!name || !category || !version) {
       return json(res, 400, { error: "نام، دسته‌بندی و نسخه برنامه الزامی است." });
     }
+    const client = storageClient();
+    if (!client) return json(res, 503, { error: "فضای ذخیره‌سازی S3 برای این محیط آزمایشی تنظیم نشده است." });
 
     const params = { Bucket: process.env.S3_BUCKET, Key: objectKey };
     let ownsObject = false, appCreated = false, finalObjectKey = null, stagingDeleted = false;
