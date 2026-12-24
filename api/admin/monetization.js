@@ -23,7 +23,7 @@ export default async function handler(req,res) {
 
   if (req.method === "GET") {
     try {
-      const [sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns] = await Promise.all([
+      const [sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns,cashRequests] = await Promise.all([
         sql`SELECT source_key,enabled,platform_bps,user_bps,updated_at FROM monetization_source_settings ORDER BY source_key`,
         sql`SELECT id,slug,kind,name,description,price_minor,currency,duration_days,active,config FROM monetization_plans ORDER BY kind,name`,
         sql`SELECT currency,COALESCE(sum(platform_minor) FILTER (WHERE status='confirmed'),0)::bigint AS platform_total,COALESCE(sum(gross_minor) FILTER (WHERE status='confirmed'),0)::bigint AS gross_total,COALESCE(sum(user_minor) FILTER (WHERE status='confirmed'),0)::bigint AS user_total,COALESCE(sum(gross_minor) FILTER (WHERE status='pending'),0)::bigint AS pending_total FROM monetization_transactions WHERE metadata->>'test_only' IS DISTINCT FROM 'true' GROUP BY currency ORDER BY currency`,
@@ -33,7 +33,8 @@ export default async function handler(req,res) {
         sql`SELECT source_key,currency,COALESCE(sum(platform_minor) FILTER (WHERE status='confirmed'),0)::bigint AS platform_total,COALESCE(sum(gross_minor) FILTER (WHERE status='confirmed'),0)::bigint AS gross_total,COALESCE(sum(user_minor) FILTER (WHERE status='confirmed'),0)::bigint AS user_total,COALESCE(sum(gross_minor) FILTER (WHERE status='pending'),0)::bigint AS pending_total FROM monetization_transactions WHERE metadata->>'test_only' IS DISTINCT FROM 'true' GROUP BY source_key,currency ORDER BY source_key,currency`,
         sql`SELECT id,idempotency_key,source_key,status,gross_minor,platform_minor,user_minor,currency,user_id,external_reference,evidence_ref,description,created_at,verified_at FROM monetization_transactions WHERE metadata->>'test_only' IS DISTINCT FROM 'true' ORDER BY created_at DESC LIMIT ${req.query?.export === '1' ? 5000 : 100}`,
         sql`SELECT p.id,p.user_id,u.display_name,u.email,p.amount_minor,p.currency,p.destination_type,p.destination_hint,p.status,p.fee_minor,p.net_amount_minor,p.payout_currency,p.payout_amount_minor,p.provider_key,p.provider_reference,p.receipt_reference,p.receipt_url,p.paid_at,p.admin_note,p.created_at,p.updated_at FROM payout_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100`,
-        sql`SELECT id,title,format,budget_minor,currency,status,payment_transaction_id,starts_at,ends_at,created_at FROM ad_campaigns ORDER BY created_at DESC LIMIT 100`
+        sql`SELECT id,title,format,budget_minor,currency,status,payment_transaction_id,starts_at,ends_at,created_at FROM ad_campaigns ORDER BY created_at DESC LIMIT 100`,
+        sql`SELECT c.id,c.buyer_user_id,u.display_name,u.email,c.source_key,c.order_reference,c.order_description,c.amount_minor,c.currency,c.status,c.evidence_mime,c.evidence_sha256,c.evidence_uploaded_at,c.manager_received_confirmed,c.manager_confirmed_by,c.manager_confirmed_at,c.rejection_reason,c.created_at,c.transaction_id FROM cash_payment_requests c JOIN users u ON u.id=c.buyer_user_id ORDER BY c.created_at DESC LIMIT 100`
       ]);
       const [estimates,providers,platformWallets,userWallets,controls,payoutProviders] = await Promise.all([
         sql`SELECT id,source_key,user_id,amount_minor,currency,estimate_status,external_reference,evidence_ref,period_start,period_end,recorded_by,created_at FROM monetization_estimates ORDER BY created_at DESC LIMIT 100`,
@@ -43,7 +44,7 @@ export default async function handler(req,res) {
         sql`SELECT payouts_enabled,transfers_enabled,withdrawable_enabled,bank_account_configured,turkish_card_payouts_enabled FROM monetization_runtime_settings WHERE id=1`,
         sql`SELECT provider_key,provider_state,source_country,destination_country,payout_method,destination_market_verified,origin_market_verified,merchant_kyb_approved,card_tokenization_verified,ownership_verification_verified,webhook_signature_verified,enabled,last_verified_at FROM payout_provider_connections ORDER BY provider_key`
       ]);
-      return json(res,200,{sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns,estimates,providers,platformWallets,userWallets,controls:controls[0]||{payouts_enabled:false,transfers_enabled:false,withdrawable_enabled:false,bank_account_configured:false,turkish_card_payouts_enabled:false},payoutProviders,withdrawals_enabled:false,transfers_enabled:false,real_payments_enabled:false});
+      return json(res,200,{sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns,cashRequests,estimates,providers,platformWallets,userWallets,controls:controls[0]||{payouts_enabled:false,transfers_enabled:false,withdrawable_enabled:false,bank_account_configured:false,turkish_card_payouts_enabled:false},payoutProviders,withdrawals_enabled:false,transfers_enabled:false,real_payments_enabled:false});
     } catch (e) {
       return json(res,500,{error:"خواندن گزارش مالی ناموفق بود. مهاجرت دفترکل را بررسی کنید.",detail:process.env.NODE_ENV==="development"?String(e.message):undefined});
     }
@@ -108,6 +109,26 @@ export default async function handler(req,res) {
       }
       await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'monetization_transaction_created','monetization_transaction',${inserted[0].id},${JSON.stringify({source,gross_minor:gross,currency,external_reference:external})}::jsonb)`;
       return json(res,201,{ok:true,transaction:inserted[0],message:"تراکنش در انتظار تأیید مدیر ثبت شد؛ هنوز درآمد قابل برداشت نیست."});
+    }
+
+    if (req.method==="POST" && body.action==="cash.verify") {
+      const id=String(body.id||"");
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||body.cash_received_confirmed!==true)
+        return json(res,400,{error:"برای تأیید باید شناسه معتبر و تأیید صریح دریافت فیزیکی پول ارائه شود."});
+      const rows=await sql`SELECT * FROM confirm_cash_payment(${id}::uuid,${admin.email},true)`;
+      await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata)
+        VALUES(${admin.email},'cash_payment_physically_received_and_confirmed','cash_payment_request',${id},${JSON.stringify({transaction_id:rows[0].transaction_id,platform_minor:rows[0].platform_minor,user_minor:rows[0].user_minor})}::jsonb)`;
+      return json(res,200,{ok:true,cash_payment:rows[0],message:"دریافت نقدی توسط مدیر تأیید شد؛ سهم‌ها فقط یک‌بار در دفترکل ثبت شدند."});
+    }
+
+    if (req.method==="POST" && body.action==="cash.reject") {
+      const id=String(body.id||""),reason=String(body.reason||"").trim().slice(0,500);
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||reason.length<3)
+        return json(res,400,{error:"شناسه درخواست و دلیل رد الزامی است."});
+      const rows=await sql`SELECT * FROM reject_cash_payment(${id}::uuid,${admin.email},${reason})`;
+      await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata)
+        VALUES(${admin.email},'cash_payment_rejected','cash_payment_request',${id},${JSON.stringify({reason})}::jsonb)`;
+      return json(res,200,{ok:true,cash_payment:rows[0],message:"درخواست پرداخت نقدی رد شد؛ هیچ موجودی به کیف پول اضافه نشد."});
     }
 
     if (req.method==="POST" && body.action==="transaction.verify") {
