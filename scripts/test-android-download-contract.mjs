@@ -13,7 +13,7 @@ const server = http.createServer((req, res) => {
   res.setHeader("ETag", etag);
   res.setHeader("Accept-Ranges", "bytes");
   res.setHeader("X-APK-SHA256", digest);
-  const range = /^bytes=(\\d+)-$/.exec(req.headers.range || "");
+  const range = /^bytes=(\d+)-$/.exec(req.headers.range || "");
   if (range) {
     const start = Number(range[1]);
     if (req.headers["if-range"] !== etag) {
