@@ -19,7 +19,7 @@ export default async function handler(req, res) {
       const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
       if (!adminEmail || !passwordHash || secret.length < 32)
         return json(res, 503, { error: "تنظیمات امن مدیر در سرور تکمیل نشده است." });
-      if (!email || !password || email.length > 254 || password.length > 200)
+      if (!email || !password || email.length > 254 || password.length < 8 || password.length > 200)
         return json(res, 400, { error: "ایمیل و رمز عبور را درست وارد کنید." });
       if (!databaseUrl) return json(res, 503, { error: "پایگاه‌داده برای کنترل امن ورود مدیر تنظیم نشده است." });
       const sql = neon(databaseUrl);
