@@ -53551,7 +53551,7 @@ async function handler2(req, res) {
   if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
   const email = String(req.body?.email || "").trim().toLowerCase();
   const password = String(req.body?.password || "");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length > 200)
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !password || password.length > 200)
     return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u0648 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0645\u0639\u062A\u0628\u0631 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
   const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   const secret = process.env.AUTH_SECRET || "";
@@ -56977,7 +56977,7 @@ async function handler11(req, res) {
       const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
       if (!adminEmail || !passwordHash || secret.length < 32)
         return json(res, 503, { error: "\u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0627\u0645\u0646 \u0645\u062F\u06CC\u0631 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u06A9\u0645\u06CC\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
-      if (!email || !password || email.length > 254 || password.length > 200)
+      if (!email || !password || email.length > 254 || password.length < 8 || password.length > 200)
         return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u0648 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u062F\u0631\u0633\u062A \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
       if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0628\u0631\u0627\u06CC \u06A9\u0646\u062A\u0631\u0644 \u0627\u0645\u0646 \u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
       const sql = ys(databaseUrl);
