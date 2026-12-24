@@ -44,6 +44,12 @@ async function call(path, options = {}) {
   const method = options.method || "GET";
   const headers = new Headers(options.headers || {});
   headers.set("x-qa-key", qaKey);
+  const workflowToken = String(process.env.GITHUB_TOKEN || "");
+  const workflowRunId = String(process.env.QA_GITHUB_RUN_ID || "");
+  const workflowRunSha = String(process.env.QA_GITHUB_RUN_SHA || "");
+  if (workflowToken) headers.set("Authorization", "Bearer " + workflowToken);
+  if (workflowRunId) headers.set("x-qa-run-id", workflowRunId);
+  if (workflowRunSha) headers.set("x-qa-run-sha", workflowRunSha);
   if (options.cookie) headers.set("Cookie", options.cookie);
   if (options.body !== undefined) headers.set("Content-Type", "application/json");
   if (!["GET", "HEAD"].includes(method) && !headers.has("Origin")) headers.set("Origin", origin);
