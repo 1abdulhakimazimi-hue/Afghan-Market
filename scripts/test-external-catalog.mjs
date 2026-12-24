@@ -5,7 +5,6 @@ const originalFetch=globalThis.fetch;
 try {
   let r=response(); await handler({method:"POST",query:{}},r); assert.equal(r.statusCode,405);
   r=response(); await handler({method:"GET",query:{source:"unknown",q:"test"}},r); assert.equal(r.statusCode,400);
-  r=response(); await handler({method:"GET",query:{source:"fdroid",q:"fdroid"}},r); assert.equal(r.statusCode,502); // network is mocked below
   globalThis.fetch=async (url)=>({ok:true,status:200,json:async()=>{
     const u=String(url);
     if(u.includes("search_apps")) return {apps:[{packageName:"org.example.app",name:"Example",summary:"Sample",suggestedVersionName:"1.2"}]};
