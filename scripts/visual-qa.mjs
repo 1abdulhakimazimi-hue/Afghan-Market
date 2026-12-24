@@ -53,6 +53,8 @@ async function installMocks(page, options = {}) {
   const qaMoneyPayouts = [];
   const qaMoneyCampaigns = [];
   const qaMoneyEstimates = [];
+  const qaCashRequests = [];
+  const qaCashLedgerEntries = [];
   const qaMoneyProviders = [{provider_key:'afghanistan_gateway',provider_state:'not_configured',enabled:false},{provider_key:'admob',provider_state:'not_configured',enabled:false}];
   let qaSubmissionSha = null;
   await page.route('**/api/**', async route => {
@@ -69,7 +71,7 @@ async function installMocks(page, options = {}) {
     else if (p === '/api/admin/overview') data = { stats: { total_downloads: 87500, published_apps: 42, total_users: 52300, pending_apps: 3, total_reports: 8 } };
     else if (p === '/api/admin/apps') data = req.method() === 'GET' ? { apps } : { ok: true, app: { id: 'qa-app', name: body.name || 'برنامه آزمایشی', status: 'published' } };
     else if (p === '/api/admin/monetization') {
-      if (req.method() === 'GET') data = { sources: qaMoneySources, plans: qaMoneyPlans, totals: [], daily: [], weekly: [], monthly: [], sourceTotals: [], transactions: qaMoneyTransactions, payouts: qaMoneyPayouts, campaigns: qaMoneyCampaigns, estimates: qaMoneyEstimates, providers: qaMoneyProviders, platformWallets: [], userWallets: [], controls: { payouts_enabled:false, transfers_enabled:false, withdrawable_enabled:false, bank_account_configured:false }, withdrawals_enabled: false, transfers_enabled: false, real_payments_enabled: false };
+      if (req.method() === 'GET') data = { sources: qaMoneySources, plans: qaMoneyPlans, totals: [], daily: [], weekly: [], monthly: [], sourceTotals: [], transactions: qaMoneyTransactions, payouts: qaMoneyPayouts, campaigns: qaMoneyCampaigns, estimates: qaMoneyEstimates, providers: qaMoneyProviders, cashRequests: qaCashRequests, platformWallets: [], userWallets: [], controls: { payouts_enabled:false, transfers_enabled:false, withdrawable_enabled:false, bank_account_configured:false }, withdrawals_enabled: false, transfers_enabled: false, real_payments_enabled: false };
       else if (req.method() === 'POST' && body.action === 'source.update') {
         const item = qaMoneySources.find(x => x.source_key === body.source_key);
         if (!item || Number(body.platform_bps) + Number(body.user_bps) !== 10000) { responseStatus = 400; data = { error: 'invalid split' }; }
@@ -91,7 +93,26 @@ async function installMocks(page, options = {}) {
       } else if (req.method() === 'POST' && body.action === 'campaign.create') {
         responseStatus = 201; const item = { id: '33333333-3333-4333-8333-333333333333', title: body.title, format: body.format, budget_minor: body.budget_minor, currency: body.currency, status: 'pending_payment' };
         qaMoneyCampaigns.push(item); data = { ok: true, campaign: item, message: 'کمپین آزمایشی ثبت شد.' };
+      } else if (req.method() === 'POST' && body.action === 'cash.verify') {
+        const item = qaCashRequests.find(x => x.id === body.id);
+        if (!item || body.cash_received_confirmed !== true || !['evidence_submitted','received'].includes(item.status)) { responseStatus = 409; data = { error: 'cash evidence or physical receipt confirmation missing' }; }
+        else { item.status = 'received'; item.manager_confirmed_by = 'qa-manager@example.test'; if (!qaCashLedgerEntries.some(x => x.request_id === item.id)) qaCashLedgerEntries.push({ request_id: item.id, wallet_type: 'platform' }, { request_id: item.id, wallet_type: 'user' }); data = { ok: true, request: item, ledger_entry_count: qaCashLedgerEntries.filter(x => x.request_id === item.id).length }; }
+      } else if (req.method() === 'POST' && body.action === 'cash.reject') {
+        const item = qaCashRequests.find(x => x.id === body.id);
+        if (!item || !['requested','evidence_submitted'].includes(item.status) || !String(body.reason || '').trim()) { responseStatus = 409; data = { error: 'cash request cannot be rejected' }; }
+        else { item.status = 'rejected'; item.rejection_reason = body.reason; data = { ok: true, request: item }; }
       } else { responseStatus = 400; data = { error: 'unsupported monetization mock action' }; }
+    }
+    else if (p === '/api/cash-payments') {
+      if (req.method() === 'GET') data = { requests: qaCashRequests };
+      else if (req.method() === 'POST' && body.action === 'create') {
+        const item = { id: 'aaaaaaa' + String(qaCashRequests.length + 1) + '-aaaa-4aaa-8aaa-aaaaaaaaaaa' + String(qaCashRequests.length + 1), source_key: body.source_key, order_reference: body.order_reference, order_description: body.order_description, amount_minor: body.amount_minor, currency: body.currency, status: 'requested', created_at: new Date().toISOString(), display_name: 'کاربر آزمایشی', email: 'qa-buyer@example.test' };
+        qaCashRequests.push(item); responseStatus = 201; data = { ok: true, request: item };
+      } else if (req.method() === 'POST' && body.action === 'evidence.upload') {
+        const item = qaCashRequests.find(x => x.id === body.id);
+        if (!item || item.status !== 'requested' || !body.file_base64 || !['image/jpeg','image/png','image/webp','application/pdf'].includes(body.mime_type)) { responseStatus = 400; data = { error: 'invalid QA evidence upload' }; }
+        else { item.status = 'evidence_submitted'; item.evidence_sha256 = 'a'.repeat(64); item.evidence_mime = body.mime_type; data = { ok: true, request: item }; }
+      } else { responseStatus = 400; data = { error: 'unsupported cash payment action' }; }
     }
     else if (p === '/api/referrals') {
       if (req.method() === 'GET') data = { referral_code: 'qa-referral-2026', referrals: 3, converted: 1, reward_rule: 'test only' };
@@ -293,6 +314,68 @@ for (const [name, url] of routes) {
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(out, 'home-desktop.png'), fullPage: true });
   }
+  await page.close();
+}
+
+// Regression check: cash payment request, private receipt submission, manager approval and rejection.
+{
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const requests = [];
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('dialog', dialog => dialog.type === 'prompt' ? dialog.accept('QA rejection test') : dialog.accept());
+  await installMocks(page, { requests });
+  await page.goto(base + '/wallet.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(350);
+
+  async function submitCashOrder(orderRef) {
+    await page.locator('#cashAmount').fill('12.50');
+    await page.locator('#cashSource').selectOption('app_sale_commission');
+    await page.locator('#cashOrderRef').fill(orderRef);
+    await page.locator('#cashDescription').fill('سفارش آزمایشی پرداخت نقدی');
+    await page.locator('#cashBeneficiary').fill('qa-beneficiary-id');
+    await page.locator('#cashReceipt').setInputFiles({
+      name: 'qa-receipt.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from([0xff,0xd8,0xff,0xe0,0x00,0x00,0x00,0x00,0x51,0x41])
+    });
+    await page.locator('#cashPaymentForm').evaluate(form => form.requestSubmit());
+    await page.waitForTimeout(180);
+  }
+
+  await submitCashOrder('QA-CASH-ORDER-001');
+  await submitCashOrder('QA-CASH-ORDER-002');
+  const creates = requests.filter(x => x.method === 'POST' && x.path === '/api/cash-payments' && x.body.action === 'create');
+  const uploads = requests.filter(x => x.method === 'POST' && x.path === '/api/cash-payments' && x.body.action === 'evidence.upload');
+  if (creates.length !== 2 || uploads.length !== 2) failures.push('cash payment form did not create both requests and upload both receipts');
+  if (uploads.some(x => x.response?.request?.status !== 'evidence_submitted')) failures.push('cash receipt upload did not move requests into evidence_submitted');
+  if (!(await page.locator('#cashStatus').innerText()).includes('تا دریافت و تأیید واقعی پول')) failures.push('cash wallet UI did not explain that evidence alone does not credit the balance');
+
+  const requestIds = creates.map(x => x.response?.request?.id);
+  await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(450);
+  await page.locator('#nav button[data-page="monetization"]').click();
+  await page.waitForTimeout(180);
+  const approve = page.locator('#cashPaymentAdminRows button').filter({ hasText: 'تأیید دریافت نقدی' }).first();
+  if (!(await approve.count())) failures.push('admin cash request approval control was not rendered');
+  else await approve.click();
+  await page.waitForTimeout(180);
+  const verified = requests.find(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'cash.verify');
+  if (!verified || verified.body.cash_received_confirmed !== true || verified.response?.request?.status !== 'received') failures.push('manager approval did not submit explicit physical-receipt attestation');
+
+  // A repeated manager confirmation is idempotent in the mocked ledger contract.
+  await page.evaluate(id => window.confirmCashPayment(id), requestIds[0]);
+  await page.waitForTimeout(120);
+  const verifications = requests.filter(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'cash.verify' && x.body.id === requestIds[0]);
+  if (verifications.length !== 2 || verifications.some(x => x.response?.ledger_entry_count !== 2)) failures.push('repeated cash confirmation duplicated ledger entries');
+
+  const reject = page.locator('#cashPaymentAdminRows button').filter({ hasText: 'رد' }).first();
+  if (!(await reject.count())) failures.push('admin cash request rejection control was not rendered');
+  else await reject.click();
+  await page.waitForTimeout(150);
+  const rejected = requests.find(x => x.method === 'POST' && x.path === '/api/admin/monetization' && x.body.action === 'cash.reject');
+  if (!rejected || rejected.response?.request?.status !== 'rejected') failures.push('manager cash rejection did not update request state');
+  if (errors.length) failures.push('cash payment UI flow: ' + errors.join(' | '));
   await page.close();
 }
 
