@@ -1,7 +1,7 @@
 name: Afghan Market QA HTTP Live Rerun
 
 # The isolated Neon runner validates this short-lived GitHub Actions token before each test request.
-# Neon S3 Access Key ID now uses the full token_id (nak_live_), not api_token.
+# QA-only finalize now reads back both S3 objects and compares full SHA-256 and byte count.
 
 on:
   push:
