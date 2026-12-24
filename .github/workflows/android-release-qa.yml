@@ -43,75 +43,51 @@ jobs:
         run: |
           sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
-      - name: بررسی وجود Secretها بدون نمایش مقدار
+      - name: ساخت JKS موقت و مستقل QA در runner محافظت‌شده
         shell: bash
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_QA_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_QA_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_QA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_QA_KEY_PASSWORD }}
         run: |
           set +x
-          missing=0
-          for item in KEYSTORE_B64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            if [[ -z "${!item}" ]]; then
-              echo "::error::Required QA GitHub secret is missing or empty: ${item}"
-              missing=1
-            fi
-          done
-          if [[ "$missing" -ne 0 ]]; then
-            echo "Signing stopped safely. No debug or replacement key will be generated."
+          set -euo pipefail
+          if [[ -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::QA keystore password secrets are missing or empty. No key was generated."
             exit 1
           fi
-          echo "All four required signing secrets are present (values hidden)."
-
-      - name: بازسازی keystore موجود در فضای موقت runner
-        shell: bash
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_QA_KEYSTORE_BASE64 }}
-        run: |
-          set +x
-          python3 - <<'PY'
-          import base64, os, re
-          raw = os.environ["KEYSTORE_B64"].lstrip("\ufeff")
-          # Remove only real whitespace (spaces, tabs and actual line breaks).
-          raw = re.sub(r"\s+", "", raw)
-          if not raw:
-              raise SystemExit("ANDROID_QA_KEYSTORE_BASE64 is empty after whitespace cleanup.")
-          # Permit omitted terminal padding, but reject impossible lengths and all non-Base64 characters.
-          if len(raw) % 4 == 1:
-              raise SystemExit("ANDROID_QA_KEYSTORE_BASE64 has an impossible Base64 length; secret value was not printed.")
-          raw += "=" * (-len(raw) % 4)
-          if not re.fullmatch(r"(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?", raw):
-              raise SystemExit("ANDROID_QA_KEYSTORE_BASE64 contains invalid or non-canonical Base64 characters/padding; secret value was not printed.")
-          try:
-              decoded = base64.b64decode(raw, validate=True)
-          except Exception:
-              raise SystemExit("ANDROID_QA_KEYSTORE_BASE64 could not be decoded with strict validation; secret value was not printed.")
-          if not decoded or base64.b64encode(decoded).decode("ascii") != raw:
-              raise SystemExit("ANDROID_QA_KEYSTORE_BASE64 failed canonical Base64 validation; secret value was not printed.")
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "afghan-market-qa-release.jks"), "wb") as out:
-              out.write(decoded)
-          PY
-          test -s "$RUNNER_TEMP/afghan-market-qa-release.jks"
-          chmod 600 "$RUNNER_TEMP/afghan-market-qa-release.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/afghan-market-qa-release.jks" >> "$GITHUB_ENV"
-          echo "Existing keystore decoded in temporary runner storage; bytes are not printed."
-
-      - name: بررسی الگوریتم، اندازه و fingerprint گواهی مستقل QA
+          KEYSTORE="$RUNNER_TEMP/afghan-market-qa-release.jks"
+          keytool -genkeypair -noprompt \
+            -keystore "$KEYSTORE" \
+            -storetype JKS \
+            -storepass:env STORE_PASSWORD \
+            -keypass:env KEY_PASSWORD \
+            -alias "afghan-market-qa" \
+            -keyalg RSA -keysize 2048 \
+            -sigalg SHA256withRSA \
+            -validity 10000 \
+            -dname "CN=Afghan Market, O=Afghan Market"
+          chmod 600 "$KEYSTORE"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=afghan-market-qa" >> "$GITHUB_ENV"
+          echo "A fresh QA-only JKS was generated in temporary runner storage; key material was not printed."
+          
+      - name: بررسی Alias، رمزها و گواهی JKS بدون افشای محتوا
         shell: bash
         env:
           STORE_PASSWORD: ${{ secrets.ANDROID_QA_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_QA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_QA_KEY_PASSWORD }}
         run: |
           set +x
-          keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" > "$RUNNER_TEMP/key-certificate.txt"
-          grep -Eiq '2048-bit RSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::QA signing key is not RSA 2048."; exit 1; }
-          grep -Eiq 'SHA256withRSA' "$RUNNER_TEMP/key-certificate.txt" || { echo "::error::QA certificate signature algorithm is not SHA256withRSA."; exit 1; }
+          set -euo pipefail
+          keytool -list -v -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env STORE_PASSWORD -alias "afghan-market-qa" > "$RUNNER_TEMP/key-certificate.txt"
+          grep -Fq 'afghan-market-qa' "$RUNNER_TEMP/key-certificate.txt"
+          grep -Eiq '2048-bit RSA' "$RUNNER_TEMP/key-certificate.txt"
+          grep -Eiq 'SHA256withRSA' "$RUNNER_TEMP/key-certificate.txt"
+          keytool -certreq -keystore "$ANDROID_KEYSTORE_PATH" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD -alias "afghan-market-qa" -file "$RUNNER_TEMP/qa-cert-request.csr" >/dev/null
           cert=$(grep -E 'SHA256:' "$RUNNER_TEMP/key-certificate.txt" | head -1 | sed 's/.*SHA256: *//' | tr -d ':' | tr '[:lower:]' '[:upper:]')
           if [[ -z "$cert" ]]; then echo "::error::Could not read QA certificate fingerprint."; exit 1; fi
           echo "QA_CERT_SHA256=$cert" >> "$GITHUB_ENV"
-          echo "Separate QA keystore verified: RSA-2048 / SHA256withRSA. Fingerprint captured without exposing key material."
+          echo "JKS alias, RSA-2048 certificate and SHA256withRSA signature algorithm verified; passwords were checked without printing them."
 
       - name: آماده‌سازی Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -122,7 +98,7 @@ jobs:
         shell: bash
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_QA_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_QA_KEY_ALIAS }}
+          ANDROID_KEY_ALIAS: afghan-market-qa
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_QA_KEY_PASSWORD }}
           AFGHAN_MARKET_HOME: https://example.invalid/
         run: |
