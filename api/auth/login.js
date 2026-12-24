@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { SignJWT } from "jose";
 import { json, method, sameOrigin } from "../../lib/server/http.js";
 import { clientIp, consumeRateLimit } from "../../lib/server/rate-limit.js";
+import { createAuthSession } from "../../lib/server/sessions.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["POST"])) return;
@@ -30,7 +31,9 @@ export default async function handler(req, res) {
     if (!rows.length || rows[0].status !== "active" || !(await bcrypt.compare(password, rows[0].password_hash)))
       return json(res, 401, { error: "ایمیل یا رمز عبور نادرست است." });
     const user = rows[0];
-    const token = await new SignJWT({ sub: user.id, role: user.role, email: user.email })
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    const jti = await createAuthSession(sql, { userId: user.id, role: "user", email: user.email, expiresAt });
+    const token = await new SignJWT({ sub: user.id, role: user.role, email: user.email, jti })
       .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d")
       .setIssuer("afghan-store").setAudience("afghan-store-user").sign(new TextEncoder().encode(secret));
     res.setHeader("Set-Cookie", `afghan_user=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`);
