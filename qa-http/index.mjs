@@ -111,7 +111,10 @@ async function qaRoute(request, url) {
     const secret = process.env.AUTH_SECRET || "";
     const email = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
     if (secret.length < 32 || !email) return Response.json({ error: "آماده‌سازی مدیر آزمایشی کامل نیست." }, { status: 503 });
-    const token = await new SignJWT({ role: "admin", email }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("10m").setIssuer("afghan-store").setAudience("afghan-store-admin").sign(new TextEncoder().encode(secret));
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const jti = randomUUID();
+    await database()`INSERT INTO auth_sessions (jti, user_id, role, email, expires_at) VALUES (${jti}, NULL, 'admin', ${email}, ${expiresAt.toISOString()})`;
+    const token = await new SignJWT({ role: "admin", email, jti }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("10m").setIssuer("afghan-store").setAudience("afghan-store-admin").sign(new TextEncoder().encode(secret));
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json", "Set-Cookie": `afghan_admin=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`, "Cache-Control": "no-store" } });
   }
   if (url.pathname === "/__qa/seed-app" && request.method === "POST") {
@@ -160,6 +163,7 @@ async function qaRoute(request, url) {
           AND title LIKE 'QA HTTP Extended %'`;
     }
     await sql`DELETE FROM store_settings WHERE id=1 AND lower(updated_by)=${adminEmail}`;
+    await sql`DELETE FROM auth_sessions WHERE lower(email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM request_rate_limits`;
     const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps, (SELECT count(*)::int FROM apps WHERE id=ANY(${adminAppIds}::uuid[])) AS admin_apps`;
