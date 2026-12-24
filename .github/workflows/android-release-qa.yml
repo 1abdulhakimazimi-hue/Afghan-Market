@@ -93,9 +93,9 @@ jobs:
           with open(os.path.join(os.environ["RUNNER_TEMP"], "afghan-market-qa-release.jks"), "wb") as out:
               out.write(decoded)
           PY
-          test -s "$RUNNER_TEMP/afghan-market-release.jks"
-          chmod 600 "$RUNNER_TEMP/afghan-market-release.jks"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/afghan-market-release.jks" >> "$GITHUB_ENV"
+          test -s "$RUNNER_TEMP/afghan-market-qa-release.jks"
+          chmod 600 "$RUNNER_TEMP/afghan-market-qa-release.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/afghan-market-qa-release.jks" >> "$GITHUB_ENV"
           echo "Existing keystore decoded in temporary runner storage; bytes are not printed."
 
       - name: بررسی الگوریتم، اندازه و fingerprint گواهی مستقل QA
