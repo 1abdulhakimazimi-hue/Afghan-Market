@@ -1,5 +1,6 @@
 (() => {
   const slots = document.querySelectorAll('[data-afghan-ad-slot]');
+  const style=document.createElement('style');style.textContent='.afghan-ad-card{margin:12px 0;padding:14px;border:1px solid #e5eaf4;border-radius:14px;background:#fff;color:#17233d;box-shadow:0 6px 20px #10254a12}.afghan-ad-card strong{display:block;font-size:14px}.afghan-ad-card p{font-size:12px;color:#66738b}.afghan-ad-card img,.afghan-ad-card video{display:block;max-height:260px;object-fit:contain;border-radius:10px;margin:8px auto}.afghan-ad-card a{display:inline-block;margin-top:8px;color:#1769ed;font-weight:bold;font-size:12px}';document.head.append(style);
   if (!slots.length) return;
   const uuid = () => crypto.randomUUID();
   const safeHttps = value => { try { const u=new URL(String(value)); return u.protocol==='https:' ? u.href : ''; } catch { return ''; } };
