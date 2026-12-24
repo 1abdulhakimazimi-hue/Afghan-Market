@@ -354,6 +354,8 @@ for (const [name, url] of routes) {
   const requestIds = creates.map(x => x.response?.request?.id);
   await page.goto(base + '/admin.html', { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(450);
+  await page.locator('#menu').click();
+  await page.waitForTimeout(100);
   await page.locator('#nav button[data-page="monetization"]').click();
   await page.waitForTimeout(180);
   const approve = page.locator('#cashPaymentAdminRows button').filter({ hasText: 'تأیید دریافت نقدی' }).first();
