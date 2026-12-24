@@ -56136,7 +56136,7 @@ async function handler6(req, res) {
   if (req.method !== "GET" && !sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
   let limit;
   try {
-    limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "users-read" : "users-write", req.method === "GET" ? 60 : 4, 60);
+    limit = await enforceAdminRateLimit(sql, req, admin, req.method === "GET" ? "users-read" : "users-write", req.method === "GET" ? 60 : 12, 60);
   } catch {
     return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0645\u062D\u062F\u0648\u062F\u06CC\u062A \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
   }
