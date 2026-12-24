@@ -94,4 +94,44 @@ assert.match(walletHtml,/شماره کامل کارت، CVV، رمز یا PIN ر
 assert.match(walletHtml,/id="payoutRows"/i,"wallet must display payout status history");
 assert.match(walletHtml,/id="payoutMethodStatus"/i,"wallet must display provider readiness");
 
-console.log("Monetization contract checks passed: separate estimates, immutable ledger, provider gates, authenticated read-only wallets, disabled payouts/transfers.");
+
+const cashMigration=fs.readFileSync("migrations/20261224_cash_in_person_payments.sql","utf8");
+const cashApi=fs.readFileSync("api/cash-payments.js","utf8");
+const cashAdminEvidence=fs.readFileSync("api/admin/cash-payment-evidence.js","utf8");
+assert.match(cashMigration,/CREATE TABLE IF NOT EXISTS cash_payment_requests/i,"cash requests need a dedicated audit table");
+assert.match(cashMigration,/idempotency_key varchar\(180\) NOT NULL UNIQUE/i,"cash requests need a unique idempotency key");
+assert.match(cashMigration,/transaction_id uuid NOT NULL UNIQUE/i,"each cash request must map to one ledger transaction");
+assert.match(cashMigration,/evidence_bytes bytea/i,"receipt evidence must be stored privately");
+assert.match(cashMigration,/evidence_sha256 char\(64\) UNIQUE/i,"duplicate receipts must be rejected by content hash");
+assert.match(cashMigration,/status IN \('requested','evidence_submitted','received','rejected'\)/i,"cash request statuses must be explicit");
+assert.match(cashMigration,/FUNCTION attach_cash_payment_evidence/i,"receipt upload must be bound to the authenticated buyer and request");
+assert.match(cashMigration,/FUNCTION confirm_cash_payment/i,"cash confirmation must be a dedicated atomic database function");
+assert.match(cashMigration,/p_cash_received_confirmed IS NOT TRUE/i,"physical cash receipt must be explicitly confirmed");
+assert.match(cashMigration,/c.status<>'evidence_submitted'/i,"cash confirmation requires uploaded evidence");
+assert.match(cashMigration,/set_config\('app.monetization_confirm','on',true\)/i,"ledger entries must be created only inside the protected confirmation function");
+assert.match(cashMigration,/wallet_ledger\(transaction_id,wallet_type/i,"cash confirmation must credit platform and user shares through the ledger");
+assert.match(cashMigration,/FUNCTION reject_cash_payment/i,"manager rejection must be supported");
+assert.match(cashMigration,/REVOKE ALL ON FUNCTION confirm_cash_payment/i,"cash confirmation function must not be public");
+assert.match(cashMigration,/WHERE source_key IN \('ads_banner','ads_video'\)/i,"AdMob revenue sources must remain disabled");
+assert.match(cashMigration,/SET enabled=true[\s\S]*app_sale_commission[\s\S]*affiliate/i,"only local cash-capable sources may be enabled");
+assert.match(cashApi,/hasActiveAuthSession/i,"cash payment requests require an active user session");
+assert.match(cashApi,/sameOrigin\(req\)/i,"cash payment writes require same-origin");
+assert.match(cashApi,/randomUUID\(\)/i,"cash requests need server-generated unique identifiers");
+assert.match(cashApi,/createHash\("sha256"\)/i,"receipt bytes must be hashed");
+assert.match(cashApi,/validEvidence/i,"receipt MIME declarations must be checked against file signatures");
+assert.match(cashApi,/2\*1024\*1024/i,"receipt upload size must be limited");
+assert.match(cashApi,/attach_cash_payment_evidence/i,"receipt upload must use the protected database function");
+assert.doesNotMatch(cashApi,/confirm_cash_payment/i,"users must not be able to confirm their own cash payment");
+assert.match(cashAdminEvidence,/requireAdmin\(req\)/i,"receipt evidence must only be readable by admins");
+assert.match(adminApi,/cash\.verify/i,"admin API must expose cash verification");
+assert.match(adminApi,/cash_received_confirmed!==true/i,"admin must explicitly attest physical receipt");
+assert.match(adminApi,/confirm_cash_payment/i,"admin confirmation must use atomic DB function");
+assert.match(adminApi,/cash\.reject/i,"admin must be able to reject a cash request");
+assert.match(adminHtml,/تأیید دریافت نقدی/i,"admin UI must require a deliberate cash-received confirmation");
+assert.match(adminHtml,/api\/admin\/cash-payment-evidence/i,"admin UI must open protected receipt evidence");
+assert.match(walletHtml,/id="cashPaymentForm"/i,"user wallet must provide a cash payment request form");
+assert.match(walletHtml,/evidence\.upload/i,"user wallet must upload receipt evidence");
+assert.match(walletHtml,/تا دریافت و تأیید واقعی پول توسط مدیر/i,"user UI must explain that proof alone does not credit the wallet");
+assert.match(walletHtml,/id="cashRequestRows"/i,"user must be able to see cash request status");
+
+console.log("Monetization contract checks passed: append-only ledger, separate estimates, cash receipt review, manager-only physical receipt confirmation, provider gates, and disabled payouts/transfers.");
