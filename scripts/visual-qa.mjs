@@ -101,6 +101,14 @@ async function installMocks(page, options = {}) {
       if (req.method() === 'GET') data = { wallet: { currency:'AFN', confirmed_minor:'0', ledger_entries:0, has_confirmed_activity:false, withdrawable_minor:'0', withdrawals_enabled:false, transfers_enabled:false }, estimates:[], entries:[], message:'برداشت و انتقال غیرفعال است.' };
       else { responseStatus = 405; data = { error:'wallet is read-only; money movement disabled' }; }
     }
+    else if (p === '/api/payout-methods') {
+      if (req.method() === 'GET') data = { methods:[], method_options:[{method_type:'turkish_bank_card',country_code:'TR',label:'کارت بانکی ترکیه',enabled:false,provider_ready:false,reason:'ارائه‌دهندهٔ پرداخت با مبدأ افغانستان و مقصد ترکیه هنوز تأیید نشده است.'}], card_entry_mode:'provider_hosted_tokenization_only',raw_card_storage:false };
+      else { responseStatus = 423; data = { error:'Turkish card provider is not configured' }; }
+    }
+    else if (p === '/api/payouts') {
+      if (req.method() === 'GET') data = { requests:[],method_type:'turkish_bank_card',real_payouts_enabled:false };
+      else { responseStatus = 423; data = { error:'Turkish card payouts are disabled' }; }
+    }
     else if (p === '/api/admin/submissions') {
       if (req.method() === 'GET') data = { submissions: [{ id: '11111111-1111-4111-8111-111111111111', name: 'برنامه آزمایشی', owner_name: 'کاربر آزمایشی', category: 'ابزار', version: '1.0', file_size: 1024, screenshots: ['javascript:alert(1)', 'https://qa.local/screen.png'], status: qaSubmissionStatus }] };
       else if (req.method() === 'PATCH' && body.decision === 'published' && /^[0-9a-f]{64}$/i.test(String(body.apk_sha256 || ''))) {
@@ -268,12 +276,16 @@ for (const [name, url] of routes) {
     if (await page.locator('#payoutForm').count()) failures.push('wallet page must not expose a payout form');
     if (!(await page.locator('.notice').first().innerText()).includes('برداشت و انتقال پول فعلاً غیرفعال است')) failures.push('wallet page must clearly show that payouts and transfers are disabled');
     if ((await page.locator('#confirmed').innerText()).trim() !== '۰ ؋') failures.push('empty wallet must not display a fabricated confirmed balance');
+    if (!(await page.locator('#payoutMethodStatus').innerText()).includes('ارائه‌دهندهٔ پرداخت')) failures.push('Turkish card method must show that no payout provider is verified');
+    if (!(await page.locator('#saveTurkishCard').isDisabled())) failures.push('Turkish card saving must remain disabled before provider setup');
+    if (await page.locator('input[name="card_number"],input[name="cvv"],input[name="pin"]').count()) failures.push('wallet must not collect raw card number, CVV or PIN');
+    if (!(await page.locator('#payoutEmpty').isVisible())) failures.push('empty payout history must be visible');
     if ((await page.locator('#referralCode').innerText()) !== 'qa-referral-2026') failures.push('wallet referral code did not load');
     await page.locator('#referralInput').fill('qa-referral-2026');
     await page.locator('#applyReferral').evaluate(form => form.requestSubmit());
     await page.waitForTimeout(100);
     if (!requests.some(x => x.method === 'POST' && x.path === '/api/referrals')) failures.push('wallet referral application did not submit');
-    if (requests.some(x => x.method === 'POST' && x.path === '/api/wallet')) failures.push('read-only wallet unexpectedly submitted a money movement request');
+    if (requests.some(x => x.method === 'POST' && (x.path === '/api/wallet' || x.path === '/api/payouts' || x.path === '/api/payout-methods'))) failures.push('wallet unexpectedly submitted a money movement or card storage request');
   }
   if (name === 'home') {
     await page.setViewportSize({ width: 1440, height: 1000 });
