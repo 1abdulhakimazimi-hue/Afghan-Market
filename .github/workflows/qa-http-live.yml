@@ -20,7 +20,7 @@ jobs:
         run: |
           set +e
           curl -sS --max-time 900 -o qa-http-results.json -w '%{http_code}' \
-            'https://br-calm-darkness-boyn1r4v-qahttp.compute.c-11.us-east-2.aws.neon.tech/__qa/run-suite-once?run=b66527e3db445fc77f4b3e8eee93a1ddc9dc0712' \
+            'https://br-calm-darkness-boyn1r4v-qahttp.compute.c-11.us-east-2.aws.neon.tech/__qa/run-suite-once?run=88a40332c210afd66a78c39e68533a3793f27801' \
             > http-status.txt
           CURL_EXIT=$?
           HTTP_STATUS="$(cat http-status.txt 2>/dev/null || echo 000)"
