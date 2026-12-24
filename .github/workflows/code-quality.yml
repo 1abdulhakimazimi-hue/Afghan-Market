@@ -1,4 +1,5 @@
 name: Afghan Market Code Quality
+# QA-only external catalog smoke checks: live APIs must remain fail-closed for APK downloads.
 
 on:
   push:
