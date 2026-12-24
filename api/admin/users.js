@@ -23,7 +23,18 @@ export default async function handler(req, res) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["active", "suspended"].includes(status))
     return json(res, 400, { error: "اطلاعات تغییر وضعیت معتبر نیست." });
   try {
-    const rows = await sql`UPDATE users SET status = ${status} WHERE id = ${id} AND role <> 'admin' RETURNING id, status`;
+    const rows = await sql`WITH updated AS (
+        UPDATE users SET status = ${status}
+        WHERE id = ${id} AND role <> 'admin'
+        RETURNING id, status
+      ),
+      revoked AS (
+        UPDATE auth_sessions SET revoked_at = now()
+        WHERE user_id IN (SELECT id FROM updated)
+          AND ${status} = 'suspended' AND revoked_at IS NULL
+        RETURNING jti
+      )
+      SELECT id, status FROM updated`;
     if (!rows.length) return json(res, 404, { error: "کاربر پیدا نشد." });
     await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'user_status_changed', 'user', ${id}, ${JSON.stringify({ status })}::jsonb)`;
