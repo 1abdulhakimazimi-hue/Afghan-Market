@@ -44,6 +44,7 @@ jobs:
           find assets scripts -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | while IFS= read -r -d '' file; do echo "Checking $file"; node --check "$file"; done
           node scripts/test-rate-limit.mjs
           node scripts/test-byte-range.mjs
+          node scripts/test-android-download-contract.mjs
           node scripts/test-release-download.mjs
           node scripts/test-apk-validation.mjs
           node scripts/test-auth-session.mjs
@@ -81,8 +82,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: کامپایل کد اندروید بدون ساخت APK
-        run: gradle compileDebugJavaWithJavac
+      - name: بررسی وجود فرمان‌های ساخت بدون تولید APK
+        run: gradle tasks --all | grep -E 'assemble(Debug|Release)|testDebugUnitTest'
+      - name: کامپایل و آزمون‌های واحد اندروید بدون ساخت APK
+        run: gradle compileDebugJavaWithJavac testDebugUnitTest
       - name: بررسی نحو فایل‌های JavaScript سرور
         run: |
           set -e
