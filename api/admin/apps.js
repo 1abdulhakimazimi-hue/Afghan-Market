@@ -173,6 +173,39 @@ export default async function handler(req, res) {
 
   if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
 
+  if (req.method === "POST" && req.body?.type === "apps.rehash") {
+    const id = String(req.body?.id || "");
+    if (!UUID.test(id)) return json(res, 400, { error: "شناسه برنامه معتبر نیست." });
+    try {
+      const rows = await sql`SELECT id, apk_object_key, file_size FROM apps WHERE id = ${id}::uuid LIMIT 1`;
+      if (!rows.length || !rows[0].apk_object_key) return json(res, 404, { error: "فایل برنامه پیدا نشد." });
+      const stored = String(rows[0].apk_object_key);
+      let integrity;
+      if (stored.startsWith("apks/")) {
+        const blob = await getBlob(stored, { access: "private" });
+        integrity = await hashBlobObject(blob);
+      } else if (/^s3-apks\/[0-9a-f-]{36}\.apk$/i.test(stored)) {
+        const client = storageClient();
+        if (!client) return json(res, 503, { error: "اتصال فضای S3 در این محیط فعال نیست." });
+        integrity = await hashStoredObject(client, { Bucket: process.env.S3_BUCKET, Key: stored });
+      } else {
+        return json(res, 400, { error: "برای فایل GitHub Releases باید SHA-256 را از سازنده دریافت و دستی ثبت کنید." });
+      }
+      if (!isApkZipHeader(integrity.header) || integrity.size < 4 ||
+          (Number(rows[0].file_size) > 0 && Number(rows[0].file_size) !== integrity.size)) {
+        return json(res, 400, { error: "ساختار یا اندازه فایل با اطلاعات ثبت‌شده مطابقت ندارد؛ اثر انگشت ذخیره نشد." });
+      }
+      const updated = await sql`UPDATE apps SET apk_sha256 = ${integrity.sha256} WHERE id = ${id}::uuid RETURNING id, apk_sha256`;
+      try {
+        await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+          VALUES (${admin.email}, 'admin_app_sha256_recalculated', 'app', ${id}, ${JSON.stringify({ size: integrity.size, sha256: integrity.sha256 })}::jsonb)`;
+      } catch {}
+      return json(res, 200, { ok: true, app: updated[0], verified_bytes: integrity.size, content_sha256: integrity.sha256 });
+    } catch {
+      return json(res, 500, { error: "محاسبهٔ SHA-256 فایل خصوصی ناموفق بود." });
+    }
+  }
+
   if (req.method === "POST" && req.body?.type === "s3.create-upload") {
     const filename = String(req.body?.filename || "application.apk").trim();
     if (!/^[a-zA-Z0-9_-]{1,100}\.apk$/i.test(filename)) {
