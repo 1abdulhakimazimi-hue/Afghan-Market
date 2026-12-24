@@ -57236,7 +57236,8 @@ async function qaRoute(request, url) {
     const ids = users.map((x2) => x2.id);
     const appRows = ids.length ? await sql`SELECT id,apk_object_key FROM apps WHERE owner_id=ANY(${ids}::uuid[])` : [];
     const adminAppIds = Array.isArray(input.admin_app_ids) ? input.admin_app_ids.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))).slice(0, 20) : [];
-    const adminAppRows = adminAppIds.length ? await sql`SELECT id,apk_object_key FROM apps WHERE id=ANY(${adminAppIds}::uuid[]) AND owner_id IS NULL` : [];
+    const adminAppRows = await sql`SELECT id,apk_object_key FROM apps
+      WHERE owner_id IS NULL AND (id=ANY(${adminAppIds}::uuid[]) OR name LIKE 'QA HTTP Extended Admin %')`;
     const allAppRows = [...appRows, ...adminAppRows];
     const client = s3();
     for (const app of allAppRows) {
