@@ -543,10 +543,10 @@ try {
   try {
     const r = await call("/__qa/cleanup", {
       method: "POST",
-      body: { owner_email: email, announcement_ids: announcementIds }
+      body: { owner_email: email, announcement_ids: announcementIds, admin_app_ids: adminAppIds, staging_object_keys: stagingObjectKeys }
     });
     const d = await json(r);
-    if (r.status !== 200 || !d.ok || Number(d.remaining && d.remaining.users) !== 0 || Number(d.remaining && d.remaining.apps) !== 0) {
+    if (r.status !== 200 || !d.ok || Number(d.remaining && d.remaining.users) !== 0 || Number(d.remaining && d.remaining.apps) !== 0 || Number(d.remaining && d.remaining.admin_apps) !== 0) {
       cleanupError = new Error("Extended QA cleanup could not be verified.");
     } else {
       console.log("CLEANUP: extended QA users, apps, reports, announcements, S3 objects and rate limits cleaned.");
