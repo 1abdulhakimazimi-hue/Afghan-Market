@@ -193,3 +193,53 @@ VALUES
  ('paid-support','paid_service','خدمات پشتیبانی ویژه','خدمات پولی پس از تعیین قیمت',0,'AFN',NULL,false)
 ON CONFLICT(slug) DO NOTHING;
 
+
+-- Activation records for benefits that are never granted before a confirmed payment.
+CREATE TABLE IF NOT EXISTS user_subscriptions (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ plan_id UUID NOT NULL REFERENCES monetization_plans(id),
+ payment_transaction_id UUID NOT NULL UNIQUE REFERENCES monetization_transactions(id),
+ starts_at TIMESTAMPTZ NOT NULL,
+ ends_at TIMESTAMPTZ NOT NULL,
+ status VARCHAR(16) NOT NULL DEFAULT 'active' CHECK(status IN ('active','expired','cancelled')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ CHECK(ends_at>starts_at)
+);
+CREATE INDEX IF NOT EXISTS user_subscriptions_user_idx ON user_subscriptions(user_id,status,ends_at DESC);
+
+CREATE TABLE IF NOT EXISTS featured_listings (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ app_id UUID NOT NULL REFERENCES apps(id) ON DELETE CASCADE,
+ plan_id UUID NOT NULL REFERENCES monetization_plans(id),
+ payment_transaction_id UUID NOT NULL UNIQUE REFERENCES monetization_transactions(id),
+ starts_at TIMESTAMPTZ NOT NULL,
+ ends_at TIMESTAMPTZ NOT NULL,
+ status VARCHAR(16) NOT NULL DEFAULT 'active' CHECK(status IN ('active','expired','cancelled')),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ CHECK(ends_at>starts_at)
+);
+CREATE INDEX IF NOT EXISTS featured_listings_active_idx ON featured_listings(status,ends_at DESC);
+
+CREATE TABLE IF NOT EXISTS paid_service_orders (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ plan_id UUID NOT NULL REFERENCES monetization_plans(id),
+ payment_transaction_id UUID NOT NULL UNIQUE REFERENCES monetization_transactions(id),
+ status VARCHAR(16) NOT NULL DEFAULT 'paid' CHECK(status IN ('pending','paid','fulfilled','refunded')),
+ service_note TEXT NOT NULL DEFAULT '',
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ fulfilled_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS paid_service_orders_user_idx ON paid_service_orders(user_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS ad_events (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ campaign_id UUID NOT NULL REFERENCES ad_campaigns(id) ON DELETE CASCADE,
+ event_type VARCHAR(12) NOT NULL CHECK(event_type IN ('impression','click')),
+ event_key VARCHAR(100) NOT NULL,
+ visitor_hash CHAR(64) NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+ UNIQUE(campaign_id,event_type,event_key)
+);
+CREATE INDEX IF NOT EXISTS ad_events_campaign_date_idx ON ad_events(campaign_id,event_type,created_at DESC);
