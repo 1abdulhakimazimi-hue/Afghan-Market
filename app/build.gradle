@@ -19,7 +19,7 @@ android {
   targetSdk 35
   versionCode 4
   versionName '1.0.3'
-  buildConfigField 'String', 'HOME_URL', '"' + appHomeUrl.replace('\\', '\\\\').replace('"', '\\"') + '"'
+  buildConfigField 'String', 'HOME_URL', '"' + appHomeUrl.replace('\\\\', '\\\\\\\\').replace('"', '\\\\"') + '"'
  }
 
  signingConfigs {
@@ -29,6 +29,9 @@ android {
     storePassword signingStorePassword
     keyAlias signingKeyAlias
     keyPassword signingKeyPassword
+    v1SigningEnabled true
+    v2SigningEnabled true
+    v3SigningEnabled true
    }
   }
  }
@@ -36,6 +39,9 @@ android {
  buildTypes {
   release {
    minifyEnabled false
+   // QA package is isolated from the production package but uses the same long-lived signing identity.
+   applicationIdSuffix '.qa'
+   versionNameSuffix '-qa'
    if (signingStoreFile && signingStorePassword && signingKeyPassword && signingKeyAlias) {
     signingConfig signingConfigs.release
    }
