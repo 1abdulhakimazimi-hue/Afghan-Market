@@ -118,3 +118,23 @@ jobs:
           }
           console.log(`Checked ${count} inline JavaScript blocks.`);
           NODE
+      - name: اجرای ۳۴ گروه HTTP روی شاخهٔ مستقل Neon
+        timeout-minutes: 18
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 900 \\
+            -o qa-http-results.json \\
+            'https://br-calm-darkness-boyn1r4v-qahttp.compute.c-11.us-east-2.aws.neon.tech/__qa/run-suite-once?run=b66527e3db445fc77f4b3e8eee93a1ddc9dc0712'
+          node <<'NODE'
+          const fs = require('node:fs');
+          const data = JSON.parse(fs.readFileSync('qa-http-results.json', 'utf8'));
+          console.log('HTTP QA summary:', JSON.stringify(data.summary || {}));
+          for (const result of data.results || []) {
+            const trace = (result.http || []).map(x => `${x.method} ${x.path} -> ${x.status}`).join('; ');
+            console.log(`${result.status || 'UNKNOWN'} | ${result.label || 'unnamed'} | ${trace}${result.error ? ' | ' + result.error : ''}`);
+          }
+          if (!data.ok || data.summary?.total !== 34 || data.summary?.failed !== 0 || data.summary?.passed !== 34) {
+            process.exitCode = 1;
+          }
+          NODE
