@@ -31,8 +31,8 @@ jobs:
         run: python3 scripts/audit-pages.py
       - name: نصب مرورگر آزمایشی
         run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npm install --no-save playwright --no-audit --no-fund --fetch-retries=1 --fetch-timeout=90000
+          npx playwright install chromium
       - name: اجرای پیش‌نمایش محلی
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/afghan-market-http.log 2>&1 &
