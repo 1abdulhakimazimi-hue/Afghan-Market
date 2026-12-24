@@ -31,6 +31,7 @@ android {
     keyPassword signingKeyPassword
     v1SigningEnabled true
     v2SigningEnabled true
+    enableV3Signing true
    }
   }
  }
