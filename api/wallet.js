@@ -51,8 +51,8 @@ export default async function handler(req,res) {
     ON CONFLICT(idempotency_key) DO NOTHING
     RETURNING id,amount_minor,currency,status,created_at`;
     if(!inserted.length) {
-      const existing=await sql`SELECT id,user_id,amount_minor,currency,status,created_at FROM payout_requests WHERE idempotency_key=${key} LIMIT 1`;
-      if(existing.length&&existing[0].user_id===payload.sub) return json(res,200,{ok:true,idempotent:true,payout:existing[0]});
+      const existing=await sql`SELECT id,user_id,amount_minor,currency,destination_type,destination_hint,status,created_at FROM payout_requests WHERE idempotency_key=${key} LIMIT 1`;
+      if(existing.length&&existing[0].user_id===payload.sub&&Number(existing[0].amount_minor)===amount&&existing[0].destination_type===destinationType&&existing[0].destination_hint===hint) return json(res,200,{ok:true,idempotent:true,payout:existing[0]});
       return json(res,409,{error:"موجودی قابل برداشت کافی نیست یا کلید درخواست تکراری است."});
     }
     await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${payload.email},'wallet_payout_requested','payout_request',${inserted[0].id},${JSON.stringify({amount_minor:amount,currency:"AFN"})}::jsonb)`;
