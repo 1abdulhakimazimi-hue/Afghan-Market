@@ -1,0 +1,53 @@
+name: Afghan Market QA HTTP Live Rerun
+
+on:
+  push:
+    branches:
+      - qa/autonomous-hardening-2026-12-24
+    paths:
+      - ".github/workflows/qa-http-live-rerun.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  run-34-http-groups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Run the 34-group suite against the isolated Neon Function
+        shell: bash
+        run: |
+          set +e
+          curl -sS --max-time 900 -o qa-http-results.json -w '%{http_code}' \
+            'https://br-calm-darkness-boyn1r4v-qahttp.compute.c-11.us-east-2.aws.neon.tech/__qa/run-suite-once?run=3f4119f0999f9e17b11be749843154853ac6dddf' \
+            > http-status.txt
+          CURL_EXIT=$?
+          HTTP_STATUS="$(cat http-status.txt 2>/dev/null || echo 000)"
+          if [ ! -s qa-http-results.json ]; then
+            printf '{"ok":false,"fatal_error":"HTTP runner returned no JSON response."}' > qa-http-results.json
+          fi
+          echo "HTTP_STATUS=$HTTP_STATUS"
+          echo "CURL_EXIT=$CURL_EXIT"
+          HTTP_STATUS="$HTTP_STATUS" CURL_EXIT="$CURL_EXIT" node <<'NODE'
+          const fs = require("node:fs");
+          const data = JSON.parse(fs.readFileSync("qa-http-results.json", "utf8"));
+          console.log("SUMMARY:", JSON.stringify(data.summary || {}));
+          for (const result of data.results || []) {
+            const requests = (result.http || []).map(x => `${x.method} ${x.path} -> ${x.status}`).join("; ");
+            console.log(`${result.status || "UNKNOWN"} | ${result.label || "unnamed"} | ${requests}${result.error ? " | " + result.error : ""}`);
+          }
+          for (const line of data.logs || []) console.log("LOG:", line);
+          if (data.fatal_error) console.error("FATAL:", data.fatal_error);
+          if (process.env.CURL_EXIT !== "0" || process.env.HTTP_STATUS !== "200" || !data.ok) process.exit(1);
+          NODE
+      - name: Upload per-group HTTP evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: afghan-market-34-http-results-rerun
+          path: |
+            qa-http-results.json
+            http-status.txt
+          if-no-files-found: warn
+          retention-days: 7
