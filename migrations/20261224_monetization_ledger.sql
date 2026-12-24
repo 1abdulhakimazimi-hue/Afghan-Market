@@ -118,9 +118,11 @@ BEGIN
   IF t.external_reference IS NULL OR length(trim(t.external_reference)) < 6 THEN RAISE EXCEPTION 'external_reference_required'; END IF;
   IF length(trim(t.evidence_ref)) < 8 THEN RAISE EXCEPTION 'evidence_required'; END IF;
 
-  INSERT INTO wallet_ledger(transaction_id,wallet_type,user_id,amount_minor,entry_type,currency)
-   VALUES(t.id,'platform',NULL,t.platform_minor,'credit',t.currency)
-   ON CONFLICT(transaction_id,wallet_type,user_id,entry_type) DO NOTHING;
+  IF t.platform_minor > 0 THEN
+    INSERT INTO wallet_ledger(transaction_id,wallet_type,user_id,amount_minor,entry_type,currency)
+     VALUES(t.id,'platform',NULL,t.platform_minor,'credit',t.currency)
+     ON CONFLICT DO NOTHING;
+  END IF;
   IF t.user_minor > 0 AND t.user_id IS NOT NULL THEN
     INSERT INTO wallet_ledger(transaction_id,wallet_type,user_id,amount_minor,entry_type,currency)
      VALUES(t.id,'user',t.user_id,t.user_minor,'credit',t.currency)
