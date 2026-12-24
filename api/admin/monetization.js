@@ -71,12 +71,13 @@ export default async function handler(req,res) {
       const platform=Number(body.platform_bps), user=Number(body.user_bps);
       if (!SOURCES.has(key)||!Number.isInteger(platform)||!Number.isInteger(user)||platform<0||user<0||platform>10000||user>10000||platform+user!==10000)
         return json(res,400,{error:"منبع یا درصد سهم‌ها معتبر نیست؛ مجموع دو سهم باید دقیقاً ۱۰۰٪ باشد."});
-      if(body.enabled===true){
-        const providerKey=key==="ads_banner"||key==="ads_video"?"admob":"afghanistan_gateway";
-        const provider=await sql`SELECT provider_state,enabled FROM monetization_provider_connections WHERE provider_key=${providerKey} LIMIT 1`;
+      if(body.enabled===true && ["ads_banner","ads_video"].includes(key)){
+        const provider=await sql`SELECT provider_state,enabled FROM monetization_provider_connections WHERE provider_key='admob' LIMIT 1`;
         if(!provider.length||provider[0].provider_state!=="configured"||!provider[0].enabled)
-          return json(res,423,{error:"ابتدا ارائه‌دهندهٔ مربوط را به‌صورت امن پیکربندی و آزمایش کنید؛ منبع درآمد فعال نشد."});
+          return json(res,423,{error:"درآمد شبکهٔ تبلیغاتی فقط پس از اتصال و تأیید AdMob فعال می‌شود."});
       }
+      if(body.enabled===true && !["ads_banner","ads_video","app_sale_commission","featured_listing","subscription","business_promotion","paid_service","affiliate"].includes(key))
+        return json(res,400,{error:"منبع درآمد ناشناخته است."});
       const rows=await sql`UPDATE monetization_source_settings SET enabled=${body.enabled===true},platform_bps=${platform},user_bps=${user},updated_at=now(),updated_by=${admin.email} WHERE source_key=${key} RETURNING source_key,enabled,platform_bps,user_bps`;
       await sql`INSERT INTO audit_logs(actor_email,action,target_type,target_id,metadata) VALUES(${admin.email},'monetization_source_updated','revenue_source',${key},${JSON.stringify({enabled:body.enabled===true,platform_bps:platform,user_bps:user})}::jsonb)`;
       return json(res,200,{ok:true,source:rows[0]});
