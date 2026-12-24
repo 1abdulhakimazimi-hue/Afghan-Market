@@ -392,14 +392,14 @@ var init_MiddlewareStack = __esm({
           }
           return identifyOnResolve;
         },
-        resolve: (handler10, context) => {
+        resolve: (handler14, context) => {
           for (const middleware of getMiddlewareList().map((entry) => entry.middleware).reverse()) {
-            handler10 = middleware(handler10, context);
+            handler14 = middleware(handler14, context);
           }
           if (identifyOnResolve) {
             console.log(stack.identify());
           }
-          return handler10;
+          return handler14;
         }
       };
       return stack;
@@ -1035,27 +1035,27 @@ var init_client = __esm({
         const options = typeof optionsOrCb !== "function" ? optionsOrCb : void 0;
         const callback = typeof optionsOrCb === "function" ? optionsOrCb : cb;
         const useHandlerCache = options === void 0 && this.config.cacheMiddleware === true;
-        let handler10;
+        let handler14;
         if (useHandlerCache) {
           if (!this.handlers) {
             this.handlers = /* @__PURE__ */ new WeakMap();
           }
           const handlers = this.handlers;
           if (handlers.has(command5.constructor)) {
-            handler10 = handlers.get(command5.constructor);
+            handler14 = handlers.get(command5.constructor);
           } else {
-            handler10 = command5.resolveMiddleware(this.middlewareStack, this.config, options);
-            handlers.set(command5.constructor, handler10);
+            handler14 = command5.resolveMiddleware(this.middlewareStack, this.config, options);
+            handlers.set(command5.constructor, handler14);
           }
         } else {
           delete this.handlers;
-          handler10 = command5.resolveMiddleware(this.middlewareStack, this.config, options);
+          handler14 = command5.resolveMiddleware(this.middlewareStack, this.config, options);
         }
         if (callback) {
-          handler10(command5).then((result) => callback(null, result.output), (err) => callback(err)).catch(() => {
+          handler14(command5).then((result) => callback(null, result.output), (err) => callback(err)).catch(() => {
           });
         } else {
-          return handler10(command5).then((result) => result.output);
+          return handler14(command5).then((result) => result.output);
         }
       }
       destroy() {
@@ -4698,10 +4698,10 @@ var init_parse_utils = __esm({
           return Int8Array.of(value)[0];
       }
     };
-    expectNonNull = (value, location) => {
+    expectNonNull = (value, location2) => {
       if (value === null || value === void 0) {
-        if (location) {
-          throw new TypeError(`Expected a non-null value for ${location}`);
+        if (location2) {
+          throw new TypeError(`Expected a non-null value for ${location2}`);
         }
         throw new TypeError("Expected a non-null value");
       }
@@ -7871,23 +7871,23 @@ var init_HttpBindingNormalizedSchema = __esm({
         }
         return 32;
       }
-      getHttpBindingValue(location, traits, nested = false) {
+      getHttpBindingValue(location2, traits, nested = false) {
         const raw = this.getSchema();
         const type = typeof raw === "number" ? raw & 255 : this.isListSchema() ? 64 : 255;
-        const slot = location & 7;
+        const slot = location2 & 7;
         const media = traits.mediaType ? traits.mediaType === "application/json" || traits.mediaType.endsWith("+json") ? 2 : 1 : 0;
         const stream = traits.streaming || type === 42 ? this.isStructSchema() ? 2 : 1 : 0;
         const timestamp = type >= 4 && type <= 7 ? slot >= 6 ? 2 : slot > 0 && slot < 4 ? 1 : 0 : 0;
-        let flags = type | media << 8 | (traits.idempotencyToken ? 1 : 0) << 10 | stream << 11 | (traits.sparse ? 1 : 0) << 13 | timestamp << 14 | (traits.hostLabel ? 1 : 0) << 17 | (location === 36 && typeof raw !== "object" ? 1 : 0) << 18;
+        let flags = type | media << 8 | (traits.idempotencyToken ? 1 : 0) << 10 | stream << 11 | (traits.sparse ? 1 : 0) << 13 | timestamp << 14 | (traits.hostLabel ? 1 : 0) << 17 | (location2 === 36 && typeof raw !== "object" ? 1 : 0) << 18;
         const category = type & 192;
-        const collectionValue = slot & 2 && (category === 64 || !nested && slot & 1) ? this.getHttpBindingCollectionValue(location, traits) : void 0;
+        const collectionValue = slot & 2 && (category === 64 || !nested && slot & 1) ? this.getHttpBindingCollectionValue(location2, traits) : void 0;
         const valueType = (collectionValue?.[1] ?? 0) & 255;
         flags |= (slot >= 6 && (valueType === 4 || valueType === 6) ? 1 : 0) << 16;
         return [this, flags, collectionValue];
       }
-      getHttpBindingCollectionValue(location, traits = this.getMergedTraits()) {
+      getHttpBindingCollectionValue(location2, traits = this.getMergedTraits()) {
         const valueSchema = _HttpBindingNormalizedSchema.of(this.getValueSchema());
-        return valueSchema.getHttpBindingValue(location, { ...valueSchema.getMergedTraits(), ...traits }, true);
+        return valueSchema.getHttpBindingValue(location2, { ...valueSchema.getMergedTraits(), ...traits }, true);
       }
       getHttpBindings() {
         const source = this.getSchema();
@@ -7915,10 +7915,10 @@ var init_HttpBindingNormalizedSchema = __esm({
       for (const [name, member2] of schema.structIterator()) {
         const bindingSchema = HttpBindingNormalizedSchema.of(member2);
         const traits = bindingSchema.getMergedTraits();
-        const location = bindingSchema.getHttpBindingLocation(traits);
+        const location2 = bindingSchema.getHttpBindingLocation(traits);
         const wireName = traits.httpHeader?.toLowerCase() ?? traits.httpPrefixHeaders?.toLowerCase() ?? traits.httpQuery;
-        const value = bindingSchema.getHttpBindingValue(location, traits);
-        const binding = [name, value, location, wireName];
+        const value = bindingSchema.getHttpBindingValue(location2, traits);
+        const binding = [name, value, location2, wireName];
         if (name === "__proto__") {
           writeKey(byName);
         }
@@ -7927,7 +7927,7 @@ var init_HttpBindingNormalizedSchema = __esm({
           request.hasIdempotency = true;
         }
         memberBindings.push(binding);
-        const slot = location & 7;
+        const slot = location2 & 7;
         if (slot === 0) {
           requestBodyMemberNames.push(name);
           requestBodyMemberSchemas.push(member2);
@@ -10128,13 +10128,13 @@ var init_HttpBindingProtocol = __esm({
           const memberNs = value[0];
           const flags = value[1];
           const collectionValue = value[2];
-          const location = binding[2];
+          const location2 = binding[2];
           const wireName = binding[3];
           const inputMemberValue = input[memberName];
           if (inputMemberValue == null && !(flags >> 10 & 1)) {
             continue;
           }
-          if (location === 36) {
+          if (location2 === 36) {
             const stream = flags >> 11 & 3;
             if (stream) {
               if (stream === 2) {
@@ -10150,14 +10150,14 @@ var init_HttpBindingProtocol = __esm({
               }
               payload = serializer.flush();
             }
-          } else if (location === 33 || location === 38) {
-            const serialized = this.serializeHttpValue(value, inputMemberValue, location, directSerializer);
-            if (location === 33) {
+          } else if (location2 === 33 || location2 === 38) {
+            const serialized = this.serializeHttpValue(value, inputMemberValue, location2, directSerializer);
+            if (location2 === 33) {
               (labels ??= /* @__PURE__ */ Object.create(null))[memberName] = serialized;
             } else {
               headers[wireName] = serialized;
             }
-          } else if (location === 39) {
+          } else if (location2 === 39) {
             for (const key in inputMemberValue) {
               if (!hasOwn(inputMemberValue, key)) {
                 continue;
@@ -10165,7 +10165,7 @@ var init_HttpBindingProtocol = __esm({
               const amalgam = wireName + key;
               headers[amalgam.toLowerCase()] = this.serializeHttpValue(collectionValue, inputMemberValue[key], 38, directSerializer, directSerializer ? collectionValue[0] : [collectionValue[0], { httpHeader: amalgam }]);
             }
-          } else if ((location & 62) === 34) {
+          } else if ((location2 & 62) === 34) {
             this.serializeQuery(value, inputMemberValue, wireName, query, directSerializer);
           } else {
             hasBodyValue = true;
@@ -10219,14 +10219,14 @@ var init_HttpBindingProtocol = __esm({
           query[wireName] = this.serializeHttpValue(value, data, 34, directSerializer, directSerializer ? ns : [ns, traits]);
         }
       }
-      serializeHttpValue(value, data, location, directSerializer, schema = value[0]) {
+      serializeHttpValue(value, data, location2, directSerializer, schema = value[0]) {
         const flags = value[1];
         const type = flags & 255;
         if (directSerializer && !(flags & 1792) && (type <= 2 || type === 17 || type === 19)) {
           return String(data);
         }
         if (directSerializer) {
-          directSerializer.writeHttpBinding(value, data, location);
+          directSerializer.writeHttpBinding(value, data, location2);
         } else {
           this.serializer.write(schema, data);
         }
@@ -10619,14 +10619,14 @@ var init_FromStringShapeDeserializer = __esm({
       read(_schema, data) {
         const ns = HttpBindingNormalizedSchema.of(_schema);
         const traits = ns.getMergedTraits();
-        const location = ns.getHttpBindingLocation(traits);
-        return this.readHttpBinding(ns.getHttpBindingValue(location, traits), data, location);
+        const location2 = ns.getHttpBindingLocation(traits);
+        return this.readHttpBinding(ns.getHttpBindingValue(location2, traits), data, location2);
       }
-      readHttpBinding([ns, flags, collectionValue], data, location) {
+      readHttpBinding([ns, flags, collectionValue], data, location2) {
         const schema = flags & 255;
         if ((schema & 192) === 64) {
-          collectionValue ??= ns.getHttpBindingCollectionValue(location);
-          return splitHeader(data).map((item) => this.readHttpBinding(collectionValue, item, location));
+          collectionValue ??= ns.getHttpBindingCollectionValue(location2);
+          return splitHeader(data).map((item) => this.readHttpBinding(collectionValue, item, location2));
         }
         switch (schema) {
           case 21:
@@ -10656,7 +10656,7 @@ var init_FromStringShapeDeserializer = __esm({
               return data;
             }
             let intermediateValue = data;
-            if ((location & 6) === 6) {
+            if ((location2 & 6) === 6) {
               intermediateValue = (this.serdeContext?.utf8Encoder ?? toUtf8)((this.serdeContext?.base64Decoder ?? fromBase64)(intermediateValue));
             }
             return media === 2 ? LazyJsonString.from(intermediateValue) : intermediateValue;
@@ -10710,9 +10710,9 @@ var init_HttpInterceptingShapeDeserializer = __esm({
         }
         return this.readCodec(ns, data);
       }
-      readHttpBinding(binding, data, location) {
+      readHttpBinding(binding, data, location2) {
         const value = typeof data === "string" ? data : (this.serdeContext?.utf8Encoder ?? toUtf8)(data);
-        return this.stringDeserializer.readHttpBinding(binding, value, location);
+        return this.stringDeserializer.readHttpBinding(binding, value, location2);
       }
       readPayload([schema, flags], data) {
         const type = flags & 255;
@@ -10748,10 +10748,10 @@ var init_ToStringShapeSerializer = __esm({
       write(schema, value) {
         const ns = HttpBindingNormalizedSchema.of(schema);
         const traits = ns.getMergedTraits();
-        const location = ns.getHttpBindingLocation(traits);
-        this.writeHttpBinding(ns.getHttpBindingValue(location, traits), value, location);
+        const location2 = ns.getHttpBindingLocation(traits);
+        this.writeHttpBinding(ns.getHttpBindingValue(location2, traits), value, location2);
       }
-      writeHttpBinding([ns, flags, collectionValue], value, location) {
+      writeHttpBinding([ns, flags, collectionValue], value, location2) {
         const schema = flags & 255;
         switch (typeof value) {
           case "object":
@@ -10786,12 +10786,12 @@ var init_ToStringShapeSerializer = __esm({
               return;
             }
             if ((schema & 192) === 64 && Array.isArray(value)) {
-              collectionValue ??= ns.getHttpBindingCollectionValue(location);
+              collectionValue ??= ns.getHttpBindingCollectionValue(location2);
               const valueSchemaType = collectionValue[1] & 255;
               const isTimestamp = valueSchemaType >= 4 && valueSchemaType <= 7;
               let buffer = "";
               for (const item of value) {
-                this.writeHttpBinding(collectionValue, item, location);
+                this.writeHttpBinding(collectionValue, item, location2);
                 const headerItem = this.flush();
                 if (buffer) {
                   buffer += ", ";
@@ -10809,7 +10809,7 @@ var init_ToStringShapeSerializer = __esm({
             if (media === 2) {
               intermediateValue = LazyJsonString.from(intermediateValue);
             }
-            if (media && (location & 6) === 6) {
+            if (media && (location2 & 6) === 6) {
               this.stringBuffer = (this.serdeContext?.base64Encoder ?? toBase64)(intermediateValue.toString());
               return;
             }
@@ -10850,14 +10850,14 @@ var init_HttpInterceptingShapeSerializer = __esm({
         const ns = HttpBindingNormalizedSchema.of(schema);
         const traits = ns.getMergedTraits();
         if (traits.httpHeader || traits.httpLabel || traits.httpQuery) {
-          const location = ns.getHttpBindingLocation(traits);
-          this.writeHttpBinding(ns.getHttpBindingValue(location, traits), value, location);
+          const location2 = ns.getHttpBindingLocation(traits);
+          this.writeHttpBinding(ns.getHttpBindingValue(location2, traits), value, location2);
           return;
         }
         this.writeCodec(ns, value);
       }
-      writeHttpBinding(binding, value, location) {
-        this.stringSerializer.writeHttpBinding(binding, value, location);
+      writeHttpBinding(binding, value, location2) {
+        this.stringSerializer.writeHttpBinding(binding, value, location2);
         this.buffer = this.stringSerializer.flush();
       }
       writeCodec(schema, value) {
@@ -10964,8 +10964,8 @@ var init_httpExtensionConfiguration = __esm({
         runtimeConfig.requestHandler?.updateHttpClientConfig?.(/* @__PURE__ */ Symbol.for("@smithy/defaultSocketTimeout"), runtimeConfig.defaultSocketTimeout);
       }
       return {
-        setHttpHandler(handler10) {
-          runtimeConfig.requestHandler = handler10;
+        setHttpHandler(handler14) {
+          runtimeConfig.requestHandler = handler14;
         },
         httpHandler() {
           return runtimeConfig.requestHandler;
@@ -11402,8 +11402,8 @@ var init_parseJsonBody = __esm({
     };
     loadErrorCode = ({ headers }, data, order) => {
       while (order.length > 0) {
-        const location = order.shift();
-        switch (location) {
+        const location2 = order.shift();
+        switch (location2) {
           case "header":
             const headerKey = findKey(headers ?? {}, "x-amzn-errortype");
             if (headerKey !== void 0) {
@@ -14133,14 +14133,14 @@ var init_race = __esm({
       let cleanup = () => {
       };
       const aborted = new Promise((_, reject) => {
-        const handler10 = () => reject(createAbortError(signal));
+        const handler14 = () => reject(createAbortError(signal));
         if (signal.aborted) {
-          handler10();
+          handler14();
         } else if (typeof signal.addEventListener === "function") {
-          signal.addEventListener("abort", handler10, { once: true });
-          cleanup = () => signal.removeEventListener("abort", handler10);
+          signal.addEventListener("abort", handler14, { once: true });
+          cleanup = () => signal.removeEventListener("abort", handler14);
         } else {
-          signal.onabort = handler10;
+          signal.onabort = handler14;
         }
       });
       return Promise.race([promise, aborted]).finally(cleanup);
@@ -14968,9 +14968,9 @@ var init_configurations2 = __esm({
       },
       default: DEFAULT_MAX_ATTEMPTS
     };
-    resolveRetryConfig = (input, defaults) => {
+    resolveRetryConfig = (input, defaults2) => {
       const { retryStrategy, retryMode } = input;
-      const { defaultMaxAttempts = DEFAULT_MAX_ATTEMPTS, defaultBaseDelay = Retry.delay() } = defaults ?? {};
+      const { defaultMaxAttempts = DEFAULT_MAX_ATTEMPTS, defaultBaseDelay = Retry.delay() } = defaults2 ?? {};
       const maxAttemptsProvider = normalizeProvider(input.maxAttempts ?? defaultMaxAttempts);
       let controller = retryStrategy ? Promise.resolve(retryStrategy) : void 0;
       const getDefault = async () => {
@@ -18689,7 +18689,7 @@ var init_region_redirect_middleware = __esm({
 });
 
 // node_modules/@aws-sdk/core/dist-es/submodules/util/util-arn-parser/arn.js
-var validate, parse2;
+var validate, parse2, build;
 var init_arn = __esm({
   "node_modules/@aws-sdk/core/dist-es/submodules/util/util-arn-parser/arn.js"() {
     validate = (str) => typeof str === "string" && str.indexOf("arn:") === 0 && str.split(":").length >= 6;
@@ -18707,6 +18707,48 @@ var init_arn = __esm({
         resource: resource.join(":")
       };
     };
+    build = (arnObject) => {
+      const { partition: partition2 = "aws", service, region, accountId, resource } = arnObject;
+      if ([service, region, accountId, resource].some((segment) => typeof segment !== "string")) {
+        throw new Error("Input ARN object is invalid");
+      }
+      return `arn:${partition2}:${service}:${region}:${accountId}:${resource}`;
+    };
+  }
+});
+
+// node_modules/@aws-sdk/core/dist-es/submodules/util/util-format-url/format-url.js
+function formatUrl(request) {
+  const { port, query } = request;
+  let { protocol, path, hostname } = request;
+  if (protocol && protocol.slice(-1) !== ":") {
+    protocol += ":";
+  }
+  if (port) {
+    hostname += `:${port}`;
+  }
+  if (path && path.charAt(0) !== "/") {
+    path = `/${path}`;
+  }
+  let queryString = query ? buildQueryString(query) : "";
+  if (queryString && queryString[0] !== "?") {
+    queryString = `?${queryString}`;
+  }
+  let auth = "";
+  if (request.username != null || request.password != null) {
+    const username = request.username ?? "";
+    const password = request.password ?? "";
+    auth = `${username}:${password}@`;
+  }
+  let fragment = "";
+  if (request.fragment) {
+    fragment = `#${request.fragment}`;
+  }
+  return `${protocol}//${auth}${hostname}${path}${queryString}${fragment}`;
+}
+var init_format_url = __esm({
+  "node_modules/@aws-sdk/core/dist-es/submodules/util/util-format-url/format-url.js"() {
+    init_protocols();
   }
 });
 
@@ -18720,9 +18762,18 @@ var init_hasOwn2 = __esm({
 });
 
 // node_modules/@aws-sdk/core/dist-es/submodules/util/index.js
+var util_exports = {};
+__export(util_exports, {
+  build: () => build,
+  formatUrl: () => formatUrl,
+  hasOwn: () => hasOwn2,
+  parse: () => parse2,
+  validate: () => validate
+});
 var init_util2 = __esm({
   "node_modules/@aws-sdk/core/dist-es/submodules/util/index.js"() {
     init_arn();
+    init_format_url();
     init_hasOwn2();
   }
 });
@@ -38604,7 +38655,7 @@ var require_dist_cjs16 = __commonJS({
       extensions.forEach((extension) => extension.configure(extensionConfiguration));
       return Object.assign(runtimeConfig, resolveAwsRegionExtensionConfiguration2(extensionConfiguration), resolveDefaultRuntimeConfig2(extensionConfiguration), resolveHttpHandlerRuntimeConfig2(extensionConfiguration), resolveHttpAuthRuntimeConfig5(extensionConfiguration));
     };
-    var S3Client3 = class extends Client2 {
+    var S3Client4 = class extends Client2 {
       config;
       constructor(...[configuration]) {
         const _config_0 = getRuntimeConfig9(configuration || {});
@@ -38651,7 +38702,7 @@ var require_dist_cjs16 = __commonJS({
     };
     var CompleteMultipartUploadCommand = class extends command5(_ep05, _mw1, "CompleteMultipartUpload", CompleteMultipartUpload$) {
     };
-    var CopyObjectCommand = class extends command5(_ep12, _mw1, "CopyObject", CopyObject$) {
+    var CopyObjectCommand2 = class extends command5(_ep12, _mw1, "CopyObject", CopyObject$) {
     };
     var CreateBucketCommand = class extends command5(_ep2, _mw2, "CreateBucket", CreateBucket$) {
     };
@@ -38693,7 +38744,7 @@ var require_dist_cjs16 = __commonJS({
     };
     var DeleteObjectAnnotationCommand = class extends command5(_ep5, _mw05, "DeleteObjectAnnotation", DeleteObjectAnnotation$) {
     };
-    var DeleteObjectCommand2 = class extends command5(_ep05, _mw05, "DeleteObject", DeleteObject$) {
+    var DeleteObjectCommand3 = class extends command5(_ep05, _mw05, "DeleteObject", DeleteObject$) {
     };
     var DeleteObjectsCommand = class extends command5(_ep5, _mw5, "DeleteObjects", DeleteObjects$) {
     };
@@ -38755,7 +38806,7 @@ var require_dist_cjs16 = __commonJS({
     };
     var GetObjectAttributesCommand = class extends command5(_ep5, _mw1, "GetObjectAttributes", GetObjectAttributes$) {
     };
-    var GetObjectCommand2 = class extends command5(_ep05, _mw7, "GetObject", GetObject$) {
+    var GetObjectCommand3 = class extends command5(_ep05, _mw7, "GetObject", GetObject$) {
     };
     var GetObjectLegalHoldCommand = class extends command5(_ep5, _mw05, "GetObjectLegalHold", GetObjectLegalHold$) {
     };
@@ -38773,7 +38824,7 @@ var require_dist_cjs16 = __commonJS({
     };
     var HeadBucketCommand = class extends command5(_ep5, _mw05, "HeadBucket", HeadBucket$) {
     };
-    var HeadObjectCommand2 = class extends command5(_ep05, _mw8, "HeadObject", HeadObject$) {
+    var HeadObjectCommand3 = class extends command5(_ep05, _mw8, "HeadObject", HeadObject$) {
     };
     var ListBucketAnalyticsConfigurationsCommand = class extends command5(_ep3, _mw05, "ListBucketAnalyticsConfigurations", ListBucketAnalyticsConfigurations$) {
     };
@@ -38843,7 +38894,7 @@ var require_dist_cjs16 = __commonJS({
     };
     var PutObjectAnnotationCommand = class extends command5(_ep05, _mw10, "PutObjectAnnotation", PutObjectAnnotation$) {
     };
-    var PutObjectCommand2 = class extends command5(_ep05, _mw11, "PutObject", PutObject$) {
+    var PutObjectCommand3 = class extends command5(_ep05, _mw11, "PutObject", PutObject$) {
     };
     var PutObjectLegalHoldCommand = class extends command5(_ep5, _mw5, "PutObjectLegalHold", PutObjectLegalHold$) {
     };
@@ -38875,11 +38926,11 @@ var require_dist_cjs16 = __commonJS({
     };
     var WriteGetObjectResponseCommand = class extends command5(_ep9, _mw4, "WriteGetObjectResponse", WriteGetObjectResponse$) {
     };
-    var paginateListBuckets = createPaginator2(S3Client3, ListBucketsCommand, "ContinuationToken", "ContinuationToken", "MaxBuckets");
-    var paginateListDirectoryBuckets = createPaginator2(S3Client3, ListDirectoryBucketsCommand, "ContinuationToken", "ContinuationToken", "MaxDirectoryBuckets");
-    var paginateListObjectAnnotations = createPaginator2(S3Client3, ListObjectAnnotationsCommand, "ContinuationToken", "NextContinuationToken", "MaxAnnotationResults");
-    var paginateListObjectsV2 = createPaginator2(S3Client3, ListObjectsV2Command, "ContinuationToken", "NextContinuationToken", "MaxKeys");
-    var paginateListParts = createPaginator2(S3Client3, ListPartsCommand, "PartNumberMarker", "NextPartNumberMarker", "MaxParts");
+    var paginateListBuckets = createPaginator2(S3Client4, ListBucketsCommand, "ContinuationToken", "ContinuationToken", "MaxBuckets");
+    var paginateListDirectoryBuckets = createPaginator2(S3Client4, ListDirectoryBucketsCommand, "ContinuationToken", "ContinuationToken", "MaxDirectoryBuckets");
+    var paginateListObjectAnnotations = createPaginator2(S3Client4, ListObjectAnnotationsCommand, "ContinuationToken", "NextContinuationToken", "MaxAnnotationResults");
+    var paginateListObjectsV2 = createPaginator2(S3Client4, ListObjectsV2Command, "ContinuationToken", "NextContinuationToken", "MaxKeys");
+    var paginateListParts = createPaginator2(S3Client4, ListPartsCommand, "PartNumberMarker", "NextPartNumberMarker", "MaxParts");
     var checkState$3 = async (client, input) => {
       let reason;
       try {
@@ -38928,7 +38979,7 @@ var require_dist_cjs16 = __commonJS({
     var checkState$1 = async (client, input) => {
       let reason;
       try {
-        let result = await client.send(new HeadObjectCommand2(input));
+        let result = await client.send(new HeadObjectCommand3(input));
         reason = result;
         return { state: WaiterState2.SUCCESS, reason };
       } catch (exception) {
@@ -38951,7 +39002,7 @@ var require_dist_cjs16 = __commonJS({
     var checkState = async (client, input) => {
       let reason;
       try {
-        let result = await client.send(new HeadObjectCommand2(input));
+        let result = await client.send(new HeadObjectCommand3(input));
         reason = result;
       } catch (exception) {
         reason = exception;
@@ -38973,7 +39024,7 @@ var require_dist_cjs16 = __commonJS({
     var commands5 = {
       AbortMultipartUploadCommand,
       CompleteMultipartUploadCommand,
-      CopyObjectCommand,
+      CopyObjectCommand: CopyObjectCommand2,
       CreateBucketCommand,
       CreateBucketMetadataConfigurationCommand,
       CreateBucketMetadataTableConfigurationCommand,
@@ -38994,7 +39045,7 @@ var require_dist_cjs16 = __commonJS({
       DeleteBucketReplicationCommand,
       DeleteBucketTaggingCommand,
       DeleteBucketWebsiteCommand,
-      DeleteObjectCommand: DeleteObjectCommand2,
+      DeleteObjectCommand: DeleteObjectCommand3,
       DeleteObjectAnnotationCommand,
       DeleteObjectsCommand,
       DeleteObjectTaggingCommand,
@@ -39023,7 +39074,7 @@ var require_dist_cjs16 = __commonJS({
       GetBucketTaggingCommand,
       GetBucketVersioningCommand,
       GetBucketWebsiteCommand,
-      GetObjectCommand: GetObjectCommand2,
+      GetObjectCommand: GetObjectCommand3,
       GetObjectAclCommand,
       GetObjectAnnotationCommand,
       GetObjectAttributesCommand,
@@ -39035,7 +39086,7 @@ var require_dist_cjs16 = __commonJS({
       GetPartCommand,
       GetPublicAccessBlockCommand,
       HeadBucketCommand,
-      HeadObjectCommand: HeadObjectCommand2,
+      HeadObjectCommand: HeadObjectCommand3,
       ListBucketAnalyticsConfigurationsCommand,
       ListBucketIntelligentTieringConfigurationsCommand,
       ListBucketInventoryConfigurationsCommand,
@@ -39068,7 +39119,7 @@ var require_dist_cjs16 = __commonJS({
       PutBucketTaggingCommand,
       PutBucketVersioningCommand,
       PutBucketWebsiteCommand,
-      PutObjectCommand: PutObjectCommand2,
+      PutObjectCommand: PutObjectCommand3,
       PutObjectAclCommand,
       PutObjectAnnotationCommand,
       PutObjectLegalHoldCommand,
@@ -39100,7 +39151,7 @@ var require_dist_cjs16 = __commonJS({
       waitUntilObjectExists,
       waitUntilObjectNotExists
     };
-    var S3 = class extends S3Client3 {
+    var S3 = class extends S3Client4 {
     };
     createAggregatedClient2(commands5, S3, { paginators, waiters });
     var BucketAbacStatus = {
@@ -39621,7 +39672,7 @@ var require_dist_cjs16 = __commonJS({
     exports.Condition$ = Condition$;
     exports.ContinuationEvent$ = ContinuationEvent$;
     exports.CopyObject$ = CopyObject$;
-    exports.CopyObjectCommand = CopyObjectCommand;
+    exports.CopyObjectCommand = CopyObjectCommand2;
     exports.CopyObjectOutput$ = CopyObjectOutput$;
     exports.CopyObjectRequest$ = CopyObjectRequest$;
     exports.CopyObjectResult$ = CopyObjectResult$;
@@ -39702,7 +39753,7 @@ var require_dist_cjs16 = __commonJS({
     exports.DeleteObjectAnnotationCommand = DeleteObjectAnnotationCommand;
     exports.DeleteObjectAnnotationOutput$ = DeleteObjectAnnotationOutput$;
     exports.DeleteObjectAnnotationRequest$ = DeleteObjectAnnotationRequest$;
-    exports.DeleteObjectCommand = DeleteObjectCommand2;
+    exports.DeleteObjectCommand = DeleteObjectCommand3;
     exports.DeleteObjectOutput$ = DeleteObjectOutput$;
     exports.DeleteObjectRequest$ = DeleteObjectRequest$;
     exports.DeleteObjectTagging$ = DeleteObjectTagging$;
@@ -39850,7 +39901,7 @@ var require_dist_cjs16 = __commonJS({
     exports.GetObjectAttributesOutput$ = GetObjectAttributesOutput$;
     exports.GetObjectAttributesParts$ = GetObjectAttributesParts$;
     exports.GetObjectAttributesRequest$ = GetObjectAttributesRequest$;
-    exports.GetObjectCommand = GetObjectCommand2;
+    exports.GetObjectCommand = GetObjectCommand3;
     exports.GetObjectLegalHold$ = GetObjectLegalHold$;
     exports.GetObjectLegalHoldCommand = GetObjectLegalHoldCommand;
     exports.GetObjectLegalHoldOutput$ = GetObjectLegalHoldOutput$;
@@ -39889,7 +39940,7 @@ var require_dist_cjs16 = __commonJS({
     exports.HeadBucketOutput$ = HeadBucketOutput$;
     exports.HeadBucketRequest$ = HeadBucketRequest$;
     exports.HeadObject$ = HeadObject$;
-    exports.HeadObjectCommand = HeadObjectCommand2;
+    exports.HeadObjectCommand = HeadObjectCommand3;
     exports.HeadObjectOutput$ = HeadObjectOutput$;
     exports.HeadObjectRequest$ = HeadObjectRequest$;
     exports.IdempotencyParameterMismatch = IdempotencyParameterMismatch;
@@ -40130,7 +40181,7 @@ var require_dist_cjs16 = __commonJS({
     exports.PutObjectAnnotationCommand = PutObjectAnnotationCommand;
     exports.PutObjectAnnotationOutput$ = PutObjectAnnotationOutput$;
     exports.PutObjectAnnotationRequest$ = PutObjectAnnotationRequest$;
-    exports.PutObjectCommand = PutObjectCommand2;
+    exports.PutObjectCommand = PutObjectCommand3;
     exports.PutObjectLegalHold$ = PutObjectLegalHold$;
     exports.PutObjectLegalHoldCommand = PutObjectLegalHoldCommand;
     exports.PutObjectLegalHoldOutput$ = PutObjectLegalHoldOutput$;
@@ -40188,7 +40239,7 @@ var require_dist_cjs16 = __commonJS({
     exports.RestoreStatus$ = RestoreStatus$;
     exports.RoutingRule$ = RoutingRule$;
     exports.S3 = S3;
-    exports.S3Client = S3Client3;
+    exports.S3Client = S3Client4;
     exports.S3KeyFilter$ = S3KeyFilter$;
     exports.S3Location$ = S3Location$;
     exports.S3ServiceException = S3ServiceException;
@@ -45501,10 +45552,135 @@ var require_dist2 = __commonJS({
   }
 });
 
+// node_modules/@aws-sdk/s3-request-presigner/dist-cjs/index.js
+var require_dist_cjs17 = __commonJS({
+  "node_modules/@aws-sdk/s3-request-presigner/dist-cjs/index.js"(exports) {
+    var { formatUrl: formatUrl2 } = (init_util2(), __toCommonJS(util_exports));
+    var { getEndpointFromInstructions: getEndpointFromInstructions2 } = (init_endpoints(), __toCommonJS(endpoints_exports));
+    var { HttpRequest: HttpRequest2 } = (init_protocols(), __toCommonJS(protocols_exports));
+    var { SignatureV4MultiRegion: SignatureV4MultiRegion3 } = require_dist_cjs3();
+    var UNSIGNED_PAYLOAD = "UNSIGNED-PAYLOAD";
+    var SHA256_HEADER = "X-Amz-Content-Sha256";
+    var S3RequestPresigner = class {
+      signer;
+      constructor(options) {
+        const resolvedOptions = {
+          service: options.signingName || options.service || "s3",
+          uriEscapePath: options.uriEscapePath || false,
+          applyChecksum: options.applyChecksum || false,
+          ...options
+        };
+        this.signer = new SignatureV4MultiRegion3(resolvedOptions);
+      }
+      presign(requestToSign, { unsignableHeaders = /* @__PURE__ */ new Set(), hoistableHeaders = /* @__PURE__ */ new Set(), unhoistableHeaders = /* @__PURE__ */ new Set(), ...options } = {}) {
+        this.prepareRequest(requestToSign, {
+          unsignableHeaders,
+          unhoistableHeaders,
+          hoistableHeaders
+        });
+        return this.signer.presign(requestToSign, {
+          expiresIn: 900,
+          unsignableHeaders,
+          unhoistableHeaders,
+          ...options
+        });
+      }
+      presignWithCredentials(requestToSign, credentials, { unsignableHeaders = /* @__PURE__ */ new Set(), hoistableHeaders = /* @__PURE__ */ new Set(), unhoistableHeaders = /* @__PURE__ */ new Set(), ...options } = {}) {
+        this.prepareRequest(requestToSign, {
+          unsignableHeaders,
+          unhoistableHeaders,
+          hoistableHeaders
+        });
+        return this.signer.presignWithCredentials(requestToSign, credentials, {
+          expiresIn: 900,
+          unsignableHeaders,
+          unhoistableHeaders,
+          ...options
+        });
+      }
+      prepareRequest(requestToSign, { unsignableHeaders = /* @__PURE__ */ new Set(), unhoistableHeaders = /* @__PURE__ */ new Set(), hoistableHeaders = /* @__PURE__ */ new Set() } = {}) {
+        unsignableHeaders.add("content-type");
+        Object.keys(requestToSign.headers).map((header) => header.toLowerCase()).filter((header) => header.startsWith("x-amz-server-side-encryption")).forEach((header) => {
+          if (!hoistableHeaders.has(header)) {
+            unhoistableHeaders.add(header);
+          }
+        });
+        requestToSign.headers[SHA256_HEADER] = UNSIGNED_PAYLOAD;
+        const currentHostHeader = requestToSign.headers.host;
+        const port = requestToSign.port;
+        const expectedHostHeader = `${requestToSign.hostname}${requestToSign.port != null ? ":" + port : ""}`;
+        if (!currentHostHeader || currentHostHeader === requestToSign.hostname && requestToSign.port != null) {
+          requestToSign.headers.host = expectedHostHeader;
+        }
+      }
+    };
+    var getSignedUrl2 = async (client, command5, options = {}) => {
+      let s3Presigner;
+      let region;
+      if (typeof client.config.endpointProvider === "function") {
+        const endpointV2 = await getEndpointFromInstructions2(command5.input, command5.constructor, client.config);
+        const authScheme = endpointV2.properties?.authSchemes?.[0];
+        if (authScheme?.name === "sigv4a") {
+          region = authScheme?.signingRegionSet?.join(",");
+        } else {
+          region = authScheme?.signingRegion;
+        }
+        s3Presigner = new S3RequestPresigner({
+          ...client.config,
+          signingName: authScheme?.signingName,
+          region: async () => region
+        });
+      } else {
+        s3Presigner = new S3RequestPresigner(client.config);
+      }
+      const presignInterceptMiddleware = (next, context) => async (args) => {
+        const { request } = args;
+        if (!HttpRequest2.isInstance(request)) {
+          throw new Error("Request to be presigned is not an valid HTTP request.");
+        }
+        delete request.headers["amz-sdk-invocation-id"];
+        delete request.headers["amz-sdk-request"];
+        delete request.headers["x-amz-user-agent"];
+        let presigned2;
+        const presignerOptions = {
+          ...options,
+          signingRegion: options.signingRegion ?? context["signing_region"] ?? region,
+          signingService: options.signingService ?? context["signing_service"]
+        };
+        if (context.s3ExpressIdentity) {
+          presigned2 = await s3Presigner.presignWithCredentials(request, context.s3ExpressIdentity, presignerOptions);
+        } else {
+          presigned2 = await s3Presigner.presign(request, presignerOptions);
+        }
+        return {
+          response: {},
+          output: {
+            $metadata: { httpStatusCode: 200 },
+            presigned: presigned2
+          }
+        };
+      };
+      const middlewareName = "presignInterceptMiddleware";
+      const clientStack = client.middlewareStack.clone();
+      clientStack.addRelativeTo(presignInterceptMiddleware, {
+        name: middlewareName,
+        relation: "before",
+        toMiddleware: "awsAuthMiddleware",
+        override: true
+      });
+      const handler14 = command5.resolveMiddleware(clientStack, client.config, {});
+      const { output } = await handler14({ input: command5.input });
+      const { presigned } = output;
+      return formatUrl2(presigned);
+    };
+    exports.S3RequestPresigner = S3RequestPresigner;
+    exports.getSignedUrl = getSignedUrl2;
+  }
+});
+
 // qa-http/index.mjs
 import { Writable as Writable4 } from "node:stream";
 import { finished } from "node:stream/promises";
-import { randomUUID } from "node:crypto";
 
 // node_modules/@neondatabase/serverless/index.mjs
 var Ro = Object.create;
@@ -51488,7 +51664,7 @@ var SignJWT = class extends SignJWT_base {
 };
 
 // qa-http/index.mjs
-var import_client_s32 = __toESM(require_dist_cjs16(), 1);
+var import_client_s33 = __toESM(require_dist_cjs16(), 1);
 
 // node_modules/bcryptjs/index.js
 import nodeCrypto from "crypto";
@@ -53408,14 +53584,14 @@ async function fetchRelease(value, { headers = {}, fetchImpl = fetch, maxRedirec
       redirect: "manual"
     });
     if (!REDIRECT_STATUSES.has(response.status)) return response;
-    const location = response.headers?.get("location");
+    const location2 = response.headers?.get("location");
     try {
       await response.body?.cancel();
     } catch {
     }
-    if (!location) throw new Error("Release redirect did not include a location");
+    if (!location2) throw new Error("Release redirect did not include a location");
     if (redirects === maxRedirects) throw new Error("Too many release redirects");
-    const next = new URL(location, current);
+    const next = new URL(location2, current);
     if (!validRedirectTarget(next)) throw new TypeError("Untrusted release redirect target");
     current = next;
   }
@@ -53832,6 +54008,18 @@ async function resolveBlobAuth(options) {
   }
   throw new BlobError(
     "No blob credentials found. Pass a `token` option, set `BLOB_READ_WRITE_TOKEN`, or use `oidcToken` (or `VERCEL_OIDC_TOKEN`) with `storeId` or `BLOB_STORE_ID`."
+  );
+}
+function getReadWriteBlobTokenFromOptionsOrEnv(options) {
+  if (options == null ? void 0 : options.token) {
+    return options.token;
+  }
+  const readWrite = readEnv("BLOB_READ_WRITE_TOKEN");
+  if (readWrite) {
+    return readWrite;
+  }
+  throw new BlobError(
+    "No read-write token found. Either configure the `BLOB_READ_WRITE_TOKEN` environment variable, or pass a `token` option to your calls."
   );
 }
 var BlobError = class extends Error {
@@ -55220,7 +55408,7 @@ function createPutMethod({
   getPresignedUrlPayload,
   extraChecks
 }) {
-  return async function put2(pathname, body, optionsInput) {
+  return async function put3(pathname, body, optionsInput) {
     var _a22;
     if (!body) {
       throw new BlobError("body is required");
@@ -55954,6 +56142,824 @@ async function handler8(req, res) {
   }
 }
 
+// api/admin/apps.js
+var import_client_s32 = __toESM(require_dist_cjs16(), 1);
+import { randomUUID } from "node:crypto";
+
+// lib/server/apk-validation.js
+function isApkZipHeader(value) {
+  if (!(value instanceof Uint8Array) || value.length < 4) return false;
+  return value[0] === 80 && value[1] === 75 && value[2] === 3 && value[3] === 4;
+}
+
+// api/admin/apps.js
+var import_s3_request_presigner = __toESM(require_dist_cjs17(), 1);
+
+// node_modules/@vercel/blob/dist/client.js
+function createPutExtraChecks(methodName) {
+  return function extraChecks(options) {
+    if (!options.token.startsWith("vercel_blob_client_")) {
+      throw new BlobError(`${methodName} must be called with a client token`);
+    }
+    if (
+      // @ts-expect-error -- Runtime check for DX.
+      options.addRandomSuffix !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.allowOverwrite !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.cacheControlMaxAge !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.ttlDays !== void 0
+    ) {
+      throw new BlobError(
+        `${methodName} doesn't allow \`addRandomSuffix\`, \`cacheControlMaxAge\`, \`allowOverwrite\` or \`ttlDays\`. Configure these options at the server side when generating client tokens.`
+      );
+    }
+  };
+}
+var put2 = createPutMethod({
+  allowedOptions: ["contentType"],
+  extraChecks: createPutExtraChecks("client/`put`")
+});
+var createMultipartUpload3 = createCreateMultipartUploadMethod({
+  allowedOptions: ["contentType"],
+  extraChecks: createPutExtraChecks("client/`createMultipartUpload`")
+});
+var createMultipartUploader2 = createCreateMultipartUploaderMethod(
+  {
+    allowedOptions: ["contentType"],
+    extraChecks: createPutExtraChecks("client/`createMultipartUpload`")
+  }
+);
+var uploadPart3 = createUploadPartMethod({
+  allowedOptions: ["contentType"],
+  extraChecks: createPutExtraChecks("client/`multipartUpload`")
+});
+var completeMultipartUpload3 = createCompleteMultipartUploadMethod(
+  {
+    allowedOptions: ["contentType"],
+    extraChecks: createPutExtraChecks("client/`completeMultipartUpload`")
+  }
+);
+var upload = createPutMethod({
+  allowedOptions: ["contentType"],
+  extraChecks(options) {
+    if (options.handleUploadUrl === void 0) {
+      throw new BlobError(
+        "client/`upload` requires the 'handleUploadUrl' parameter"
+      );
+    }
+    if (
+      // @ts-expect-error -- Runtime check for DX.
+      options.addRandomSuffix !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.allowOverwrite !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.cacheControlMaxAge !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.ifMatch !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.ttlDays !== void 0
+    ) {
+      throw new BlobError(
+        "client/`upload` doesn't allow `addRandomSuffix`, `cacheControlMaxAge`, `allowOverwrite`, `ifMatch` or `ttlDays`. Configure these options at the server side when generating client tokens."
+      );
+    }
+  },
+  async getToken(pathname, options) {
+    var _a4, _b2;
+    return retrieveClientToken({
+      handleUploadUrl: options.handleUploadUrl,
+      pathname,
+      clientPayload: (_a4 = options.clientPayload) != null ? _a4 : null,
+      multipart: (_b2 = options.multipart) != null ? _b2 : false,
+      headers: options.headers
+    });
+  }
+});
+var uploadPresigned = createPutMethod({
+  allowedOptions: ["contentType"],
+  extraChecks(options) {
+    if (options.handleUploadUrl === void 0) {
+      throw new BlobError(
+        "client/`upload` requires the 'handleUploadUrl' parameter"
+      );
+    }
+    if (
+      // @ts-expect-error -- Runtime check for DX.
+      options.addRandomSuffix !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.allowOverwrite !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.cacheControlMaxAge !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.ifMatch !== void 0 || // @ts-expect-error -- Runtime check for DX.
+      options.ttlDays !== void 0
+    ) {
+      throw new BlobError(
+        "client/`uploadPresigned` doesn't allow `addRandomSuffix`, `cacheControlMaxAge`, `allowOverwrite`, `ifMatch` or `ttlDays`. Configure these options at the server side when generating presigned URLs."
+      );
+    }
+  },
+  async getPresignedUrlPayload(pathname, options) {
+    var _a4, _b2;
+    return retrievePresignedUrlPayload({
+      pathname,
+      handleUploadUrl: options.handleUploadUrl,
+      clientPayload: (_a4 = options.clientPayload) != null ? _a4 : null,
+      multipart: (_b2 = options.multipart) != null ? _b2 : false,
+      headers: options.headers
+    });
+  }
+});
+async function importKey4(token) {
+  return globalThis.crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(token),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+async function signPayload(payload, token) {
+  const signature = await globalThis.crypto.subtle.sign(
+    "HMAC",
+    await importKey4(token),
+    new TextEncoder().encode(payload)
+  );
+  return Array.from(
+    new Uint8Array(signature),
+    (b6) => b6.toString(16).padStart(2, "0")
+  ).join("");
+}
+async function verifyCallbackSignature({
+  token,
+  signature,
+  body
+}) {
+  var _a4;
+  if (typeof signature !== "string" || !/^[0-9a-fA-F]{64}$/.test(signature) || !((_a4 = globalThis.crypto) == null ? void 0 : _a4.subtle)) {
+    return false;
+  }
+  return globalThis.crypto.subtle.verify(
+    "HMAC",
+    await importKey4(token),
+    hexToBytes(signature),
+    new TextEncoder().encode(body)
+  );
+}
+function hexToBytes(input) {
+  if (input.length % 2 !== 0 || !/^[0-9a-fA-F]*$/.test(input)) {
+    throw new RangeError("Expected an even-length hexadecimal string");
+  }
+  const view = new Uint8Array(input.length / 2);
+  for (let i5 = 0; i5 < input.length; i5 += 2) {
+    view[i5 / 2] = Number.parseInt(input.substring(i5, i5 + 2), 16);
+  }
+  return view;
+}
+var EventTypes = {
+  generateClientToken: "blob.generate-client-token",
+  generatePresignedUrl: "blob.generate-presigned-url",
+  uploadCompleted: "blob.upload-completed"
+};
+async function handleUpload({
+  token,
+  request,
+  body,
+  onBeforeGenerateToken,
+  onUploadCompleted
+}) {
+  var _a4, _b2, _c5, _d;
+  const resolvedToken = getReadWriteBlobTokenFromOptionsOrEnv({ token });
+  const type = body.type;
+  switch (type) {
+    case "blob.generate-client-token": {
+      const { pathname, clientPayload, multipart } = body.payload;
+      const payload = await onBeforeGenerateToken(
+        pathname,
+        clientPayload,
+        multipart
+      );
+      const tokenPayload = (_a4 = payload.tokenPayload) != null ? _a4 : clientPayload;
+      const { callbackUrl: providedCallbackUrl, ...tokenOptions } = payload;
+      let callbackUrl = providedCallbackUrl;
+      if (onUploadCompleted && !callbackUrl) {
+        callbackUrl = getCallbackUrl(request);
+      }
+      if (!onUploadCompleted && callbackUrl) {
+        console.warn(
+          "callbackUrl was provided but onUploadCompleted is not defined. The callback will not be handled."
+        );
+      }
+      const oneHourInSeconds = 60 * 60;
+      const now = /* @__PURE__ */ new Date();
+      const validUntil = (_b2 = payload.validUntil) != null ? _b2 : now.setSeconds(now.getSeconds() + oneHourInSeconds);
+      return {
+        type,
+        clientToken: await generateClientTokenFromReadWriteToken({
+          ...tokenOptions,
+          token: resolvedToken,
+          pathname,
+          onUploadCompleted: callbackUrl ? {
+            callbackUrl,
+            tokenPayload
+          } : void 0,
+          validUntil
+        })
+      };
+    }
+    case "blob.upload-completed": {
+      const signatureHeader = "x-vercel-signature";
+      const signature = "credentials" in request ? (_c5 = request.headers.get(signatureHeader)) != null ? _c5 : "" : (_d = request.headers[signatureHeader]) != null ? _d : "";
+      if (!signature) {
+        throw new BlobError("Missing callback signature");
+      }
+      const isVerified = await verifyCallbackSignature({
+        token: resolvedToken,
+        signature,
+        body: JSON.stringify(body)
+      });
+      if (!isVerified) {
+        throw new BlobError("Invalid callback signature");
+      }
+      if (onUploadCompleted) {
+        await onUploadCompleted({
+          ...body.payload,
+          blob: toPutBlobResult(
+            body.payload.blob
+          )
+        });
+      }
+      return { type, response: "ok" };
+    }
+    default:
+      throw new BlobError("Invalid event type");
+  }
+}
+async function retrieveClientToken(options) {
+  const { handleUploadUrl, pathname } = options;
+  const url = isAbsoluteUrl(handleUploadUrl) ? handleUploadUrl : toAbsoluteUrl(handleUploadUrl);
+  const event = {
+    type: EventTypes.generateClientToken,
+    payload: {
+      pathname,
+      clientPayload: options.clientPayload,
+      multipart: options.multipart
+    }
+  };
+  const res = await fetch(url, {
+    method: "POST",
+    body: JSON.stringify(event),
+    headers: {
+      "content-type": "application/json",
+      ...options.headers
+    },
+    signal: options.abortSignal
+  });
+  if (!res.ok) {
+    throw new BlobError("Failed to  retrieve the client token");
+  }
+  try {
+    const { clientToken } = await res.json();
+    return clientToken;
+  } catch {
+    throw new BlobError("Failed to retrieve the client token");
+  }
+}
+async function retrievePresignedUrlPayload(options) {
+  const { handleUploadUrl, pathname } = options;
+  const url = isAbsoluteUrl(handleUploadUrl) ? handleUploadUrl : toAbsoluteUrl(handleUploadUrl);
+  const event = {
+    type: EventTypes.generatePresignedUrl,
+    payload: {
+      pathname,
+      clientPayload: options.clientPayload,
+      multipart: options.multipart
+    }
+  };
+  const res = await fetch(url, {
+    method: "POST",
+    body: JSON.stringify(event),
+    headers: {
+      "content-type": "application/json",
+      ...options.headers
+    },
+    signal: options.abortSignal
+  });
+  if (!res.ok) {
+    throw new BlobError("Failed to retrieve the presigned URL");
+  }
+  try {
+    const { presignedUrlPayload } = await res.json();
+    if (presignedUrlPayload) {
+      return presignedUrlPayload;
+    }
+    throw new BlobError("Missing presignedUrlPayload");
+  } catch (error2) {
+    if (error2 instanceof BlobError) {
+      throw error2;
+    }
+    throw new BlobError("Failed to retrieve the presigned URL");
+  }
+}
+function toAbsoluteUrl(url) {
+  return new URL(url, location.href).href;
+}
+function isAbsoluteUrl(url) {
+  try {
+    return Boolean(new URL(url));
+  } catch {
+    return false;
+  }
+}
+async function generateClientTokenFromReadWriteToken({
+  token,
+  ...argsWithoutToken
+}) {
+  var _a4;
+  if (typeof window !== "undefined") {
+    throw new BlobError(
+      '"generateClientTokenFromReadWriteToken" must be called from a server environment'
+    );
+  }
+  if (argsWithoutToken.ifMatch && argsWithoutToken.allowOverwrite === false) {
+    throw new BlobError(
+      "ifMatch and allowOverwrite: false are contradictory. ifMatch is used for conditional overwrites, which requires allowOverwrite to be true."
+    );
+  }
+  if (argsWithoutToken.ifMatch && argsWithoutToken.allowOverwrite === void 0) {
+    argsWithoutToken.allowOverwrite = true;
+  }
+  const timestamp = /* @__PURE__ */ new Date();
+  timestamp.setSeconds(timestamp.getSeconds() + 30);
+  const readWriteToken = getReadWriteBlobTokenFromOptionsOrEnv({ token });
+  const storeId = parseStoreIdFromReadWriteToken(readWriteToken) || null;
+  if (!storeId) {
+    throw new BlobError(
+      token ? "Invalid `token` parameter" : "Invalid `BLOB_READ_WRITE_TOKEN`"
+    );
+  }
+  const payload = Buffer.from(
+    JSON.stringify({
+      ...argsWithoutToken,
+      validUntil: (_a4 = argsWithoutToken.validUntil) != null ? _a4 : timestamp.getTime()
+    })
+  ).toString("base64");
+  const securedKey = await signPayload(payload, readWriteToken);
+  return `vercel_blob_client_${storeId}_${Buffer.from(
+    `${securedKey}.${payload}`
+  ).toString("base64")}`;
+}
+function getCallbackUrl(request) {
+  const reqPath = getPathFromRequestUrl(request.url);
+  if (!reqPath) {
+    console.warn(
+      "onUploadCompleted provided but no callbackUrl could be determined. Please provide a callbackUrl in onBeforeGenerateToken or set the VERCEL_BLOB_CALLBACK_URL environment variable."
+    );
+    return void 0;
+  }
+  if (process.env.VERCEL_BLOB_CALLBACK_URL) {
+    return `${process.env.VERCEL_BLOB_CALLBACK_URL}${reqPath}`;
+  }
+  if (process.env.VERCEL !== "1") {
+    console.warn(
+      "onUploadCompleted provided but no callbackUrl could be determined. Please provide a callbackUrl in onBeforeGenerateToken or set the VERCEL_BLOB_CALLBACK_URL environment variable."
+    );
+    return void 0;
+  }
+  if (process.env.VERCEL_ENV === "preview") {
+    if (process.env.VERCEL_BRANCH_URL) {
+      return `https://${process.env.VERCEL_BRANCH_URL}${reqPath}`;
+    }
+    if (process.env.VERCEL_URL) {
+      return `https://${process.env.VERCEL_URL}${reqPath}`;
+    }
+  }
+  if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}${reqPath}`;
+  }
+  return void 0;
+}
+function getPathFromRequestUrl(url) {
+  try {
+    const parsedUrl = new URL(url, "https://dummy.com");
+    return parsedUrl.pathname + parsedUrl.search;
+  } catch {
+    return null;
+  }
+}
+
+// api/admin/apps.js
+var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function storageClient2() {
+  const S3_ENDPOINT = process.env.S3_ENDPOINT || process.env.AWS_ENDPOINT_URL_S3;
+  const S3_BUCKET = process.env.S3_BUCKET;
+  const S3_ACCESS_KEY_ID = process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID;
+  const S3_SECRET_ACCESS_KEY = process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY;
+  if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) return null;
+  return new import_client_s32.S3Client({ region: process.env.S3_REGION || process.env.AWS_REGION || "us-east-2", endpoint: S3_ENDPOINT, forcePathStyle: true, requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED", credentials: { accessKeyId: S3_ACCESS_KEY_ID, secretAccessKey: S3_SECRET_ACCESS_KEY } });
+}
+function validObjectKey(value) {
+  return /^(?:apks|s3-apks)\/[a-zA-Z0-9_./-]+\.apk$/i.test(value) && !value.includes("..") && !value.startsWith("/") && !value.includes("\\");
+}
+async function handler9(req, res) {
+  if (!method(req, res, ["GET", "POST", "PATCH"])) return;
+  if (req.method === "POST" && ["blob.generate-client-token", "blob.upload-completed"].includes(req.body?.type)) {
+    try {
+      const result = await handleUpload({
+        body: req.body,
+        request: req,
+        onBeforeGenerateToken: async (pathname) => {
+          if (!sameOrigin(req)) throw new Error("\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A.");
+          const uploadAdmin = await requireAdmin(req);
+          if (!uploadAdmin) throw new Error("\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F.");
+          if (!/^apks\/[a-zA-Z0-9._-]{1,120}\.apk$/i.test(pathname) || pathname.includes("..")) {
+            throw new Error("\u0646\u0627\u0645 \u0641\u0627\u06CC\u0644 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+          }
+          let maxApkMb = 300;
+          const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+          if (databaseUrl2) {
+            try {
+              const settingRows = await ys(databaseUrl2)`SELECT settings->>'max_apk_mb' AS max_apk_mb FROM store_settings WHERE id = 1 LIMIT 1`;
+              const configured = Number(settingRows[0]?.max_apk_mb);
+              if (Number.isFinite(configured) && configured >= 10 && configured <= 1024) maxApkMb = configured;
+            } catch {
+            }
+          }
+          return {
+            access: "private",
+            addRandomSuffix: true,
+            allowedContentTypes: ["application/vnd.android.package-archive", "application/octet-stream"],
+            maximumSizeInBytes: maxApkMb * 1024 * 1024,
+            tokenPayload: JSON.stringify({ admin: uploadAdmin.email })
+          };
+        },
+        onUploadCompleted: async ({ blob, tokenPayload }) => {
+          if (!/^apks\/[a-zA-Z0-9._-]{1,120}\.apk$/i.test(blob?.pathname || "") || blob.pathname.includes("..")) {
+            throw new Error("\u0645\u0633\u06CC\u0631 \u0641\u0627\u06CC\u0644 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+          }
+          let uploadClaims;
+          try {
+            uploadClaims = JSON.parse(String(tokenPayload || ""));
+          } catch {
+          }
+          if (!uploadClaims || typeof uploadClaims.admin !== "string" || !uploadClaims.admin.includes("@")) {
+            throw new Error("\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062A\u0623\u06CC\u06CC\u062F \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
+          }
+          const stored = await get2(blob.pathname, { access: "private" });
+          if (!stored || stored.statusCode !== 200 || !stored.stream) {
+            throw new Error("\u0641\u0627\u06CC\u0644 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC\u200C\u0634\u062F\u0647 \u0627\u0632 \u0641\u0636\u0627\u06CC \u062E\u0635\u0648\u0635\u06CC \u0642\u0627\u0628\u0644 \u0628\u0631\u0631\u0633\u06CC \u0646\u06CC\u0633\u062A.");
+          }
+          const reader = stored.stream.getReader();
+          const header = new Uint8Array(4);
+          let filled = 0;
+          try {
+            while (filled < header.length) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+              const take2 = Math.min(chunk.length, header.length - filled);
+              header.set(chunk.subarray(0, take2), filled);
+              filled += take2;
+            }
+          } finally {
+            try {
+              await reader.cancel();
+            } catch {
+            }
+            try {
+              reader.releaseLock();
+            } catch {
+            }
+          }
+          if (!isApkZipHeader(header.subarray(0, filled))) {
+            throw new Error("\u0641\u0627\u06CC\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0633\u0627\u062E\u062A\u0627\u0631 \u0627\u0648\u0644\u06CC\u0647\u0654 \u0645\u0639\u062A\u0628\u0631 APK \u0646\u062F\u0627\u0631\u062F.");
+          }
+        }
+      });
+      return json(res, 200, result);
+    } catch (error2) {
+      return json(res, 400, { error: error2?.message || "\u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0641\u0627\u06CC\u0644 APK \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
+    }
+  }
+  const admin = await requireAdmin(req);
+  if (!admin) return json(res, 401, { error: "\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+  const sql = ys(databaseUrl);
+  if (req.method === "GET") {
+    try {
+      const rows = await sql`SELECT id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url
+        FROM apps ORDER BY created_at DESC LIMIT 500`;
+      return json(res, 200, { apps: rows });
+    } catch {
+      return json(res, 500, { error: "\u062E\u0648\u0627\u0646\u062F\u0646 \u0641\u0647\u0631\u0633\u062A \u0628\u0631\u0646\u0627\u0645\u0647\u200C\u0647\u0627 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
+    }
+  }
+  if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+  if (req.method === "POST" && req.body?.type === "s3.create-upload") {
+    const client = storageClient2();
+    if (!client) return json(res, 503, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC S3 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062D\u06CC\u0637 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+    const filename = String(req.body?.filename || "application.apk").trim();
+    if (!/^[a-zA-Z0-9_-]{1,100}\\.apk$/i.test(filename)) {
+      return json(res, 400, { error: "\u0646\u0627\u0645 \u0641\u0627\u06CC\u0644 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+    }
+    const objectKey2 = `s3-staging/${randomUUID()}.apk`;
+    const uploadedBy = admin.email.toLowerCase();
+    try {
+      const command5 = new import_client_s32.PutObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: objectKey2,
+        ContentType: "application/vnd.android.package-archive",
+        Metadata: { uploadedby: uploadedBy }
+      });
+      const uploadUrl = await (0, import_s3_request_presigner.getSignedUrl)(client, command5, { expiresIn: 300 });
+      return json(res, 200, {
+        upload_url: uploadUrl,
+        object_key: objectKey2,
+        headers: {
+          "Content-Type": "application/vnd.android.package-archive",
+          "x-amz-meta-uploadedby": uploadedBy
+        }
+      });
+    } catch {
+      return json(res, 503, { error: "\u0633\u0627\u062E\u062A \u067E\u06CC\u0648\u0646\u062F \u0627\u0645\u0646 \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u062F\u0631 \u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
+    }
+  }
+  if (req.method === "POST" && req.body?.type === "s3.finalize-upload") {
+    const client = storageClient2();
+    if (!client) return json(res, 503, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC S3 \u0628\u0631\u0627\u06CC \u0627\u06CC\u0646 \u0645\u062D\u06CC\u0637 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+    const objectKey2 = String(req.body?.object_key || "").trim();
+    const name2 = String(req.body?.name || "").trim().slice(0, 120);
+    const description2 = String(req.body?.description || "").trim().slice(0, 3e3);
+    const category2 = String(req.body?.category || "").trim().slice(0, 40);
+    const version2 = String(req.body?.version || "").trim().slice(0, 40);
+    if (!/^s3-staging\/[0-9a-f-]{36}\.apk$/i.test(objectKey2)) {
+      return json(res, 400, { error: "\u0634\u0646\u0627\u0633\u0647 \u0641\u0627\u06CC\u0644 \u0630\u062E\u06CC\u0631\u0647\u200C\u0634\u062F\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+    }
+    if (!name2 || !category2 || !version2) {
+      return json(res, 400, { error: "\u0646\u0627\u0645\u060C \u062F\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC \u0648 \u0646\u0633\u062E\u0647 \u0628\u0631\u0646\u0627\u0645\u0647 \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
+    }
+    const params = { Bucket: process.env.S3_BUCKET, Key: objectKey2 };
+    let ownsObject = false, appCreated = false, finalObjectKey = null, stagingDeleted = false;
+    try {
+      const head = await client.send(new import_client_s32.HeadObjectCommand(params));
+      ownsObject = String(head.Metadata?.uploadedby || "").toLowerCase() === admin.email.toLowerCase();
+      if (!ownsObject) return json(res, 403, { error: "\u0627\u06CC\u0646 \u0641\u0627\u06CC\u0644 \u062A\u0648\u0633\u0637 \u0646\u0634\u0633\u062A \u0645\u062F\u06CC\u0631 \u0641\u0639\u0644\u06CC \u0628\u0627\u0631\u06AF\u0630\u0627\u0631\u06CC \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+      const size = Number(head.ContentLength);
+      let maxApkMb = 300;
+      try {
+        const settingRows = await sql`SELECT settings->>'max_apk_mb' AS max_apk_mb FROM store_settings WHERE id = 1 LIMIT 1`;
+        const configured = Number(settingRows[0]?.max_apk_mb);
+        if (Number.isFinite(configured) && configured >= 10 && configured <= 1024) maxApkMb = configured;
+      } catch {
+      }
+      if (!Number.isSafeInteger(size) || size < 4 || size > maxApkMb * 1024 * 1024) {
+        await client.send(new import_client_s32.DeleteObjectCommand(params));
+        return json(res, 400, { error: "\u0627\u0646\u062F\u0627\u0632\u0647 \u0641\u0627\u06CC\u0644 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A \u06CC\u0627 \u0627\u0632 \u0633\u0642\u0641 \u0645\u062C\u0627\u0632 \u0628\u06CC\u0634\u062A\u0631 \u0627\u0633\u062A." });
+      }
+      if (!["application/vnd.android.package-archive", "application/octet-stream"].includes(String(head.ContentType || "").toLowerCase())) {
+        await client.send(new import_client_s32.DeleteObjectCommand(params));
+        return json(res, 400, { error: "\u0646\u0648\u0639 \u0645\u062D\u062A\u0648\u0627\u06CC \u0641\u0627\u06CC\u0644 \u0628\u0627 APK \u0633\u0627\u0632\u06AF\u0627\u0631 \u0646\u06CC\u0633\u062A." });
+      }
+      const probe = await client.send(new import_client_s32.GetObjectCommand({ ...params, Range: "bytes=0-3" }));
+      if (!probe.Body || probe.$metadata?.httpStatusCode !== 206) {
+        await client.send(new import_client_s32.DeleteObjectCommand(params));
+        return json(res, 400, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC \u0646\u062A\u0648\u0627\u0646\u0633\u062A \u0633\u0631\u0622\u063A\u0627\u0632 \u0641\u0627\u06CC\u0644 \u0631\u0627 \u0628\u0631\u0627\u06CC \u062A\u0623\u06CC\u06CC\u062F \u0628\u062E\u0648\u0627\u0646\u062F." });
+      }
+      const signature = await probe.Body.transformToByteArray();
+      if (!isApkZipHeader(signature)) {
+        await client.send(new import_client_s32.DeleteObjectCommand(params));
+        return json(res, 400, { error: "\u0641\u0627\u06CC\u0644 \u0627\u0646\u062A\u062E\u0627\u0628\u200C\u0634\u062F\u0647 \u0633\u0627\u062E\u062A\u0627\u0631 \u0627\u0648\u0644\u06CC\u0647\u0654 \u0645\u0639\u062A\u0628\u0631 APK \u0646\u062F\u0627\u0631\u062F." });
+      }
+      finalObjectKey = `s3-apks/${randomUUID()}.apk`;
+      await client.send(new import_client_s32.CopyObjectCommand({
+        Bucket: process.env.S3_BUCKET,
+        Key: finalObjectKey,
+        CopySource: `${process.env.S3_BUCKET}/${objectKey2}`,
+        MetadataDirective: "REPLACE",
+        ContentType: "application/vnd.android.package-archive",
+        Metadata: { uploadedby: admin.email.toLowerCase() }
+      }));
+      try {
+        await client.send(new import_client_s32.DeleteObjectCommand(params));
+        stagingDeleted = true;
+      } catch {
+      }
+      const duplicate = await sql`SELECT id FROM apps WHERE apk_object_key = ${finalObjectKey} LIMIT 1`;
+      if (duplicate.length) return json(res, 409, { error: "\u0627\u06CC\u0646 \u0641\u0627\u06CC\u0644 \u0642\u0628\u0644\u0627\u064B \u0628\u0647 \u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0627\u0641\u0632\u0648\u062F\u0647 \u0634\u062F\u0647 \u0627\u0633\u062A." });
+      const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
+        VALUES (${name2}, ${description2}, ${category2}, ${version2}, ${finalObjectKey}, 'published', now(), ${size})
+        RETURNING id, name, category, version, status, created_at`;
+      appCreated = true;
+      let auditRecorded = true;
+      try {
+        await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+          VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name: name2, storage: "neon_s3", file_size: size })}::jsonb)`;
+      } catch {
+        auditRecorded = false;
+      }
+      return json(res, 201, {
+        ok: true,
+        app: rows[0],
+        message: "\u0641\u0627\u06CC\u0644 APK \u062F\u0631 \u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC \u062E\u0635\u0648\u0635\u06CC \u062B\u0628\u062A \u0634\u062F.",
+        audit_warning: auditRecorded ? null : "\u062B\u0628\u062A \u0631\u0648\u06CC\u062F\u0627\u062F \u0645\u0645\u06CC\u0632\u06CC \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F.",
+        storage_cleanup_warning: stagingDeleted ? null : "\u067E\u0627\u06A9\u200C\u0633\u0627\u0632\u06CC \u0641\u0627\u06CC\u0644 \u0645\u0648\u0642\u062A \u0646\u06CC\u0627\u0632\u0645\u0646\u062F \u0628\u0631\u0631\u0633\u06CC \u0627\u0633\u062A."
+      });
+    } catch {
+      if (!appCreated && finalObjectKey) {
+        try {
+          await client.send(new import_client_s32.DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: finalObjectKey }));
+        } catch {
+        }
+      }
+      if (ownsObject && !stagingDeleted) {
+        try {
+          await client.send(new import_client_s32.DeleteObjectCommand(params));
+        } catch {
+        }
+      }
+      return json(res, 500, { error: "\u0628\u0631\u0631\u0633\u06CC \u06CC\u0627 \u062B\u0628\u062A \u0641\u0627\u06CC\u0644 APK \u062F\u0631 \u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
+    }
+  }
+  if (req.method === "PATCH") {
+    const id = String(req.body?.id || "");
+    if (!UUID2.test(id)) return json(res, 400, { error: "\u0634\u0646\u0627\u0633\u0647 \u0628\u0631\u0646\u0627\u0645\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+    const status = req.body?.status == null ? null : String(req.body.status);
+    if (status && !["published", "suspended"].includes(status)) {
+      return json(res, 400, { error: "\u0648\u0636\u0639\u06CC\u062A \u0628\u0631\u0646\u0627\u0645\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+    }
+    const name2 = req.body?.name == null ? null : String(req.body.name).trim().slice(0, 120);
+    const description2 = req.body?.description == null ? null : String(req.body.description).trim().slice(0, 3e3);
+    const category2 = req.body?.category == null ? null : String(req.body.category).trim().slice(0, 40);
+    const version2 = req.body?.version == null ? null : String(req.body.version).trim().slice(0, 40);
+    const downloadUrl2 = req.body?.download_url == null ? null : String(req.body.download_url).trim();
+    if (name2 !== null && !name2 || category2 !== null && !category2 || version2 !== null && !version2) {
+      return json(res, 400, { error: "\u0646\u0627\u0645\u060C \u062F\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC \u0648 \u0646\u0633\u062E\u0647 \u0646\u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u0646\u062F \u062E\u0627\u0644\u06CC \u0628\u0627\u0634\u0646\u062F." });
+    }
+    if (downloadUrl2 !== null && !validReleaseUrl(downloadUrl2)) {
+      return json(res, 400, { error: "\u0644\u06CC\u0646\u06A9 \u0628\u0627\u06CC\u062F \u0644\u06CC\u0646\u06A9 \u0645\u0633\u062A\u0642\u06CC\u0645 APK \u0627\u0632 GitHub Releases \u0628\u0627\u0634\u062F." });
+    }
+    try {
+      const rows = await sql`UPDATE apps SET
+        name = COALESCE(${name2}, name),
+        description = COALESCE(${description2}, description),
+        category = COALESCE(${category2}, category),
+        version = COALESCE(${version2}, version),
+        apk_object_key = COALESCE(${downloadUrl2}, apk_object_key),
+        status = COALESCE(${status}, status),
+        reviewed_at = CASE WHEN ${status} IS NULL THEN reviewed_at ELSE now() END
+        WHERE id = ${id}
+        RETURNING id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url`;
+      if (!rows.length) return json(res, 404, { error: "\u0628\u0631\u0646\u0627\u0645\u0647 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
+      await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+        VALUES (${admin.email}, 'admin_app_updated', 'app', ${id}, ${JSON.stringify({ status, name_changed: name2 !== null, version_changed: version2 !== null })}::jsonb)`;
+      return json(res, 200, { ok: true, app: rows[0] });
+    } catch {
+      return json(res, 500, { error: "\u0630\u062E\u06CC\u0631\u0647 \u062A\u063A\u06CC\u06CC\u0631\u0627\u062A \u0628\u0631\u0646\u0627\u0645\u0647 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
+    }
+  }
+  const name = String(req.body?.name || "").trim().slice(0, 120);
+  const description = String(req.body?.description || "").trim().slice(0, 3e3);
+  const category = String(req.body?.category || "").trim().slice(0, 40);
+  const version = String(req.body?.version || "").trim().slice(0, 40);
+  const objectKey = String(req.body?.object_key || "").trim();
+  const downloadUrl = String(req.body?.download_url || "").trim();
+  if (!name || !category || !version || !objectKey && !downloadUrl) {
+    return json(res, 400, { error: "\u0646\u0627\u0645\u060C \u062F\u0633\u062A\u0647\u200C\u0628\u0646\u062F\u06CC\u060C \u0646\u0633\u062E\u0647 \u0648 \u0641\u0627\u06CC\u0644 APK \u0627\u0644\u0632\u0627\u0645\u06CC \u0627\u0633\u062A." });
+  }
+  if (objectKey && (!validObjectKey(objectKey) || !objectKey.startsWith("apks/"))) {
+    return json(res, 400, { error: "\u0634\u0646\u0627\u0633\u0647 \u0641\u0627\u06CC\u0644 \u0630\u062E\u06CC\u0631\u0647\u200C\u0634\u062F\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+  }
+  if (!objectKey && !validReleaseUrl(downloadUrl)) {
+    return json(res, 400, { error: "\u0644\u06CC\u0646\u06A9 \u0628\u0627\u06CC\u062F \u0644\u06CC\u0646\u06A9 \u0645\u0633\u062A\u0642\u06CC\u0645 APK \u0627\u0632 GitHub Releases \u0628\u0627\u0634\u062F." });
+  }
+  const storedValue = objectKey || downloadUrl;
+  try {
+    const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at)
+      VALUES (${name}, ${description}, ${category}, ${version}, ${storedValue}, 'published', now())
+      RETURNING id, name, category, version, status, created_at`;
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+      VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name, storage: objectKey ? "private_object" : "github_release" })}::jsonb)`;
+    return json(res, 201, { ok: true, app: rows[0] });
+  } catch {
+    return json(res, 500, { error: "\u062B\u0628\u062A \u0628\u0631\u0646\u0627\u0645\u0647 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F. \u0633\u0627\u062E\u062A\u0627\u0631 \u062F\u06CC\u062A\u0627\u0628\u06CC\u0633 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F." });
+  }
+}
+
+// api/admin/overview.js
+async function handler10(req, res) {
+  if (!method(req, res, ["GET"])) return;
+  const admin = await requireAdmin(req);
+  if (!admin) return json(res, 401, { error: "\u0628\u0631\u0627\u06CC \u062F\u06CC\u062F\u0646 \u0622\u0645\u0627\u0631 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+  try {
+    const sql = ys(databaseUrl);
+    const rows = await sql`SELECT
+      (SELECT count(*)::int FROM apps) AS total_apps,
+      (SELECT count(*)::int FROM apps WHERE status = 'published') AS published_apps,
+      (SELECT count(*)::int FROM apps WHERE status = 'pending') AS pending_apps,
+      (SELECT count(*)::int FROM users) AS total_users,
+      (SELECT count(*)::int FROM reports) AS total_reports,
+      (SELECT COALESCE(sum(downloads),0)::bigint FROM apps) AS total_downloads`;
+    return json(res, 200, { stats: rows[0] });
+  } catch {
+    return json(res, 500, { error: "\u06AF\u0631\u0641\u062A\u0646 \u0622\u0645\u0627\u0631 \u0648\u0627\u0642\u0639\u06CC \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F\u061B \u0633\u0627\u062E\u062A\u0627\u0631 \u062F\u06CC\u062A\u0627\u0628\u06CC\u0633 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F." });
+  }
+}
+
+// api/admin/session.js
+async function handler11(req, res) {
+  if (!method(req, res, ["GET", "POST"])) return;
+  const secret = process.env.AUTH_SECRET || "";
+  if (req.method === "POST") {
+    if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
+    if (req.body?.action === "login") {
+      const email = String(req.body?.email || "").trim().toLowerCase();
+      const password = String(req.body?.password || "");
+      const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+      const passwordHash = process.env.ADMIN_PASSWORD_HASH || "";
+      if (!adminEmail || !passwordHash || secret.length < 32)
+        return json(res, 503, { error: "\u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0627\u0645\u0646 \u0645\u062F\u06CC\u0631 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u06A9\u0645\u06CC\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+      if (!email || !password || email.length > 254 || password.length > 200)
+        return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u0648 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u062F\u0631\u0633\u062A \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
+      const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+      if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0628\u0631\u0627\u06CC \u06A9\u0646\u062A\u0631\u0644 \u0627\u0645\u0646 \u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+      let ipLimit, adminLimit;
+      try {
+        const sql = ys(databaseUrl);
+        ipLimit = await consumeRateLimit(sql, "admin-login-ip", clientIp(req), 6, 900);
+        adminLimit = await consumeRateLimit(sql, "admin-login-account", adminEmail, 5, 900);
+      } catch {
+        return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A\u061B \u0628\u0639\u062F\u0627\u064B \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F." });
+      }
+      if (!ipLimit.allowed || !adminLimit.allowed) {
+        return json(res, 429, { error: "\u062A\u0644\u0627\u0634\u200C\u0647\u0627\u06CC \u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A\u061B \u06A9\u0645\u06CC \u0628\u0639\u062F \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.", retry_after: Math.max(ipLimit.retryAfterSeconds, adminLimit.retryAfterSeconds) });
+      }
+      let passwordOk = false;
+      try {
+        passwordOk = await bcryptjs_default.compare(password, passwordHash);
+      } catch {
+      }
+      if (email !== adminEmail || !passwordOk)
+        return json(res, 401, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u06CC\u0627 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0646\u0627\u062F\u0631\u0633\u062A \u0627\u0633\u062A." });
+      const token2 = await new SignJWT({ role: "admin", email: adminEmail }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("8h").setIssuer("afghan-store").setAudience("afghan-store-admin").sign(new TextEncoder().encode(secret));
+      res.setHeader("Set-Cookie", `afghan_admin=${encodeURIComponent(token2)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
+      return json(res, 200, { ok: true, email: adminEmail, message: "\u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
+    }
+    res.setHeader("Set-Cookie", "afghan_admin=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
+    return json(res, 200, { ok: true });
+  }
+  const token = cookie(req, "afghan_admin");
+  if (secret.length < 32 || !token) return json(res, 401, { authenticated: false });
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
+      issuer: "afghan-store",
+      audience: "afghan-store-admin"
+    });
+    if (payload.role !== "admin" || payload.email !== String(process.env.ADMIN_EMAIL || "").trim().toLowerCase())
+      return json(res, 401, { authenticated: false });
+    return json(res, 200, { authenticated: true, email: payload.email });
+  } catch {
+    return json(res, 401, { authenticated: false });
+  }
+}
+
+// api/admin/settings.js
+var defaults = {
+  store_name: "\u0627\u0641\u063A\u0627\u0646 \u0645\u0627\u0631\u06A9\u062A",
+  default_language: "fa",
+  support_email: "",
+  max_apk_mb: 300,
+  user_reports_enabled: true
+};
+async function handler12(req, res) {
+  if (!method(req, res, ["GET", "POST"])) return;
+  const admin = await requireAdmin(req);
+  if (!admin) return json(res, 401, { error: "\u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+  try {
+    const sql = ys(databaseUrl);
+    if (req.method === "GET") {
+      const rows = await sql`SELECT settings FROM store_settings WHERE id = 1`;
+      return json(res, 200, { settings: { ...defaults, ...rows[0]?.settings || {} } });
+    }
+    if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+    const input = typeof req.body === "object" && req.body ? req.body : {};
+    const settings = {
+      store_name: String(input.store_name || defaults.store_name).trim().slice(0, 80),
+      default_language: ["fa", "ps", "en"].includes(input.default_language) ? input.default_language : "fa",
+      support_email: String(input.support_email || "").trim().slice(0, 254),
+      max_apk_mb: Math.max(10, Math.min(1024, Number(input.max_apk_mb) || defaults.max_apk_mb)),
+      user_reports_enabled: input.user_reports_enabled !== false
+    };
+    if (!settings.store_name) return json(res, 400, { error: "\u0646\u0627\u0645 \u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0646\u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u062E\u0627\u0644\u06CC \u0628\u0627\u0634\u062F." });
+    if (settings.support_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.support_email))
+      return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
+    await sql`INSERT INTO store_settings (id, settings, updated_by)
+      VALUES (1, ${JSON.stringify(settings)}::jsonb, ${admin.email})
+      ON CONFLICT (id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now(), updated_by = EXCLUDED.updated_by`;
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+      VALUES (${admin.email}, 'store_settings_updated', 'store', '1', ${JSON.stringify({ keys: Object.keys(settings) })}::jsonb)`;
+    return json(res, 200, { ok: true, settings });
+  } catch {
+    return json(res, 500, { error: "\u0630\u062E\u06CC\u0631\u0647 \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F\u061B \u0627\u062A\u0635\u0627\u0644 \u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F." });
+  }
+}
+
 // qa-http/index.mjs
 var routes = /* @__PURE__ */ new Map([
   ["/api/auth/register", handler],
@@ -55963,7 +56969,11 @@ var routes = /* @__PURE__ */ new Map([
   ["/api/apps", handler5],
   ["/api/admin/users", handler6],
   ["/api/admin/submissions", handler7],
-  ["/api/admin/reports", handler8]
+  ["/api/admin/reports", handler8],
+  ["/api/admin/apps", handler9],
+  ["/api/admin/overview", handler10],
+  ["/api/admin/session", handler11],
+  ["/api/admin/settings", handler12]
 ]);
 function database() {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
@@ -55975,7 +56985,7 @@ function s3() {
   const accessKeyId = process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID;
   const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY;
   if (!endpoint || !accessKeyId || !secretAccessKey || !process.env.S3_BUCKET) throw new Error("test storage configuration is missing");
-  return new import_client_s32.S3Client({ region: process.env.S3_REGION || process.env.AWS_REGION || "us-east-2", endpoint, forcePathStyle: true, requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED", credentials: { accessKeyId, secretAccessKey } });
+  return new import_client_s33.S3Client({ region: process.env.S3_REGION || process.env.AWS_REGION || "us-east-2", endpoint, forcePathStyle: true, requestChecksumCalculation: "WHEN_REQUIRED", responseChecksumValidation: "WHEN_REQUIRED", credentials: { accessKeyId, secretAccessKey } });
 }
 function responseCapture() {
   const headers = /* @__PURE__ */ new Map();
@@ -56008,7 +57018,7 @@ function responseCapture() {
   res.isStreaming = () => streaming;
   return res;
 }
-async function runHandler(handler10, request, url) {
+async function runHandler(handler14, request, url) {
   const bodyText = ["GET", "HEAD"].includes(request.method) ? "" : await request.text();
   let body = {};
   if (bodyText) {
@@ -56030,7 +57040,7 @@ async function runHandler(handler10, request, url) {
   };
   const res = responseCapture();
   try {
-    await handler10(req, res);
+    await handler14(req, res);
     if (!res.writableEnded && !res.isStreaming()) res.end();
     if (!res.writableFinished) {
       await Promise.race([
@@ -56064,50 +57074,22 @@ async function qaRoute(request, url) {
     const input = await request.json();
     const email = String(input.owner_email || "").trim().toLowerCase();
     const sql = database();
-    const users = await sql`SELECT id FROM users WHERE lower(email)=${email} AND status='active' AND role='user' LIMIT 1`;
-    if (!users.length) return Response.json({ error: "\u06A9\u0627\u0631\u0628\u0631 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u0641\u0639\u0627\u0644 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." }, { status: 404 });
-    const id = randomUUID();
-    const key = `s3-apks/${id}.apk`;
-    const bytes = Buffer.from([80, 75, 3, 4, ...Array.from({ length: 78 }, (_, i5) => (i5 * 37 + 11) % 256)]);
-    const client = s3();
-    await client.send(new import_client_s32.PutObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key, Body: bytes, ContentType: "application/vnd.android.package-archive", ContentLength: bytes.length }));
-    try {
-      const rows = await sql`INSERT INTO apps (id, owner_id, name, description, category, version, package_name, apk_object_key, file_size, status) VALUES (${id},${users[0].id},'QA HTTP Synthetic App','Synthetic test package for isolated API validation.','ابزار','1.0.0','com.qa.afghanmarket.synthetic',${key},${bytes.length},'published') RETURNING id,name,status,file_size`;
-      return Response.json({ ok: true, app: rows[0], object_key: key, expected_bytes: bytes.length, expected_hex: bytes.toString("hex") });
-    } catch (error2) {
-      await client.send(new import_client_s32.DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key })).catch(() => {
-      });
-      throw error2;
-    }
-  }
-  if (url.pathname === "/__qa/result" && request.method === "POST") {
-    const input = await request.json();
-    const runId = String(input.run_id || "").slice(0, 100);
-    const ok = input.ok === true;
-    const output = Array.isArray(input.output) ? input.output.slice(0, 40).map((x2) => String(x2).slice(0, 300)) : [];
-    const error2 = String(input.error || "").slice(0, 300);
-    if (!/^[a-zA-Z0-9-]{8,100}$/.test(runId)) return Response.json({ error: "\u0634\u0646\u0627\u0633\u0647\u0654 \u0627\u062C\u0631\u0627\u06CC QA \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." }, { status: 400 });
-    const sql = database();
-    const id = randomUUID();
-    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
-      VALUES ('qa-runner@afghan-market.invalid', 'qa_http_suite_result', 'qa', ${id}, ${JSON.stringify({ run_id: runId, ok, output, error: error2 })}::jsonb)`;
-    return Response.json({ ok: true, recorded: true });
-  }
-  if (url.pathname === "/__qa/cleanup" && request.method === "POST") {
-    const input = await request.json();
-    const email = String(input.owner_email || "").trim().toLowerCase();
-    if (!/^qa-http-[a-z0-9-]+@example\.invalid$/.test(email)) return Response.json({ error: "\u0634\u0646\u0627\u0633\u0647\u0654 \u067E\u0627\u06A9\u200C\u0633\u0627\u0632\u06CC \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." }, { status: 400 });
-    const sql = database();
     const users = await sql`SELECT id FROM users WHERE lower(email)=${email}`;
     const ids = users.map((x2) => x2.id);
     const appRows = ids.length ? await sql`SELECT id,apk_object_key FROM apps WHERE owner_id=ANY(${ids}::uuid[])` : [];
+    const adminAppIds = Array.isArray(input.admin_app_ids) ? input.admin_app_ids.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))).slice(0, 20) : [];
+    const adminAppRows = adminAppIds.length ? await sql`SELECT id,apk_object_key FROM apps WHERE id=ANY(${adminAppIds}::uuid[]) AND owner_id IS NULL` : [];
+    const allAppRows = [...appRows, ...adminAppRows];
     const client = s3();
-    for (const app of appRows) {
-      if (String(app.apk_object_key || "").startsWith("s3-apks/")) await client.send(new import_client_s32.DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: app.apk_object_key })).catch(() => {
+    for (const app of allAppRows) {
+      if (String(app.apk_object_key || "").startsWith("s3-apks/") && client) await client.send(new import_client_s33.DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: app.apk_object_key })).catch(() => {
       });
     }
-    if (appRows.length) {
-      const appIds = appRows.map((x2) => x2.id);
+    const stagingKeys = Array.isArray(input.staging_object_keys) ? input.staging_object_keys.filter((key) => /^s3-staging\/[0-9a-f-]{36}\.apk$/i.test(String(key))).slice(0, 20) : [];
+    if (client) for (const key of stagingKeys) await client.send(new import_client_s33.DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key })).catch(() => {
+    });
+    if (allAppRows.length) {
+      const appIds = allAppRows.map((x2) => x2.id);
       await sql`DELETE FROM reports WHERE app_id=ANY(${appIds}::uuid[])`;
       await sql`DELETE FROM app_reviews WHERE app_id=ANY(${appIds}::uuid[])`;
       await sql`DELETE FROM apps WHERE id=ANY(${appIds}::uuid[])`;
@@ -56127,14 +57109,15 @@ async function qaRoute(request, url) {
           AND lower(created_by) = ${adminEmail}
           AND title LIKE 'QA HTTP Extended %'`;
     }
+    await sql`DELETE FROM store_settings WHERE id=1 AND lower(updated_by)=${adminEmail}`;
     await sql`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
     await sql`DELETE FROM request_rate_limits`;
-    const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps`;
-    return Response.json({ ok: true, deleted_users: ids.length, deleted_apps: appRows.length, remaining: remaining[0] });
+    const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps, (SELECT count(*)::int FROM apps WHERE id=ANY(${adminAppIds}::uuid[])) AS admin_apps`;
+    return Response.json({ ok: true, deleted_users: ids.length, deleted_apps: allAppRows.length, remaining: remaining[0] });
   }
   return Response.json({ error: "\u0645\u0633\u06CC\u0631 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." }, { status: 404 });
 }
-async function handler9(request) {
+async function handler13(request) {
   const expectedKey = process.env.QA_HTTP_KEY || "";
   const suppliedKey = request.headers.get("x-qa-key") || "";
   if (expectedKey.length < 32 || suppliedKey !== expectedKey) return new Response(null, { status: 404 });
@@ -56151,7 +57134,7 @@ async function handler9(request) {
   return runHandler(api, request, url);
 }
 export {
-  handler9 as default
+  handler13 as default
 };
 /*! Bundled license information:
 
