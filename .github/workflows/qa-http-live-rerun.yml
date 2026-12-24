@@ -1,7 +1,7 @@
 name: Afghan Market QA HTTP Live Rerun
 
 # The isolated Neon runner validates this short-lived GitHub Actions token before each test request.
-# Retest after the QA cleanup-order and S3 input-validation fixes.
+# Pre-clean only synthetic QA rows so stale rate limits cannot contaminate the next run.
 
 on:
   push:
@@ -18,25 +18,44 @@ jobs:
   run-34-http-groups:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      QA_RUN_ID: ${{ github.run_id }}
+      QA_RUN_SHA: ${{ github.sha }}
+      QA_HTTP_URL: https://br-calm-darkness-boyn1r4v-qahttp.compute.c-11.us-east-2.aws.neon.tech
     steps:
+      - name: Clean previous synthetic QA data and rate limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sS --max-time 120 -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "x-qa-run-id: $QA_RUN_ID" \
+            -H "x-qa-run-sha: $QA_RUN_SHA" \
+            -H "Content-Type: application/json" \
+            -d '{"owner_email":"qa-http-0-extended@example.invalid"}' \
+            -o qa-pre-cleanup.json -w '%{http_code}' \
+            "$QA_HTTP_URL/__qa/cleanup" > qa-pre-cleanup-status.txt
+          node <<'NODE'
+          const fs = require("node:fs");
+          const status = fs.readFileSync("qa-pre-cleanup-status.txt", "utf8").trim();
+          const data = JSON.parse(fs.readFileSync("qa-pre-cleanup.json", "utf8"));
+          console.log("PRE_CLEANUP_HTTP:", status);
+          console.log("PRE_CLEANUP:", JSON.stringify(data));
+          if (status !== "200" || !data.ok || Number(data.remaining?.users) !== 0 || Number(data.remaining?.apps) !== 0 || Number(data.remaining?.admin_apps) !== 0) process.exit(1);
+          NODE
       - name: Run the 34-group suite against the isolated Neon Function
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          QA_RUN_ID: ${{ github.run_id }}
-          QA_RUN_SHA: ${{ github.sha }}
         run: |
-          set +e
+          set -euo pipefail
           curl -sS --max-time 900 -H "Authorization: Bearer $GITHUB_TOKEN" -o qa-http-results.json -w '%{http_code}' \
-            "https://br-calm-darkness-boyn1r4v-qahttp.compute.c-11.us-east-2.aws.neon.tech/__qa/run-suite-once?run=$QA_RUN_ID&sha=$QA_RUN_SHA" \
+            "$QA_HTTP_URL/__qa/run-suite-once?run=$QA_RUN_ID&sha=$QA_RUN_SHA" \
             > http-status.txt
-          CURL_EXIT=$?
-          HTTP_STATUS="$(cat http-status.txt 2>/dev/null || echo 000)"
+          HTTP_STATUS="$(cat http-status.txt)"
           echo "HTTP_STATUS=$HTTP_STATUS"
-          echo "CURL_EXIT=$CURL_EXIT"
-          if [ "$CURL_EXIT" != "0" ] || [ "$HTTP_STATUS" != "200" ]; then
+          if [ "$HTTP_STATUS" != "200" ]; then
             echo "Runner did not return HTTP 200; response body follows:"
-            cat qa-http-results.json 2>/dev/null || true
+            cat qa-http-results.json
             exit 1
           fi
           node <<'NODE'
@@ -57,6 +76,8 @@ jobs:
         with:
           name: afghan-market-34-http-results-rerun
           path: |
+            qa-pre-cleanup.json
+            qa-pre-cleanup-status.txt
             qa-http-results.json
             http-status.txt
           if-no-files-found: warn
