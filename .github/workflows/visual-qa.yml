@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   browser-visual-check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: دریافت کد
         uses: actions/checkout@v4
@@ -27,6 +27,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: بررسی پیوندها و فایل‌های محلی صفحات
+        run: python3 scripts/audit-pages.py
       - name: نصب مرورگر آزمایشی
         run: |
           npm install --no-save playwright
@@ -47,3 +49,4 @@ jobs:
           name: afghan-market-visual-qa
           path: qa-screenshots/
           if-no-files-found: warn
+          retention-days: 7
