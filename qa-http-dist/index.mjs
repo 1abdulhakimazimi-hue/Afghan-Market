@@ -53440,15 +53440,15 @@ function clientIp(req) {
 function bucketKey(scope, subject) {
   return createHash7("sha256").update(scope + "\0" + String(subject || "unknown")).digest("hex");
 }
-async function consumeRateLimit(sql2, scope, subject, maximum, windowSeconds) {
+async function consumeRateLimit(sql, scope, subject, maximum, windowSeconds) {
   if (!Number.isInteger(maximum) || maximum < 1 || !Number.isInteger(windowSeconds) || windowSeconds < 1) throw new TypeError("Invalid rate limit configuration");
   const now = Date.now();
   if (now - lastCleanupAt > 60 * 60 * 1e3) {
-    await sql2`DELETE FROM request_rate_limits WHERE updated_at < now() - interval '24 hours'`;
+    await sql`DELETE FROM request_rate_limits WHERE updated_at < now() - interval '24 hours'`;
     lastCleanupAt = now;
   }
   const key = bucketKey(scope, subject);
-  const rows = await sql2`
+  const rows = await sql`
     INSERT INTO request_rate_limits (bucket_key, window_started_at, request_count, updated_at)
     VALUES (${key}, now(), 1, now())
     ON CONFLICT (bucket_key) DO UPDATE SET
@@ -53465,18 +53465,18 @@ async function consumeRateLimit(sql2, scope, subject, maximum, windowSeconds) {
 // lib/server/sessions.js
 import { randomUUID } from "node:crypto";
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-async function createAuthSession(sql2, { userId = null, role, email, expiresAt }) {
+async function createAuthSession(sql, { userId = null, role, email, expiresAt }) {
   if (!["user", "admin"].includes(role) || !email || !(expiresAt instanceof Date) || !Number.isFinite(expiresAt.getTime())) {
     throw new TypeError("Invalid auth session details");
   }
   if (role === "user" && !UUID.test(String(userId || ""))) throw new TypeError("User session requires a valid user ID");
   if (role === "admin" && userId !== null) throw new TypeError("Admin session must not have a user ID");
   const jti = randomUUID();
-  await sql2`INSERT INTO auth_sessions (jti, user_id, role, email, expires_at)
+  await sql`INSERT INTO auth_sessions (jti, user_id, role, email, expires_at)
     VALUES (${jti}, ${userId}, ${role}, ${email.toLowerCase()}, ${expiresAt.toISOString()})`;
   return jti;
 }
-async function hasActiveAuthSession(sql2, payload, role) {
+async function hasActiveAuthSession(sql, payload, role) {
   const jti = String(payload?.jti || "");
   const email = String(payload?.email || "").trim().toLowerCase();
   if (!UUID.test(jti) || !email || payload?.role !== role) return false;
@@ -53484,12 +53484,12 @@ async function hasActiveAuthSession(sql2, payload, role) {
   if (role === "user") {
     const userId = String(payload?.sub || "");
     if (!UUID.test(userId)) return false;
-    rows = await sql2`SELECT jti FROM auth_sessions
+    rows = await sql`SELECT jti FROM auth_sessions
       WHERE jti = ${jti} AND user_id = ${userId} AND role = 'user'
         AND lower(email) = ${email} AND expires_at > now() AND revoked_at IS NULL
       LIMIT 1`;
   } else if (role === "admin") {
-    rows = await sql2`SELECT jti FROM auth_sessions
+    rows = await sql`SELECT jti FROM auth_sessions
       WHERE jti = ${jti} AND user_id IS NULL AND role = 'admin'
         AND lower(email) = ${email} AND expires_at > now() AND revoked_at IS NULL
       LIMIT 1`;
@@ -53498,10 +53498,10 @@ async function hasActiveAuthSession(sql2, payload, role) {
   }
   return rows.length > 0;
 }
-async function revokeAuthSession(sql2, payload) {
+async function revokeAuthSession(sql, payload) {
   const jti = String(payload?.jti || "");
   if (!UUID.test(jti)) return false;
-  const rows = await sql2`UPDATE auth_sessions SET revoked_at = COALESCE(revoked_at, now())
+  const rows = await sql`UPDATE auth_sessions SET revoked_at = COALESCE(revoked_at, now())
     WHERE jti = ${jti} AND revoked_at IS NULL RETURNING jti`;
   return rows.length > 0;
 }
@@ -53516,26 +53516,26 @@ async function handler(req, res) {
   if (name.length < 2 || name.length > 80) return json(res, 400, { error: "\u0646\u0627\u0645 \u0628\u0627\u06CC\u062F \u0628\u06CC\u0646 \u06F2 \u062A\u0627 \u06F8\u06F0 \u062D\u0631\u0641 \u0628\u0627\u0634\u062F." });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u0645\u0639\u062A\u0628\u0631 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
   if (password.length < 8 || password.length > 200) return json(res, 400, { error: "\u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0628\u0627\u06CC\u062F \u062D\u062F\u0627\u0642\u0644 \u06F8 \u062D\u0631\u0641 \u0628\u0627\u0634\u062F." });
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   const secret = process.env.AUTH_SECRET || "";
-  if (!databaseUrl2 || secret.length < 32) return json(res, 503, { error: "\u0633\u0631\u0648\u06CC\u0633 \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0647\u0646\u0648\u0632 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+  if (!databaseUrl || secret.length < 32) return json(res, 503, { error: "\u0633\u0631\u0648\u06CC\u0633 \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0647\u0646\u0648\u0632 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
   try {
-    const sql2 = ys(databaseUrl2);
+    const sql = ys(databaseUrl);
     let limit;
     try {
-      limit = await consumeRateLimit(sql2, "user-register-ip", clientIp(req), 6, 3600);
+      limit = await consumeRateLimit(sql, "user-register-ip", clientIp(req), 6, 3600);
     } catch {
       return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A\u061B \u0628\u0639\u062F\u0627\u064B \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F." });
     }
     if (!limit.allowed) return json(res, 429, { error: "\u062B\u0628\u062A\u200C\u0646\u0627\u0645\u200C\u0647\u0627\u06CC \u067E\u06CC\u0627\u067E\u06CC \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A\u061B \u06A9\u0645\u06CC \u0628\u0639\u062F \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.", retry_after: limit.retryAfterSeconds });
-    const existing = await sql2`SELECT id FROM users WHERE lower(email) = ${email} LIMIT 1`;
+    const existing = await sql`SELECT id FROM users WHERE lower(email) = ${email} LIMIT 1`;
     if (existing.length) return json(res, 409, { error: "\u0627\u06CC\u0646 \u0627\u06CC\u0645\u06CC\u0644 \u0642\u0628\u0644\u0627\u064B \u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u062E\u0648\u062F \u0634\u0648\u06CC\u062F." });
     const passwordHash = await bcryptjs_default.hash(password, 12);
-    const rows = await sql2`INSERT INTO users (display_name, email, password_hash) VALUES (${name}, ${email}, ${passwordHash}) ON CONFLICT DO NOTHING RETURNING id, display_name, email, role`;
+    const rows = await sql`INSERT INTO users (display_name, email, password_hash) VALUES (${name}, ${email}, ${passwordHash}) ON CONFLICT DO NOTHING RETURNING id, display_name, email, role`;
     if (!rows.length) return json(res, 409, { error: "\u0627\u06CC\u0646 \u0627\u06CC\u0645\u06CC\u0644 \u0642\u0628\u0644\u0627\u064B \u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0634\u062F\u0647 \u0627\u0633\u062A. \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u062E\u0648\u062F \u0634\u0648\u06CC\u062F." });
     const user = rows[0];
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1e3);
-    const jti = await createAuthSession(sql2, { userId: user.id, role: "user", email: user.email, expiresAt });
+    const jti = await createAuthSession(sql, { userId: user.id, role: "user", email: user.email, expiresAt });
     const token = await new SignJWT({ sub: user.id, role: user.role, email: user.email, jti }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").setIssuer("afghan-store").setAudience("afghan-store-user").sign(new TextEncoder().encode(secret));
     res.setHeader("Set-Cookie", `afghan_user=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`);
     return json(res, 201, { ok: true, user: { name: user.display_name, email: user.email }, message: "\u062B\u0628\u062A\u200C\u0646\u0627\u0645 \u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
@@ -53553,27 +53553,27 @@ async function handler2(req, res) {
   const password = String(req.body?.password || "");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password || password.length > 200)
     return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u0648 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0645\u0639\u062A\u0628\u0631 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   const secret = process.env.AUTH_SECRET || "";
-  if (!databaseUrl2 || secret.length < 32) return json(res, 503, { error: "\u0633\u0631\u0648\u06CC\u0633 \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0647\u0646\u0648\u0632 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+  if (!databaseUrl || secret.length < 32) return json(res, 503, { error: "\u0633\u0631\u0648\u06CC\u0633 \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0647\u0646\u0648\u0632 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
   try {
-    const sql2 = ys(databaseUrl2);
+    const sql = ys(databaseUrl);
     let ipLimit, emailLimit;
     try {
-      ipLimit = await consumeRateLimit(sql2, "user-login-ip", clientIp(req), 12, 900);
-      emailLimit = await consumeRateLimit(sql2, "user-login-email", email, 6, 900);
+      ipLimit = await consumeRateLimit(sql, "user-login-ip", clientIp(req), 12, 900);
+      emailLimit = await consumeRateLimit(sql, "user-login-email", email, 6, 900);
     } catch {
       return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u0648\u0631\u0648\u062F \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A\u061B \u0628\u0639\u062F\u0627\u064B \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F." });
     }
     if (!ipLimit.allowed || !emailLimit.allowed) {
       return json(res, 429, { error: "\u062A\u0644\u0627\u0634\u200C\u0647\u0627\u06CC \u0648\u0631\u0648\u062F \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A\u061B \u06A9\u0645\u06CC \u0628\u0639\u062F \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.", retry_after: Math.max(ipLimit.retryAfterSeconds, emailLimit.retryAfterSeconds) });
     }
-    const rows = await sql2`SELECT id, display_name, email, password_hash, role, status FROM users WHERE lower(email) = ${email} AND role = 'user' LIMIT 1`;
+    const rows = await sql`SELECT id, display_name, email, password_hash, role, status FROM users WHERE lower(email) = ${email} AND role = 'user' LIMIT 1`;
     if (!rows.length || rows[0].status !== "active" || !await bcryptjs_default.compare(password, rows[0].password_hash))
       return json(res, 401, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u06CC\u0627 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0646\u0627\u062F\u0631\u0633\u062A \u0627\u0633\u062A." });
     const user = rows[0];
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1e3);
-    const jti = await createAuthSession(sql2, { userId: user.id, role: "user", email: user.email, expiresAt });
+    const jti = await createAuthSession(sql, { userId: user.id, role: "user", email: user.email, expiresAt });
     const token = await new SignJWT({ sub: user.id, role: user.role, email: user.email, jti }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("30d").setIssuer("afghan-store").setAudience("afghan-store-user").sign(new TextEncoder().encode(secret));
     res.setHeader("Set-Cookie", `afghan_user=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`);
     return json(res, 200, { ok: true, user: { name: user.display_name, email: user.email }, message: "\u0648\u0631\u0648\u062F \u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
@@ -53589,7 +53589,7 @@ async function handler3(req, res) {
     if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
     const token2 = cookie(req, "afghan_user");
     const secret2 = process.env.AUTH_SECRET || "";
-    const databaseUrl3 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
     let revocationUnavailable = false;
     if (token2 && secret2.length >= 32) {
       let payload = null;
@@ -53599,10 +53599,10 @@ async function handler3(req, res) {
       } catch {
       }
       if (payload) {
-        if (!databaseUrl3) revocationUnavailable = true;
+        if (!databaseUrl2) revocationUnavailable = true;
         else {
           try {
-            await revokeAuthSession(ys(databaseUrl3), payload);
+            await revokeAuthSession(ys(databaseUrl2), payload);
           } catch {
             revocationUnavailable = true;
           }
@@ -53615,13 +53615,13 @@ async function handler3(req, res) {
   }
   const token = cookie(req, "afghan_user");
   const secret = process.env.AUTH_SECRET || "";
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!token || secret.length < 32 || !databaseUrl2) return json(res, 200, { authenticated: false });
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!token || secret.length < 32 || !databaseUrl) return json(res, 200, { authenticated: false });
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), { issuer: "afghan-store", audience: "afghan-store-user" });
-    const sql2 = ys(databaseUrl2);
-    if (!await hasActiveAuthSession(sql2, payload, "user")) return json(res, 200, { authenticated: false });
-    const rows = await sql2`SELECT id, display_name, email, role FROM users WHERE id = ${payload.sub} AND status = 'active' LIMIT 1`;
+    const sql = ys(databaseUrl);
+    if (!await hasActiveAuthSession(sql, payload, "user")) return json(res, 200, { authenticated: false });
+    const rows = await sql`SELECT id, display_name, email, role FROM users WHERE id = ${payload.sub} AND status = 'active' LIMIT 1`;
     if (!rows.length) return json(res, 200, { authenticated: false });
     return json(res, 200, { authenticated: true, user: { name: rows[0].display_name, email: rows[0].email, role: rows[0].role } });
   } catch {
@@ -53687,11 +53687,11 @@ async function handler4(req, res) {
   }
   const token = cookie(req, "afghan_user");
   const secret = process.env.AUTH_SECRET || "";
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!token || secret.length < 32) {
     return json(res, 401, { error: "\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0634\u0648\u06CC\u062F." });
   }
-  if (!databaseUrl2) {
+  if (!databaseUrl) {
     return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
   }
   let userId;
@@ -53707,17 +53707,17 @@ async function handler4(req, res) {
   } catch {
     return json(res, 401, { error: "\u0646\u0634\u0633\u062A \u0634\u0645\u0627 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A\u061B \u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0634\u0648\u06CC\u062F." });
   }
-  const sql2 = ys(databaseUrl2);
+  const sql = ys(databaseUrl);
   try {
-    if (!await hasActiveAuthSession(sql2, userPayload, "user")) return json(res, 401, { error: "\u0646\u0634\u0633\u062A \u0634\u0645\u0627 \u067E\u0627\u06CC\u0627\u0646 \u06CC\u0627\u0641\u062A\u0647 \u0627\u0633\u062A\u061B \u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F." });
-    const activeUser = await sql2`SELECT id FROM users WHERE id = ${userId} AND status = 'active' LIMIT 1`;
+    if (!await hasActiveAuthSession(sql, userPayload, "user")) return json(res, 401, { error: "\u0646\u0634\u0633\u062A \u0634\u0645\u0627 \u067E\u0627\u06CC\u0627\u0646 \u06CC\u0627\u0641\u062A\u0647 \u0627\u0633\u062A\u061B \u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F." });
+    const activeUser = await sql`SELECT id FROM users WHERE id = ${userId} AND status = 'active' LIMIT 1`;
     if (!activeUser.length) {
       return json(res, 403, { error: "\u0627\u06CC\u0646 \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A." });
     }
     if (req.method === "POST") {
       let limit;
       try {
-        limit = await consumeRateLimit(sql2, "user-submission", userId, 8, 3600);
+        limit = await consumeRateLimit(sql, "user-submission", userId, 8, 3600);
       } catch {
         return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u0627\u0631\u0633\u0627\u0644 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
       }
@@ -53727,7 +53727,7 @@ async function handler4(req, res) {
       if (req.method !== "GET") {
         return json(res, 405, { error: "\u0631\u0648\u0634 \u062F\u0631\u062E\u0648\u0627\u0633\u062A \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u0646\u0645\u06CC\u200C\u0634\u0648\u062F." });
       }
-      const rows2 = await sql2`SELECT
+      const rows2 = await sql`SELECT
           a.id, a.name, a.category, a.version, a.status, a.downloads,
           a.created_at, a.reviewed_at,
           COALESCE(bp.business_name, '') AS business_name,
@@ -53741,7 +53741,7 @@ async function handler4(req, res) {
     }
     if (String(req.query?.business_profile || "") === "1") {
       if (req.method === "GET") {
-        const rows3 = await sql2`SELECT business_name, developer_name, contact_email,
+        const rows3 = await sql`SELECT business_name, developer_name, contact_email,
             website_url, description, status, created_at
           FROM business_profiles WHERE user_id = ${userId} LIMIT 1`;
         return json(res, 200, { business: rows3[0] || null });
@@ -53764,7 +53764,7 @@ async function handler4(req, res) {
         }
         validWebsite = new URL(website).toString();
       }
-      const rows2 = await sql2`INSERT INTO business_profiles
+      const rows2 = await sql`INSERT INTO business_profiles
           (user_id, business_name, developer_name, contact_email, website_url, description)
         VALUES (${userId}, ${businessName}, ${developerName}, ${contactEmail}, ${validWebsite}, ${description2})
         ON CONFLICT (user_id) DO UPDATE SET
@@ -53828,14 +53828,14 @@ async function handler4(req, res) {
         error: "\u0647\u0631 \u062A\u0635\u0648\u06CC\u0631 \u0648\u0627\u0631\u062F\u0634\u062F\u0647 \u0628\u0627\u06CC\u062F \u0644\u06CC\u0646\u06A9 \u0645\u0639\u062A\u0628\u0631 HTTPS \u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F."
       });
     }
-    const business = await sql2`SELECT id FROM business_profiles
+    const business = await sql`SELECT id FROM business_profiles
       WHERE user_id = ${userId} AND status = 'active' LIMIT 1`;
     if (!business.length) {
       return json(res, 403, {
         error: "\u0628\u0631\u0627\u06CC \u0627\u0631\u0633\u0627\u0644 \u0628\u0631\u0646\u0627\u0645\u0647\u060C \u0627\u0628\u062A\u062F\u0627 \u062D\u0633\u0627\u0628 \u062A\u062C\u0627\u0631\u06CC \u0641\u0639\u0627\u0644 \u0628\u0633\u0627\u0632\u06CC\u062F."
       });
     }
-    const rows = await sql2`INSERT INTO apps
+    const rows = await sql`INSERT INTO apps
         (name, description, category, version, icon_url, apk_object_key,
          owner_id, status, screenshots)
       VALUES
@@ -55802,8 +55802,8 @@ function isValidContentRange(value, range2, size) {
 async function requireAdmin(req) {
   const secret = process.env.AUTH_SECRET || "";
   const token = cookie(req, "afghan_admin");
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (secret.length < 32 || !token || !databaseUrl2) return null;
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (secret.length < 32 || !token || !databaseUrl) return null;
   try {
     const { payload } = await jwtVerify(token, new TextEncoder().encode(secret), {
       issuer: "afghan-store",
@@ -55811,8 +55811,8 @@ async function requireAdmin(req) {
     });
     const expected = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
     if (payload.role !== "admin" || payload.email !== expected) return null;
-    const sql2 = ys(databaseUrl2);
-    if (!await hasActiveAuthSession(sql2, payload, "admin")) return null;
+    const sql = ys(databaseUrl);
+    if (!await hasActiveAuthSession(sql, payload, "admin")) return null;
     return { email: payload.email };
   } catch {
     return null;
@@ -55830,10 +55830,10 @@ function storageClient() {
 }
 async function handler5(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!databaseUrl2) return json(res, 503, { error: "\u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0647\u0646\u0648\u0632 \u0628\u0647 \u062F\u06CC\u062A\u0627\u0628\u06CC\u0633 \u0648\u0635\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.", apps: [] });
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0647\u0646\u0648\u0632 \u0628\u0647 \u062F\u06CC\u062A\u0627\u0628\u06CC\u0633 \u0648\u0635\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A.", apps: [] });
   try {
-    const sql2 = ys(databaseUrl2), downloadId = String(req.query?.download_id || "").trim(), appId = String(req.query?.app_id || req.body?.app_id || "").trim();
+    const sql = ys(databaseUrl), downloadId = String(req.query?.download_id || "").trim(), appId = String(req.query?.app_id || req.body?.app_id || "").trim();
     if (req.method === "POST") {
       if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
       if (req.body?.type === "report") {
@@ -55843,7 +55843,7 @@ async function handler5(req, res) {
         if (reportEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reportEmail)) return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u0648\u0627\u0631\u062F\u0634\u062F\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
         let reportLimit;
         try {
-          reportLimit = await consumeRateLimit(sql2, "app-report-ip", clientIp(req), 5, 3600);
+          reportLimit = await consumeRateLimit(sql, "app-report-ip", clientIp(req), 5, 3600);
         } catch {
           return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u062B\u0628\u062A \u06AF\u0632\u0627\u0631\u0634 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
         }
@@ -55851,14 +55851,14 @@ async function handler5(req, res) {
         try {
           let setting;
           try {
-            setting = await sql2`SELECT settings->>'user_reports_enabled' AS enabled FROM store_settings WHERE id=1 LIMIT 1`;
+            setting = await sql`SELECT settings->>'user_reports_enabled' AS enabled FROM store_settings WHERE id=1 LIMIT 1`;
           } catch {
             return json(res, 503, { error: "\u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u062B\u0628\u062A \u06AF\u0632\u0627\u0631\u0634 \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A\u061B \u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0631\u0627 \u0628\u0631\u0631\u0633\u06CC \u06A9\u0646\u06CC\u062F." });
           }
           if (setting[0]?.enabled === "false") return json(res, 403, { error: "\u062B\u0628\u062A \u06AF\u0632\u0627\u0631\u0634 \u062F\u0631 \u062D\u0627\u0644 \u062D\u0627\u0636\u0631 \u063A\u06CC\u0631\u0641\u0639\u0627\u0644 \u0627\u0633\u062A." });
-          const published = await sql2`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
+          const published = await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
           if (!published.length) return json(res, 404, { error: "\u0628\u0631\u0646\u0627\u0645\u0647 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
-          const rows2 = await sql2`INSERT INTO reports(app_id,reporter_email,reason) VALUES(${appId},${reportEmail || null},${reportReason}) RETURNING id,created_at`;
+          const rows2 = await sql`INSERT INTO reports(app_id,reporter_email,reason) VALUES(${appId},${reportEmail || null},${reportReason}) RETURNING id,created_at`;
           return json(res, 201, { ok: true, report: rows2[0], message: "\u06AF\u0632\u0627\u0631\u0634 \u0634\u0645\u0627 \u062B\u0628\u062A \u0634\u062F \u0648 \u0628\u0631\u0627\u06CC \u0628\u0631\u0631\u0633\u06CC \u0628\u0647 \u0645\u062F\u06CC\u0631 \u0641\u0631\u0633\u062A\u0627\u062F\u0647 \u0634\u062F." });
         } catch {
           return json(res, 500, { error: "\u062B\u0628\u062A \u06AF\u0632\u0627\u0631\u0634 \u0627\u0646\u062C\u0627\u0645 \u0646\u0634\u062F\u061B \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F." });
@@ -55870,7 +55870,7 @@ async function handler5(req, res) {
         const title = String(req.body?.title || "").trim().slice(0, 140), body = String(req.body?.body || "").trim().slice(0, 3e3);
         if (title.length < 3 || body.length < 5) return json(res, 400, { error: "\u0639\u0646\u0648\u0627\u0646 \u0648 \u0645\u062A\u0646 \u0627\u0637\u0644\u0627\u0639\u06CC\u0647 \u0631\u0627 \u06A9\u0627\u0645\u0644 \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
         try {
-          const rows2 = await sql2`INSERT INTO store_announcements(title,body,created_by) VALUES(${title},${body},${admin.email}) RETURNING id,title,body,created_at,published`;
+          const rows2 = await sql`INSERT INTO store_announcements(title,body,created_by) VALUES(${title},${body},${admin.email}) RETURNING id,title,body,created_at,published`;
           return json(res, 201, { ok: true, announcement: rows2[0], message: "\u0627\u0637\u0644\u0627\u0639\u06CC\u0647 \u0645\u0646\u062A\u0634\u0631 \u0634\u062F." });
         } catch {
           return json(res, 500, { error: "\u062B\u0628\u062A \u0627\u0637\u0644\u0627\u0639\u06CC\u0647 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
@@ -55888,30 +55888,30 @@ async function handler5(req, res) {
       } catch {
         return json(res, 401, { error: "\u0646\u0634\u0633\u062A \u0634\u0645\u0627 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A\u061B \u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F." });
       }
-      if (!await hasActiveAuthSession(sql2, userPayload, "user")) return json(res, 401, { error: "\u0646\u0634\u0633\u062A \u0634\u0645\u0627 \u067E\u0627\u06CC\u0627\u0646 \u06CC\u0627\u0641\u062A\u0647 \u0627\u0633\u062A\u061B \u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F." });
-      const activeUser = await sql2`SELECT id FROM users WHERE id=${userId} AND status='active' LIMIT 1`;
+      if (!await hasActiveAuthSession(sql, userPayload, "user")) return json(res, 401, { error: "\u0646\u0634\u0633\u062A \u0634\u0645\u0627 \u067E\u0627\u06CC\u0627\u0646 \u06CC\u0627\u0641\u062A\u0647 \u0627\u0633\u062A\u061B \u062F\u0648\u0628\u0627\u0631\u0647 \u0648\u0627\u0631\u062F \u0634\u0648\u06CC\u062F." });
+      const activeUser = await sql`SELECT id FROM users WHERE id=${userId} AND status='active' LIMIT 1`;
       if (!activeUser.length) return json(res, 403, { error: "\u0627\u06CC\u0646 \u062D\u0633\u0627\u0628 \u06A9\u0627\u0631\u0628\u0631\u06CC \u0641\u0639\u0627\u0644 \u0646\u06CC\u0633\u062A." });
       let reviewLimit;
       try {
-        reviewLimit = await consumeRateLimit(sql2, "app-review-user", userId, 10, 900);
+        reviewLimit = await consumeRateLimit(sql, "app-review-user", userId, 10, 900);
       } catch {
         return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u062B\u0628\u062A \u0646\u0638\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
       }
       if (!reviewLimit.allowed) return json(res, 429, { error: "\u062A\u0639\u062F\u0627\u062F \u0646\u0638\u0631\u0647\u0627\u06CC \u062B\u0628\u062A\u200C\u0634\u062F\u0647 \u062F\u0631 \u0627\u06CC\u0646 \u0628\u0627\u0632\u0647 \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A.", retry_after: reviewLimit.retryAfterSeconds });
       const rating = Number(req.body?.rating), review = String(req.body?.review_text || "").trim().slice(0, 1200);
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) return json(res, 400, { error: "\u0627\u0645\u062A\u06CC\u0627\u0632 \u0628\u0627\u06CC\u062F \u0628\u06CC\u0646 \u06F1 \u062A\u0627 \u06F5 \u0628\u0627\u0634\u062F." });
-      const exists = await sql2`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
+      const exists = await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
       if (!exists.length) return json(res, 404, { error: "\u0628\u0631\u0646\u0627\u0645\u0647 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
-      const saved = await sql2`INSERT INTO app_reviews(app_id,user_id,rating,review_text) VALUES(${appId},${userId},${rating},${review})
+      const saved = await sql`INSERT INTO app_reviews(app_id,user_id,rating,review_text) VALUES(${appId},${userId},${rating},${review})
     ON CONFLICT(app_id,user_id) DO UPDATE SET rating=EXCLUDED.rating,review_text=EXCLUDED.review_text,updated_at=now()
     RETURNING id,rating,review_text,created_at,updated_at`;
       return json(res, 200, { ok: true, review: saved[0], message: "\u0646\u0638\u0631 \u0634\u0645\u0627 \u062B\u0628\u062A \u0634\u062F." });
     }
     if (String(req.query?.reviews || "") === "1") {
       if (!UUID2.test(appId)) return json(res, 400, { error: "\u0634\u0646\u0627\u0633\u0647 \u0628\u0631\u0646\u0627\u0645\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
-      const published = await sql2`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
+      const published = await sql`SELECT id FROM apps WHERE id=${appId} AND status='published' LIMIT 1`;
       if (!published.length) return json(res, 404, { error: "\u0628\u0631\u0646\u0627\u0645\u0647 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
-      const rows2 = await sql2`SELECT r.id,r.rating,r.review_text,r.created_at,r.updated_at,u.display_name AS user_name
+      const rows2 = await sql`SELECT r.id,r.rating,r.review_text,r.created_at,r.updated_at,u.display_name AS user_name
     FROM app_reviews r JOIN users u ON u.id=r.user_id WHERE r.app_id=${appId} ORDER BY r.updated_at DESC LIMIT 100`;
       return json(res, 200, { reviews: rows2 });
     }
@@ -55920,10 +55920,10 @@ async function handler5(req, res) {
         if (String(req.query?.admin || "") === "1") {
           const admin = await requireAdmin(req);
           if (!admin) return json(res, 401, { error: "\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
-          const rows3 = await sql2`SELECT id,title,body,created_at,published FROM store_announcements ORDER BY created_at DESC LIMIT 100`;
+          const rows3 = await sql`SELECT id,title,body,created_at,published FROM store_announcements ORDER BY created_at DESC LIMIT 100`;
           return json(res, 200, { announcements: rows3 });
         }
-        const rows2 = await sql2`SELECT id,title,body,created_at FROM store_announcements WHERE published=true ORDER BY created_at DESC LIMIT 50`;
+        const rows2 = await sql`SELECT id,title,body,created_at FROM store_announcements WHERE published=true ORDER BY created_at DESC LIMIT 50`;
         return json(res, 200, { announcements: rows2 });
       } catch {
         return json(res, 500, { error: "\u062F\u0631\u06CC\u0627\u0641\u062A \u0627\u0637\u0644\u0627\u0639\u06CC\u0647\u200C\u0647\u0627 \u0646\u0627\u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
@@ -55933,12 +55933,12 @@ async function handler5(req, res) {
       if (!UUID2.test(downloadId)) return json(res, 400, { error: "\u0634\u0646\u0627\u0633\u0647 \u0628\u0631\u0646\u0627\u0645\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
       let downloadLimit;
       try {
-        downloadLimit = await consumeRateLimit(sql2, "apk-download-ip", clientIp(req), 30, 60);
+        downloadLimit = await consumeRateLimit(sql, "apk-download-ip", clientIp(req), 30, 60);
       } catch {
         return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u062F\u0631\u06CC\u0627\u0641\u062A \u0641\u0627\u06CC\u0644 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A." });
       }
       if (!downloadLimit.allowed) return json(res, 429, { error: "\u062A\u0639\u062F\u0627\u062F \u062F\u0631\u06CC\u0627\u0641\u062A\u200C\u0647\u0627 \u062F\u0631 \u0627\u06CC\u0646 \u0628\u0627\u0632\u0647 \u0628\u06CC\u0634 \u0627\u0632 \u062D\u062F \u0645\u062C\u0627\u0632 \u0627\u0633\u062A\u061B \u06A9\u0645\u06CC \u0628\u0639\u062F \u062F\u0648\u0628\u0627\u0631\u0647 \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F.", retry_after: downloadLimit.retryAfterSeconds });
-      const found = await sql2`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
+      const found = await sql`SELECT id,apk_object_key FROM apps WHERE id=${downloadId} AND status='published' LIMIT 1`;
       if (!found.length || !found[0].apk_object_key) return json(res, 404, { error: "\u0641\u0627\u06CC\u0644 \u062F\u0627\u0646\u0644\u0648\u062F \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
       const stored = found[0].apk_object_key;
       if (validReleaseUrl(stored)) {
@@ -55969,7 +55969,7 @@ async function handler5(req, res) {
           }
           return json(res, 502, { error: "\u0641\u0627\u06CC\u0644 APK \u062F\u0631 \u0645\u0646\u0628\u0639 \u0633\u0627\u0632\u0646\u062F\u0647 \u0642\u0627\u0628\u0644 \u062F\u0631\u06CC\u0627\u0641\u062A \u0646\u06CC\u0633\u062A." });
         }
-        if (!req.headers?.range || /^bytes=0-/i.test(String(req.headers.range).trim())) await sql2`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+        if (!req.headers?.range || /^bytes=0-/i.test(String(req.headers.range).trim())) await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
         res.statusCode = upstream.status === 206 ? 206 : 200;
         res.setHeader("Content-Type", "application/vnd.android.package-archive");
         const encodedName = new URL(stored).pathname.split("/").pop();
@@ -56007,7 +56007,7 @@ async function handler5(req, res) {
         }
         const ifRange = String(req.headers?.["if-range"] || "").trim();
         if (range2 && ifRange && (!object2.blob?.etag || ifRange.startsWith("W/") || ifRange !== object2.blob.etag)) range2 = null;
-        if (!req.headers?.range || /^bytes=0-/i.test(String(req.headers.range).trim())) await sql2`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+        if (!req.headers?.range || /^bytes=0-/i.test(String(req.headers.range).trim())) await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
         res.statusCode = range2 ? 206 : 200;
         res.setHeader("Content-Type", "application/vnd.android.package-archive");
         const fileName = String(object2.blob.pathname.split("/").pop() || "application.apk").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
@@ -56052,7 +56052,7 @@ async function handler5(req, res) {
           }
           return json(res, 502, { error: "\u0641\u0636\u0627\u06CC \u0630\u062E\u06CC\u0631\u0647\u200C\u0633\u0627\u0632\u06CC \u067E\u0627\u0633\u062E \u0627\u062F\u0627\u0645\u0647\u0654 \u062F\u0627\u0646\u0644\u0648\u062F \u0631\u0627 \u062F\u0631\u0633\u062A \u062A\u0623\u06CC\u06CC\u062F \u0646\u06A9\u0631\u062F." });
         }
-        if (!req.headers?.range || /^bytes=0-/i.test(String(req.headers.range).trim())) await sql2`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
+        if (!req.headers?.range || /^bytes=0-/i.test(String(req.headers.range).trim())) await sql`UPDATE apps SET downloads=downloads+1 WHERE id=${downloadId}`;
         res.statusCode = range2 ? 206 : 200;
         res.setHeader("Content-Type", "application/vnd.android.package-archive");
         res.setHeader("Content-Disposition", `attachment; filename="afghan-market-${downloadId}.apk"`);
@@ -56079,7 +56079,7 @@ async function handler5(req, res) {
     }
     if (appId) {
       if (!UUID2.test(appId)) return json(res, 400, { error: "\u0634\u0646\u0627\u0633\u0647 \u0628\u0631\u0646\u0627\u0645\u0647 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
-      const rows2 = await sql2`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,
+      const rows2 = await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,
     COALESCE(bp.developer_name,bp.business_name,u.display_name,'تیم افغان مارکت') AS developer_name,
     COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
     (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count,
@@ -56094,7 +56094,7 @@ async function handler5(req, res) {
     const sort = ["popular", "rating", "newest"].includes(String(req.query?.sort || "")) ? String(req.query.sort) : "newest";
     const limit = Math.max(1, Math.min(200, Number.parseInt(req.query?.limit, 10) || 100));
     const offset = Math.max(0, Math.min(1e4, Number.parseInt(req.query?.offset, 10) || 0));
-    const rows = await sql2`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,
+    const rows = await sql`SELECT a.id,a.name,a.description,a.category,a.version,a.package_name,a.icon_url,a.file_size,a.downloads,a.created_at,a.screenshots,a.apk_object_key,
    COALESCE((SELECT ROUND(AVG(r.rating)::numeric,1) FROM app_reviews r WHERE r.app_id=a.id),0) AS rating,
    (SELECT COUNT(*)::int FROM app_reviews r WHERE r.app_id=a.id) AS review_count
    FROM apps a WHERE a.status='published'
@@ -56118,12 +56118,12 @@ async function handler6(req, res) {
   if (!method(req, res, ["GET", "PATCH"])) return;
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!databaseUrl2) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
-  const sql2 = ys(databaseUrl2);
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+  const sql = ys(databaseUrl);
   if (req.method === "GET") {
     try {
-      const rows = await sql2`SELECT u.id, u.display_name, u.email, u.status, u.created_at,
+      const rows = await sql`SELECT u.id, u.display_name, u.email, u.status, u.created_at,
         (SELECT count(*)::int FROM apps a WHERE a.owner_id = u.id) AS app_count
         FROM users u WHERE u.role <> 'admin' ORDER BY u.created_at DESC LIMIT 500`;
       return json(res, 200, { users: rows });
@@ -56137,9 +56137,9 @@ async function handler6(req, res) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["active", "suspended"].includes(status))
     return json(res, 400, { error: "\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u062A\u063A\u06CC\u06CC\u0631 \u0648\u0636\u0639\u06CC\u062A \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
   try {
-    const rows = await sql2`UPDATE users SET status = ${status} WHERE id = ${id} AND role <> 'admin' RETURNING id, status`;
+    const rows = await sql`UPDATE users SET status = ${status} WHERE id = ${id} AND role <> 'admin' RETURNING id, status`;
     if (!rows.length) return json(res, 404, { error: "\u06A9\u0627\u0631\u0628\u0631 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
-    await sql2`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'user_status_changed', 'user', ${id}, ${JSON.stringify({ status })}::jsonb)`;
     return json(res, 200, { ok: true, user: rows[0] });
   } catch {
@@ -56152,12 +56152,12 @@ async function handler7(req, res) {
   if (!method(req, res, ["GET", "PATCH"])) return;
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "\u0628\u0631\u0627\u06CC \u0627\u0646\u062C\u0627\u0645 \u0627\u06CC\u0646 \u06A9\u0627\u0631 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!databaseUrl2) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0647\u0646\u0648\u0632 \u0628\u0647 \u067E\u0631\u0648\u0698\u0647 \u0648\u0635\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
-  const sql2 = ys(databaseUrl2);
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0647\u0646\u0648\u0632 \u0628\u0647 \u067E\u0631\u0648\u0698\u0647 \u0648\u0635\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+  const sql = ys(databaseUrl);
   if (req.method === "GET") {
     try {
-      const rows = await sql2`SELECT a.id, a.name, a.category, a.version, a.package_name, a.file_size, a.created_at, a.status,
+      const rows = await sql`SELECT a.id, a.name, a.category, a.version, a.package_name, a.file_size, a.created_at, a.status,
         u.display_name AS owner_name, u.email AS owner_email, a.apk_object_key AS download_url, a.screenshots
         FROM apps a LEFT JOIN users u ON u.id = a.owner_id
         WHERE a.status = 'pending' ORDER BY a.created_at ASC LIMIT 100`;
@@ -56178,10 +56178,10 @@ async function handler7(req, res) {
   }
   if (decision === "rejected" && !reason) return json(res, 400, { error: "\u0628\u0631\u0627\u06CC \u0631\u062F \u062F\u0631\u062E\u0648\u0627\u0633\u062A\u060C \u062F\u0644\u06CC\u0644 \u0631\u0627 \u0628\u0646\u0648\u06CC\u0633\u06CC\u062F." });
   try {
-    const rows = await sql2`UPDATE apps SET status = ${decision}, rejection_reason = ${decision === "rejected" ? reason : null}, reviewed_at = now()
+    const rows = await sql`UPDATE apps SET status = ${decision}, rejection_reason = ${decision === "rejected" ? reason : null}, reviewed_at = now()
       WHERE id = ${id} AND status = 'pending' RETURNING id, name, status`;
     if (!rows.length) return json(res, 404, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F \u06CC\u0627 \u0642\u0628\u0644\u0627\u064B \u0628\u0631\u0631\u0633\u06CC \u0634\u062F\u0647 \u0627\u0633\u062A." });
-    await sql2`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, ${decision === "published" ? "app_approved" : "app_rejected"}, 'app', ${id}, ${JSON.stringify({ reason })}::jsonb)`;
     return json(res, 200, { ok: true, app: rows[0] });
   } catch {
@@ -56194,12 +56194,12 @@ async function handler8(req, res) {
   if (!method(req, res, ["GET", "PATCH"])) return;
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!databaseUrl2) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
-  const sql2 = ys(databaseUrl2);
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+  const sql = ys(databaseUrl);
   if (req.method === "GET") {
     try {
-      const rows = await sql2`SELECT r.id, r.reporter_email, r.reason, r.status, r.created_at,
+      const rows = await sql`SELECT r.id, r.reporter_email, r.reason, r.status, r.created_at,
         a.name AS app_name FROM reports r JOIN apps a ON a.id = r.app_id
         ORDER BY r.created_at DESC LIMIT 500`;
       return json(res, 200, { reports: rows });
@@ -56213,9 +56213,9 @@ async function handler8(req, res) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !["reviewed", "closed"].includes(status))
     return json(res, 400, { error: "\u0627\u0637\u0644\u0627\u0639\u0627\u062A \u0648\u0636\u0639\u06CC\u062A \u06AF\u0632\u0627\u0631\u0634 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
   try {
-    const rows = await sql2`UPDATE reports SET status = ${status} WHERE id = ${id} RETURNING id, status`;
+    const rows = await sql`UPDATE reports SET status = ${status} WHERE id = ${id} RETURNING id, status`;
     if (!rows.length) return json(res, 404, { error: "\u06AF\u0632\u0627\u0631\u0634 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
-    await sql2`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'report_status_changed', 'report', ${id}, ${JSON.stringify({ status })}::jsonb)`;
     return json(res, 200, { ok: true, report: rows[0] });
   } catch {
@@ -56649,10 +56649,10 @@ async function handler9(req, res) {
             throw new Error("\u0646\u0627\u0645 \u0641\u0627\u06CC\u0644 APK \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A.");
           }
           let maxApkMb = 300;
-          const databaseUrl3 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-          if (databaseUrl3) {
+          const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+          if (databaseUrl2) {
             try {
-              const settingRows = await ys(databaseUrl3)`SELECT settings->>'max_apk_mb' AS max_apk_mb FROM store_settings WHERE id = 1 LIMIT 1`;
+              const settingRows = await ys(databaseUrl2)`SELECT settings->>'max_apk_mb' AS max_apk_mb FROM store_settings WHERE id = 1 LIMIT 1`;
               const configured = Number(settingRows[0]?.max_apk_mb);
               if (Number.isFinite(configured) && configured >= 10 && configured <= 1024) maxApkMb = configured;
             } catch {
@@ -56720,12 +56720,12 @@ async function handler9(req, res) {
   }
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "\u0627\u0628\u062A\u062F\u0627 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!databaseUrl2) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
-  const sql2 = ys(databaseUrl2);
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+  const sql = ys(databaseUrl);
   if (req.method === "GET") {
     try {
-      const rows = await sql2`SELECT id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url
+      const rows = await sql`SELECT id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url
         FROM apps ORDER BY created_at DESC LIMIT 500`;
       return json(res, 200, { apps: rows });
     } catch {
@@ -56785,7 +56785,7 @@ async function handler9(req, res) {
       const size = Number(head.ContentLength);
       let maxApkMb = 300;
       try {
-        const settingRows = await sql2`SELECT settings->>'max_apk_mb' AS max_apk_mb FROM store_settings WHERE id = 1 LIMIT 1`;
+        const settingRows = await sql`SELECT settings->>'max_apk_mb' AS max_apk_mb FROM store_settings WHERE id = 1 LIMIT 1`;
         const configured = Number(settingRows[0]?.max_apk_mb);
         if (Number.isFinite(configured) && configured >= 10 && configured <= 1024) maxApkMb = configured;
       } catch {
@@ -56822,15 +56822,15 @@ async function handler9(req, res) {
         stagingDeleted = true;
       } catch {
       }
-      const duplicate = await sql2`SELECT id FROM apps WHERE apk_object_key = ${finalObjectKey} LIMIT 1`;
+      const duplicate = await sql`SELECT id FROM apps WHERE apk_object_key = ${finalObjectKey} LIMIT 1`;
       if (duplicate.length) return json(res, 409, { error: "\u0627\u06CC\u0646 \u0641\u0627\u06CC\u0644 \u0642\u0628\u0644\u0627\u064B \u0628\u0647 \u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0627\u0641\u0632\u0648\u062F\u0647 \u0634\u062F\u0647 \u0627\u0633\u062A." });
-      const rows = await sql2`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
+      const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at, file_size)
         VALUES (${name2}, ${description2}, ${category2}, ${version2}, ${finalObjectKey}, 'published', now(), ${size})
         RETURNING id, name, category, version, status, created_at`;
       appCreated = true;
       let auditRecorded = true;
       try {
-        await sql2`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+        await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
           VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name: name2, storage: "neon_s3", file_size: size })}::jsonb)`;
       } catch {
         auditRecorded = false;
@@ -56877,7 +56877,7 @@ async function handler9(req, res) {
       return json(res, 400, { error: "\u0644\u06CC\u0646\u06A9 \u0628\u0627\u06CC\u062F \u0644\u06CC\u0646\u06A9 \u0645\u0633\u062A\u0642\u06CC\u0645 APK \u0627\u0632 GitHub Releases \u0628\u0627\u0634\u062F." });
     }
     try {
-      const rows = await sql2`UPDATE apps SET
+      const rows = await sql`UPDATE apps SET
         name = COALESCE(${name2}, name),
         description = COALESCE(${description2}, description),
         category = COALESCE(${category2}, category),
@@ -56888,7 +56888,7 @@ async function handler9(req, res) {
         WHERE id = ${id}
         RETURNING id, name, description, category, version, status, downloads, created_at, apk_object_key AS download_url`;
       if (!rows.length) return json(res, 404, { error: "\u0628\u0631\u0646\u0627\u0645\u0647 \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." });
-      await sql2`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+      await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
         VALUES (${admin.email}, 'admin_app_updated', 'app', ${id}, ${JSON.stringify({ status, name_changed: name2 !== null, version_changed: version2 !== null })}::jsonb)`;
       return json(res, 200, { ok: true, app: rows[0] });
     } catch {
@@ -56912,10 +56912,10 @@ async function handler9(req, res) {
   }
   const storedValue = objectKey || downloadUrl;
   try {
-    const rows = await sql2`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at)
+    const rows = await sql`INSERT INTO apps (name, description, category, version, apk_object_key, status, reviewed_at)
       VALUES (${name}, ${description}, ${category}, ${version}, ${storedValue}, 'published', now())
       RETURNING id, name, category, version, status, created_at`;
-    await sql2`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'admin_app_created', 'app', ${rows[0].id}, ${JSON.stringify({ name, storage: objectKey ? "private_object" : "github_release" })}::jsonb)`;
     return json(res, 201, { ok: true, app: rows[0] });
   } catch {
@@ -56928,11 +56928,11 @@ async function handler10(req, res) {
   if (!method(req, res, ["GET"])) return;
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "\u0628\u0631\u0627\u06CC \u062F\u06CC\u062F\u0646 \u0622\u0645\u0627\u0631 \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!databaseUrl2) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
   try {
-    const sql2 = ys(databaseUrl2);
-    const rows = await sql2`SELECT
+    const sql = ys(databaseUrl);
+    const rows = await sql`SELECT
       (SELECT count(*)::int FROM apps) AS total_apps,
       (SELECT count(*)::int FROM apps WHERE status = 'published') AS published_apps,
       (SELECT count(*)::int FROM apps WHERE status = 'pending') AS pending_apps,
@@ -56949,6 +56949,7 @@ async function handler10(req, res) {
 async function handler11(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
   const secret = process.env.AUTH_SECRET || "";
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (req.method === "POST") {
     if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u062C\u0627\u0632 \u0646\u06CC\u0633\u062A." });
     if (req.body?.action === "login") {
@@ -56960,13 +56961,12 @@ async function handler11(req, res) {
         return json(res, 503, { error: "\u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0627\u0645\u0646 \u0645\u062F\u06CC\u0631 \u062F\u0631 \u0633\u0631\u0648\u0631 \u062A\u06A9\u0645\u06CC\u0644 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
       if (!email || !password || email.length > 254 || password.length > 200)
         return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u0648 \u0631\u0645\u0632 \u0639\u0628\u0648\u0631 \u0631\u0627 \u062F\u0631\u0633\u062A \u0648\u0627\u0631\u062F \u06A9\u0646\u06CC\u062F." });
-      const databaseUrl3 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-      if (!databaseUrl3) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0628\u0631\u0627\u06CC \u06A9\u0646\u062A\u0631\u0644 \u0627\u0645\u0646 \u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+      if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0628\u0631\u0627\u06CC \u06A9\u0646\u062A\u0631\u0644 \u0627\u0645\u0646 \u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u062A\u0646\u0638\u06CC\u0645 \u0646\u0634\u062F\u0647 \u0627\u0633\u062A." });
+      const sql = ys(databaseUrl);
       let ipLimit, adminLimit;
       try {
-        const sql2 = ys(databaseUrl3);
-        ipLimit = await consumeRateLimit(sql2, "admin-login-ip", clientIp(req), 6, 900);
-        adminLimit = await consumeRateLimit(sql2, "admin-login-account", adminEmail, 5, 900);
+        ipLimit = await consumeRateLimit(sql, "admin-login-ip", clientIp(req), 6, 900);
+        adminLimit = await consumeRateLimit(sql, "admin-login-account", adminEmail, 5, 900);
       } catch {
         return json(res, 503, { error: "\u0633\u0627\u0645\u0627\u0646\u0647\u0654 \u0627\u0645\u0646\u06CC\u062A\u06CC \u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u0645\u0648\u0642\u062A\u0627\u064B \u062F\u0631 \u062F\u0633\u062A\u0631\u0633 \u0646\u06CC\u0633\u062A\u061B \u0628\u0639\u062F\u0627\u064B \u062A\u0644\u0627\u0634 \u06A9\u0646\u06CC\u062F." });
       }
@@ -56987,7 +56987,6 @@ async function handler11(req, res) {
       return json(res, 200, { ok: true, email: adminEmail, message: "\u0648\u0631\u0648\u062F \u0645\u062F\u06CC\u0631 \u0645\u0648\u0641\u0642 \u0628\u0648\u062F." });
     }
     const token2 = cookie(req, "afghan_admin");
-    const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
     let revocationUnavailable = false;
     if (token2 && secret.length >= 32) {
       let payload = null;
@@ -56997,10 +56996,10 @@ async function handler11(req, res) {
       } catch {
       }
       if (payload) {
-        if (!databaseUrl2) revocationUnavailable = true;
+        if (!databaseUrl) revocationUnavailable = true;
         else {
           try {
-            await revokeAuthSession(ys(databaseUrl2), payload);
+            await revokeAuthSession(ys(databaseUrl), payload);
           } catch {
             revocationUnavailable = true;
           }
@@ -57040,12 +57039,12 @@ async function handler12(req, res) {
   if (!method(req, res, ["GET", "POST"])) return;
   const admin = await requireAdmin(req);
   if (!admin) return json(res, 401, { error: "\u0628\u0631\u0627\u06CC \u0645\u062F\u06CC\u0631\u06CC\u062A \u062A\u0646\u0638\u06CC\u0645\u0627\u062A \u0648\u0627\u0631\u062F \u062D\u0633\u0627\u0628 \u0645\u062F\u06CC\u0631 \u0634\u0648\u06CC\u062F." });
-  const databaseUrl2 = process.env.DATABASE_URL || process.env.POSTGRES_URL;
-  if (!databaseUrl2) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
+  const databaseUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!databaseUrl) return json(res, 503, { error: "\u067E\u0627\u06CC\u06AF\u0627\u0647\u200C\u062F\u0627\u062F\u0647 \u0648\u0635\u0644 \u0646\u06CC\u0633\u062A." });
   try {
-    const sql2 = ys(databaseUrl2);
+    const sql = ys(databaseUrl);
     if (req.method === "GET") {
-      const rows = await sql2`SELECT settings FROM store_settings WHERE id = 1`;
+      const rows = await sql`SELECT settings FROM store_settings WHERE id = 1`;
       return json(res, 200, { settings: { ...defaults, ...rows[0]?.settings || {} } });
     }
     if (!sameOrigin(req)) return json(res, 403, { error: "\u062F\u0631\u062E\u0648\u0627\u0633\u062A \u0627\u0632 \u0645\u0628\u062F\u0623 \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
@@ -57060,10 +57059,10 @@ async function handler12(req, res) {
     if (!settings.store_name) return json(res, 400, { error: "\u0646\u0627\u0645 \u0641\u0631\u0648\u0634\u06AF\u0627\u0647 \u0646\u0645\u06CC\u200C\u062A\u0648\u0627\u0646\u062F \u062E\u0627\u0644\u06CC \u0628\u0627\u0634\u062F." });
     if (settings.support_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.support_email))
       return json(res, 400, { error: "\u0627\u06CC\u0645\u06CC\u0644 \u067E\u0634\u062A\u06CC\u0628\u0627\u0646\u06CC \u0645\u0639\u062A\u0628\u0631 \u0646\u06CC\u0633\u062A." });
-    await sql2`INSERT INTO store_settings (id, settings, updated_by)
+    await sql`INSERT INTO store_settings (id, settings, updated_by)
       VALUES (1, ${JSON.stringify(settings)}::jsonb, ${admin.email})
       ON CONFLICT (id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now(), updated_by = EXCLUDED.updated_by`;
-    await sql2`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
+    await sql`INSERT INTO audit_logs (actor_email, action, target_type, target_id, metadata)
       VALUES (${admin.email}, 'store_settings_updated', 'store', '1', ${JSON.stringify({ keys: Object.keys(settings) })}::jsonb)`;
     return json(res, 200, { ok: true, settings });
   } catch {
@@ -57170,8 +57169,8 @@ async function runHandler(handler14, request, url) {
 }
 async function qaRoute(request, url) {
   if (url.pathname === "/__qa/health" && request.method === "GET") {
-    const sql2 = database();
-    const rows = await sql2`SELECT current_database() AS database, current_setting('server_version') AS postgres_version, (SELECT count(*)::int FROM information_schema.tables WHERE table_schema='public') AS table_count`;
+    const sql = database();
+    const rows = await sql`SELECT current_database() AS database, current_setting('server_version') AS postgres_version, (SELECT count(*)::int FROM information_schema.tables WHERE table_schema='public') AS table_count`;
     return Response.json({ ok: true, ...rows[0] });
   }
   if (url.pathname === "/__qa/admin-cookie" && request.method === "GET") {
@@ -57187,12 +57186,12 @@ async function qaRoute(request, url) {
   if (url.pathname === "/__qa/seed-app" && request.method === "POST") {
     const input = await request.json();
     const email = String(input.owner_email || "").trim().toLowerCase();
-    const sql2 = database();
-    const users = await sql2`SELECT id FROM users WHERE lower(email)=${email}`;
+    const sql = database();
+    const users = await sql`SELECT id FROM users WHERE lower(email)=${email}`;
     const ids = users.map((x2) => x2.id);
-    const appRows = ids.length ? await sql2`SELECT id,apk_object_key FROM apps WHERE owner_id=ANY(${ids}::uuid[])` : [];
+    const appRows = ids.length ? await sql`SELECT id,apk_object_key FROM apps WHERE owner_id=ANY(${ids}::uuid[])` : [];
     const adminAppIds = Array.isArray(input.admin_app_ids) ? input.admin_app_ids.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))).slice(0, 20) : [];
-    const adminAppRows = adminAppIds.length ? await sql2`SELECT id,apk_object_key FROM apps WHERE id=ANY(${adminAppIds}::uuid[]) AND owner_id IS NULL` : [];
+    const adminAppRows = adminAppIds.length ? await sql`SELECT id,apk_object_key FROM apps WHERE id=ANY(${adminAppIds}::uuid[]) AND owner_id IS NULL` : [];
     const allAppRows = [...appRows, ...adminAppRows];
     const client = s3();
     for (const app of allAppRows) {
@@ -57204,30 +57203,30 @@ async function qaRoute(request, url) {
     });
     if (allAppRows.length) {
       const appIds = allAppRows.map((x2) => x2.id);
-      await sql2`DELETE FROM reports WHERE app_id=ANY(${appIds}::uuid[])`;
-      await sql2`DELETE FROM app_reviews WHERE app_id=ANY(${appIds}::uuid[])`;
-      await sql2`DELETE FROM apps WHERE id=ANY(${appIds}::uuid[])`;
+      await sql`DELETE FROM reports WHERE app_id=ANY(${appIds}::uuid[])`;
+      await sql`DELETE FROM app_reviews WHERE app_id=ANY(${appIds}::uuid[])`;
+      await sql`DELETE FROM apps WHERE id=ANY(${appIds}::uuid[])`;
     }
     if (ids.length) {
-      await sql2`DELETE FROM app_reviews WHERE user_id=ANY(${ids}::uuid[])`;
-      await sql2`DELETE FROM business_profiles WHERE user_id=ANY(${ids}::uuid[])`;
-      await sql2`DELETE FROM credit_transactions WHERE user_id=ANY(${ids}::uuid[])`;
-      await sql2`DELETE FROM users WHERE id=ANY(${ids}::uuid[])`;
+      await sql`DELETE FROM app_reviews WHERE user_id=ANY(${ids}::uuid[])`;
+      await sql`DELETE FROM business_profiles WHERE user_id=ANY(${ids}::uuid[])`;
+      await sql`DELETE FROM credit_transactions WHERE user_id=ANY(${ids}::uuid[])`;
+      await sql`DELETE FROM users WHERE id=ANY(${ids}::uuid[])`;
     }
-    await sql2`DELETE FROM reports WHERE lower(coalesce(reporter_email,''))=${email}`;
+    await sql`DELETE FROM reports WHERE lower(coalesce(reporter_email,''))=${email}`;
     const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
     const announcementIds = Array.isArray(input.announcement_ids) ? input.announcement_ids.filter((id) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(id))).slice(0, 20) : [];
     if (announcementIds.length) {
-      await sql2`DELETE FROM store_announcements
+      await sql`DELETE FROM store_announcements
         WHERE id = ANY(${announcementIds}::uuid[])
           AND lower(created_by) = ${adminEmail}
           AND title LIKE 'QA HTTP Extended %'`;
     }
-    await sql2`DELETE FROM store_settings WHERE id=1 AND lower(updated_by)=${adminEmail}`;
-    await sql2`DELETE FROM auth_sessions WHERE lower(email) IN (${email}, ${adminEmail})`;
-    await sql2`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
-    await sql2`DELETE FROM request_rate_limits`;
-    const remaining = await sql2`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps, (SELECT count(*)::int FROM apps WHERE id=ANY(${adminAppIds}::uuid[])) AS admin_apps`;
+    await sql`DELETE FROM store_settings WHERE id=1 AND lower(updated_by)=${adminEmail}`;
+    await sql`DELETE FROM auth_sessions WHERE lower(email) IN (${email}, ${adminEmail})`;
+    await sql`DELETE FROM audit_logs WHERE lower(actor_email) IN (${email}, ${adminEmail})`;
+    await sql`DELETE FROM request_rate_limits`;
+    const remaining = await sql`SELECT (SELECT count(*)::int FROM users WHERE lower(email)=${email}) AS users, (SELECT count(*)::int FROM apps WHERE owner_id=ANY(${ids}::uuid[])) AS apps, (SELECT count(*)::int FROM apps WHERE id=ANY(${adminAppIds}::uuid[])) AS admin_apps`;
     return Response.json({ ok: true, deleted_users: ids.length, deleted_apps: allAppRows.length, remaining: remaining[0] });
   }
   return Response.json({ error: "\u0645\u0633\u06CC\u0631 \u0622\u0632\u0645\u0627\u06CC\u0634\u06CC \u067E\u06CC\u062F\u0627 \u0646\u0634\u062F." }, { status: 404 });
