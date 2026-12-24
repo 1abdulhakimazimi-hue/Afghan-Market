@@ -150,7 +150,9 @@ async function qaRoute(request, url) {
     const sql = database();
     const adminEmail = String(process.env.ADMIN_EMAIL || "").trim().toLowerCase();
     // Remove sessions before users to satisfy the auth_sessions.user_id foreign key.
-    await sql`DELETE FROM auth_sessions WHERE lower(email) IN (${email}, ${adminEmail})`;
+    await sql`DELETE FROM auth_sessions
+      WHERE lower(email) LIKE 'qa-http-%-extended@example.invalid'
+         OR lower(email) = ${adminEmail}`;
     // Clean every synthetic QA account, including leftovers from interrupted earlier runs.
     const users = await sql`SELECT id FROM users WHERE lower(email) LIKE 'qa-http-%-extended@example.invalid'`;
     const ids = users.map(x=>x.id);
