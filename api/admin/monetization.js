@@ -22,18 +22,19 @@ export default async function handler(req,res) {
 
   if (req.method === "GET") {
     try {
-      const [sources,plans,totals,daily,weekly,monthly,transactions,payouts,campaigns] = await Promise.all([
+      const [sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns] = await Promise.all([
         sql`SELECT source_key,enabled,platform_bps,user_bps,updated_at FROM monetization_source_settings ORDER BY source_key`,
         sql`SELECT id,slug,kind,name,description,price_minor,currency,duration_days,active,config FROM monetization_plans ORDER BY kind,name`,
         sql`SELECT currency,COALESCE(sum(platform_minor) FILTER (WHERE status='confirmed'),0)::bigint AS platform_total,COALESCE(sum(gross_minor) FILTER (WHERE status='confirmed'),0)::bigint AS gross_total,COALESCE(sum(user_minor) FILTER (WHERE status='confirmed'),0)::bigint AS user_total,COALESCE(sum(gross_minor) FILTER (WHERE status='pending'),0)::bigint AS pending_total FROM monetization_transactions GROUP BY currency ORDER BY currency`,
         sql`SELECT currency,COALESCE(sum(platform_minor),0)::bigint AS total FROM monetization_transactions WHERE status='confirmed' AND created_at>=date_trunc('day',now()) GROUP BY currency`,
         sql`SELECT currency,COALESCE(sum(platform_minor),0)::bigint AS total FROM monetization_transactions WHERE status='confirmed' AND created_at>=date_trunc('week',now()) GROUP BY currency`,
         sql`SELECT currency,COALESCE(sum(platform_minor),0)::bigint AS total FROM monetization_transactions WHERE status='confirmed' AND created_at>=date_trunc('month',now()) GROUP BY currency`,
-        sql`SELECT id,idempotency_key,source_key,status,gross_minor,platform_minor,user_minor,currency,user_id,external_reference,evidence_ref,description,created_at,verified_at FROM monetization_transactions ORDER BY created_at DESC LIMIT 100`,
+        sql`SELECT source_key,currency,COALESCE(sum(platform_minor) FILTER (WHERE status='confirmed'),0)::bigint AS platform_total,COALESCE(sum(gross_minor) FILTER (WHERE status='confirmed'),0)::bigint AS gross_total,COALESCE(sum(user_minor) FILTER (WHERE status='confirmed'),0)::bigint AS user_total,COALESCE(sum(gross_minor) FILTER (WHERE status='pending'),0)::bigint AS pending_total FROM monetization_transactions GROUP BY source_key,currency ORDER BY source_key,currency`,
+        sql`SELECT id,idempotency_key,source_key,status,gross_minor,platform_minor,user_minor,currency,user_id,external_reference,evidence_ref,description,created_at,verified_at FROM monetization_transactions ORDER BY created_at DESC LIMIT ${req.query?.export === '1' ? 5000 : 100}`,
         sql`SELECT p.id,p.user_id,u.display_name,u.email,p.amount_minor,p.currency,p.destination_type,p.destination_hint,p.status,p.admin_note,p.created_at FROM payout_requests p JOIN users u ON u.id=p.user_id ORDER BY p.created_at DESC LIMIT 100`,
         sql`SELECT id,title,format,budget_minor,currency,status,payment_transaction_id,starts_at,ends_at,created_at FROM ad_campaigns ORDER BY created_at DESC LIMIT 100`
       ]);
-      return json(res,200,{sources,plans,totals,daily,weekly,monthly,transactions,payouts,campaigns,withdrawals_enabled:false,real_payments_enabled:false});
+      return json(res,200,{sources,plans,totals,daily,weekly,monthly,sourceTotals,transactions,payouts,campaigns,withdrawals_enabled:false,real_payments_enabled:false});
     } catch (e) {
       return json(res,500,{error:"خواندن گزارش مالی ناموفق بود. مهاجرت دفترکل را بررسی کنید.",detail:process.env.NODE_ENV==="development"?String(e.message):undefined});
     }
