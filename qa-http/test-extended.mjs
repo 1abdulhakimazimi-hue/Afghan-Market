@@ -463,3 +463,4 @@ try {
   }
   if (cleanupError) throw cleanupError;
 }
+globalThis.__qaExtendedResults = results;
