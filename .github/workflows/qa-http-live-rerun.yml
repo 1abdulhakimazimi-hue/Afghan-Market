@@ -1,6 +1,7 @@
 name: Afghan Market QA HTTP Live Rerun
 
 # The isolated Neon runner validates this short-lived GitHub Actions token before each test request.
+# Retest after the QA cleanup-order and S3 input-validation fixes.
 
 on:
   push:
