@@ -1,6 +1,7 @@
 import { neon } from "@neondatabase/serverless";
 import { jwtVerify } from "jose";
 import { json, method, sameOrigin, cookie } from "../lib/server/http.js";
+import { consumeRateLimit } from "../lib/server/rate-limit.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -57,6 +58,12 @@ export default async function handler(req, res) {
     const activeUser = await sql`SELECT id FROM users WHERE id = ${userId} AND status = 'active' LIMIT 1`;
     if (!activeUser.length) {
       return json(res, 403, { error: "این حساب کاربری فعال نیست." });
+    }
+    if (req.method === "POST") {
+      let limit;
+      try { limit = await consumeRateLimit(sql, "user-submission", userId, 8, 3600); }
+      catch { return json(res, 503, { error: "سامانهٔ امنیتی ارسال درخواست موقتاً در دسترس نیست." }); }
+      if (!limit.allowed) return json(res, 429, { error: "تعداد درخواست‌های شما در این بازه بیش از حد مجاز است.", retry_after: limit.retryAfterSeconds });
     }
 
     if (String(req.query?.my_apps || "") === "1") {

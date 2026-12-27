@@ -20,7 +20,7 @@ function storageClient(){
   return new S3Client({region:process.env.S3_REGION||"us-east-1",endpoint:S3_ENDPOINT,forcePathStyle:true,credentials:{accessKeyId:S3_ACCESS_KEY_ID,secretAccessKey:S3_SECRET_ACCESS_KEY}});
 }
 function validObjectKey(value) {
-  return /^apks\/[a-zA-Z0-9_./-]+\.apk$/.test(value) &&
+  return /^apks\/[a-zA-Z0-9_./-]+\.apk$/i.test(value) &&
     !value.includes("..") && !value.startsWith("/") && !value.includes("\\");
 }
 

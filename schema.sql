@@ -124,6 +124,16 @@ CREATE INDEX IF NOT EXISTS app_reviews_app_created_idx
   ON app_reviews(app_id, created_at DESC);
 
 
+-- Store-wide settings (admin-controlled).
+CREATE TABLE IF NOT EXISTS store_settings (
+  id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  settings JSONB NOT NULL DEFAULT '{}'::jsonb,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_by VARCHAR(254)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_unique ON users (lower(email));
+
 -- اطلاعیه‌های عمومی افغان مارکت
 CREATE TABLE IF NOT EXISTS store_announcements (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -134,3 +144,14 @@ CREATE TABLE IF NOT EXISTS store_announcements (
   published BOOLEAN NOT NULL DEFAULT true
 );
 CREATE INDEX IF NOT EXISTS store_announcements_published_idx ON store_announcements(published, created_at DESC);
+
+
+-- Rate limits for login, registration, reports, reviews, downloads and submissions.
+CREATE TABLE IF NOT EXISTS request_rate_limits (
+  bucket_key VARCHAR(64) PRIMARY KEY,
+  window_started_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  request_count INTEGER NOT NULL DEFAULT 1 CHECK (request_count > 0),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK (bucket_key ~ '^[0-9a-f]{64}$')
+);
+CREATE INDEX IF NOT EXISTS request_rate_limits_updated_idx ON request_rate_limits(updated_at);

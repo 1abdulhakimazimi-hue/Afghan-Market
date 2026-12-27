@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
  private static final String APK_MIME="application/vnd.android.package-archive";
  private WebView web;
  private DownloadManager dm;
+ private SharedPreferences downloadState;
  private long active=-1;
  private Handler handler=new Handler(Looper.getMainLooper());
  private LinearLayout downloadPanel;
@@ -31,6 +32,7 @@ public class MainActivity extends Activity {
  private ValueCallback<Uri[]> filePathCallback;
  private String lastQueuedUrl="";
  private long lastQueuedAt=0;
+ private void saveActiveDownload(){if(downloadState!=null)downloadState.edit().putLong("active_download_id",active).apply();}
 
  private final Runnable progressPoll=new Runnable(){
   @Override public void run(){
@@ -55,10 +57,13 @@ public class MainActivity extends Activity {
      }
      if(status==DownloadManager.STATUS_FAILED){
       polling=false;progressText.setText("دریافت ناموفق بود.");setPageDownloadState("failed",0);
-      cancelButton.setText("بستن");return;
+      active=-1;saveActiveDownload();cancelButton.setText("بستن");return;
      }
+    }else{
+     polling=false;progressText.setText("فایل دریافت در دستگاه پیدا نشد.");setPageDownloadState("failed",0);
+     active=-1;saveActiveDownload();cancelButton.setText("بستن");return;
     }
-   }catch(Exception e){polling=false;progressText.setText("خطا در بررسی دانلود.");setPageDownloadState("failed",0);cancelButton.setText("بستن");}
+   }catch(Exception e){polling=false;progressText.setText("خطا در بررسی دانلود.");setPageDownloadState("failed",0);active=-1;saveActiveDownload();cancelButton.setText("بستن");}
    if(polling)handler.postDelayed(this,350);
   }
  };
@@ -103,11 +108,12 @@ public class MainActivity extends Activity {
   request.setAllowedOverMetered(true);request.setAllowedOverRoaming(true);
   request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,"afghan-market-app-"+now+".apk");
   active=dm.enqueue(request);
+  saveActiveDownload();
   showDownloadPanel();polling=true;handler.removeCallbacks(progressPoll);handler.post(progressPoll);
  }
  private void openDownloadedPackage(){
   Uri uri=dm.getUriForDownloadedFile(active);
-  if(uri==null){progressText.setText("دانلود انجام شد، اما فایل قابل بازکردن نیست.");cancelButton.setText("بستن");return;}
+  if(uri==null){progressText.setText("دانلود انجام شد، اما فایل قابل بازکردن نیست.");active=-1;saveActiveDownload();cancelButton.setText("بستن");return;}
   pendingInstallUri=uri;
   if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
    progressText.setText("برای نصب، اجازهٔ نصب را فعال کنید.");setPageDownloadState("permission",100);
@@ -149,6 +155,8 @@ public class MainActivity extends Activity {
  @Override public void onCreate(Bundle b){
   super.onCreate(b);
   dm=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+  downloadState=getSharedPreferences("download_state",MODE_PRIVATE);
+  active=downloadState.getLong("active_download_id",-1);
   IntentFilter filter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
   if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,filter,Context.RECEIVER_EXPORTED);else registerReceiver(receiver,filter);
   web=new WebView(this);
@@ -192,11 +200,12 @@ public class MainActivity extends Activity {
   downloadPanel.addView(progressText,new LinearLayout.LayoutParams(-1,-2));
   LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,18);pp.topMargin=10;pp.bottomMargin=8;downloadPanel.addView(progress,pp);
   downloadPanel.addView(cancelButton,new LinearLayout.LayoutParams(-1,-2));downloadPanel.setVisibility(View.GONE);
-  cancelButton.setOnClickListener(v->{if(active>=0&&polling){dm.remove(active);polling=false;progressText.setText("دانلود لغو شد.");cancelButton.setText("بستن");}else hideDownloadPanel();});
+  cancelButton.setOnClickListener(v->{if(active>=0&&polling){dm.remove(active);polling=false;active=-1;saveActiveDownload();progressText.setText("دانلود لغو شد.");cancelButton.setText("بستن");}else hideDownloadPanel();});
   FrameLayout root=new FrameLayout(this);root.addView(web,new FrameLayout.LayoutParams(-1,-1));
   // وضعیت دریافت اکنون داخل دکمهٔ سبز صفحه نمایش داده می‌شود؛ پنل بزرگ پایین حذف شد.
   setContentView(root);
   if(b==null)web.loadUrl(HOME);else web.restoreState(b);
+  if(active>=0){polling=true;handler.postDelayed(progressPoll,500);}
  }
  @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
   super.onActivityResult(requestCode,resultCode,data);
@@ -210,7 +219,7 @@ public class MainActivity extends Activity {
    return;
   }
   if(requestCode==REQUEST_INSTALL_RESULT){
-   installerLaunched=false;pendingInstallUri=null;
+   installerLaunched=false;pendingInstallUri=null;active=-1;saveActiveDownload();
    if(resultCode==RESULT_OK){progressText.setText("برنامه نصب شد.");setPageDownloadState("installed",100);}
    else{progressText.setText("نصب تکمیل نشد.");setPageDownloadState("install_cancelled",100);}
    cancelButton.setText("بستن");cancelButton.setOnClickListener(v->hideDownloadPanel());

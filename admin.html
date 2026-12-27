@@ -164,6 +164,7 @@ table{font-size:12px}th{background:#f7f9fc;color:#74849a;font-weight:700}th,td{p
 let apps=[],submissions=[];
 const $=id=>document.getElementById(id);const setText=(id,value)=>{const node=$(id);if(node)node.textContent=value;};
 function safe(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function safeHttpsUrl(value){try{const u=new URL(String(value));return u.protocol==='https:'&&u.hostname?safe(u.href):'';}catch{return '';}}
 async function loadPopularApps(){
  const box=$('popularApps');if(!box)return;
  try{
@@ -222,7 +223,7 @@ async function toggleApp(id,status){
 async function renderSubs(){
  $('subBody').innerHTML='<tr><td colspan="7" class="empty">در حال دریافت درخواست‌ها…</td></tr>';
  try{const r=await fetch('/api/admin/submissions',{credentials:'same-origin',cache:'no-store'});const d=await r.json();if(!r.ok)throw new Error(d.error||'دریافت درخواست‌ها ناموفق بود');submissions=d.submissions||[];
- $('subBody').innerHTML=submissions.length?submissions.map((s,i)=>'<tr><td><b>'+safe(s.name)+'</b></td><td>'+safe(s.owner_name||s.owner_email||'—')+'</td><td>'+safe(s.category||'—')+'</td><td>'+(s.file_size?Math.round(s.file_size/1048576)+' MB':'—')+'</td><td><div style="display:grid;grid-template-columns:repeat(3,42px);gap:4px">'+(Array.isArray(s.screenshots)?s.screenshots.slice(0,6):[]).map((url,j)=>'<a href="'+safe(url)+'" target="_blank" rel="noopener"><img src="'+safe(url)+'" alt="تصویر '+(j+1)+'" style="width:42px;height:62px;object-fit:cover;border-radius:5px;border:1px solid #789" loading="lazy"></a>').join('')+'</div></td><td><span class="pill">در انتظار</span></td><td><div class="actions"><button class="btn light" onclick="review('+i+',true)">تأیید</button><button class="btn danger" onclick="review('+i+',false)">رد</button></div></td></tr>').join(''):'<tr><td colspan="7" class="empty">درخواستی برای بررسی وجود ندارد.</td></tr>';
+ $('subBody').innerHTML=submissions.length?submissions.map((s,i)=>'<tr><td><b>'+safe(s.name)+'</b></td><td>'+safe(s.owner_name||s.owner_email||'—')+'</td><td>'+safe(s.category||'—')+'</td><td>'+(s.file_size?Math.round(s.file_size/1048576)+' MB':'—')+'</td><td><div style="display:grid;grid-template-columns:repeat(3,42px);gap:4px">'+(Array.isArray(s.screenshots)?s.screenshots.slice(0,6):[]).map((url,j)=>{const safeUrl=safeHttpsUrl(url);return safeUrl?'<a href="'+safeUrl+'" target="_blank" rel="noopener"><img src="'+safeUrl+'" alt="تصویر '+(j+1)+'" style="width:42px;height:62px;object-fit:cover;border-radius:5px;border:1px solid #789" loading="lazy"></a>':'';}).join('')+'</div></td><td><span class="pill">در انتظار</span></td><td><div class="actions"><button class="btn light" onclick="review('+i+',true)">تأیید</button><button class="btn danger" onclick="review('+i+',false)">رد</button></div></td></tr>').join(''):'<tr><td colspan="7" class="empty">درخواستی برای بررسی وجود ندارد.</td></tr>';
  setText('statPending',submissions.length.toLocaleString('fa-IR'));setText('pendingBadge',submissions.length.toLocaleString('fa-IR'));
  }catch(e){$('subBody').innerHTML='<tr><td colspan="6" class="empty">'+safe(e.message)+'</td></tr>';}
 }
@@ -277,6 +278,11 @@ async function changeReport(id,status){
 function showPage(p){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+p).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('crumb').textContent=({overview:'داشبورد',apps:'مدیریت برنامه‌ها',submissions:'درخواست‌های نشر',users:'مدیریت کاربران',reports:'گزارش تخلف',analytics:'آمار و گزارش‌ها',settings:'تنظیمات فروشگاه'})[p]||p;$('side').classList.remove('open');if(p==='apps')renderApps();if(p==='submissions')renderSubs();if(p==='users')renderUsers();if(p==='reports')renderReports();if(p==='overview'||p==='analytics')loadOverview();if(p==='settings')loadSettings();}
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showPage(b.dataset.goto));$('menu').onclick=()=>$('side').classList.toggle('open');
 $('appSearch').oninput=renderApps;$('appFilter').onchange=renderApps;$('userSearch').oninput=renderUsers;$('userStatusFilter').onchange=renderUsers;
+function safeApkUploadFilename(name){
+ const raw=String(name||'application.apk').split(/[\\/]/).pop().replace(/\.apk$/i,'');
+ const stem=raw.normalize('NFKD').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/-+/g,'-').replace(/^-+|-+$/g,'').slice(0,100);
+ return (stem||'application')+'.apk';
+}
 $('newApp').onclick=async()=>{
  const name=prompt('نام برنامه:');if(!name?.trim())return;
  const category=prompt('دسته‌بندی (مثلاً ابزار، بازی، آموزشی):');if(!category?.trim())return;
@@ -288,18 +294,20 @@ $('newApp').onclick=async()=>{
   try{
    if(!file.name.toLowerCase().endsWith('.apk'))throw new Error('فقط فایل APK انتخاب کنید.');
    if(file.size<1||file.size>Math.max(10,Math.min(1024,Number($('settingMaxApk')?.value)||300))*1024*1024)throw new Error('اندازه فایل از سقف تعیین‌شده در تنظیمات فروشگاه بیشتر است.');
-   const {upload}=await import('https://esm.sh/@vercel/blob@2.0.0/client');
-   const blob=await upload('apks/'+file.name,file,{access:'private',handleUploadUrl:'/api/admin/apps'});
+   const {upload}=await import('https://esm.sh/@vercel/blob@3.0.1/client');
+   const safeFilename=safeApkUploadFilename(file.name);
+   const blob=await upload('apks/'+safeFilename,file,{access:'private',handleUploadUrl:'/api/admin/apps',multipart:file.size>100*1024*1024});
    const saved=await fetch('/api/admin/apps',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.trim(),category:category.trim(),version:version.trim(),description,object_key:blob.pathname})});
    const result=await saved.json();if(!saved.ok)throw new Error(result.error||'ثبت برنامه ناموفق بود.');
-   alert('فایل APK در فضای ذخیره‌سازی امن ثبت شد و برنامه آمادهٔ بررسی است.');await renderApps();await loadOverview();
+   alert('فایل APK در فضای خصوصی ثبت شد و برنامه با موفقیت در فروشگاه منتشر شد.');await renderApps();await loadOverview();
   }catch(e){alert(e.message||'خطا در بارگذاری برنامه.');}
  };
  picker.click();
 };
 // فهرست کاربران از API امن مدیر خوانده می‌شود.
 // گزارش‌های واقعی از API امن مدیر خوانده می‌شوند.
-$('export').onclick=()=>{const rows=[['نام','دسته‌بندی','نسخه','وضعیت'],...apps.map(a=>[a.name,a.category,a.version,a.status])];const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='afghan-market-apps.csv';a.click();URL.revokeObjectURL(url);};
+function csvCell(value){const raw=String(value??'');const protectedValue=/^[\u0000-\u0020]*[=+@-]/.test(raw)?"'"+raw:raw;return '"'+protectedValue.replace(/"/g,'""')+'"';}
+$('export').onclick=()=>{const rows=[['نام','دسته‌بندی','نسخه','وضعیت'],...apps.map(a=>[a.name,a.category,a.version,a.status])];const csv='\ufeff'+rows.map(row=>row.map(csvCell).join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='afghan-market-apps.csv';a.click();URL.revokeObjectURL(url);};
 window.addEventListener('admin-authenticated',()=>{renderApps();renderSubs();renderUsers();loadOverview();loadPopularApps();});
 </script>
 <script>

@@ -19,12 +19,6 @@ export default async function handler(req, res) {
 
   try {
     const sql = neon(databaseUrl);
-    await sql`CREATE TABLE IF NOT EXISTS store_settings (
-      id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-      settings JSONB NOT NULL DEFAULT '{}'::jsonb,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      updated_by VARCHAR(254)
-    )`;
     if (req.method === "GET") {
       const rows = await sql`SELECT settings FROM store_settings WHERE id = 1`;
       return json(res, 200, { settings: { ...defaults, ...(rows[0]?.settings || {}) } });
