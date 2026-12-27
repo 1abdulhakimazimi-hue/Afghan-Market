@@ -1,43 +1,18 @@
 plugins { id 'com.android.application' }
 
-def signingStoreFile = System.getenv('ANDROID_KEYSTORE_PATH')
-def signingStorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
-def signingKeyPassword = System.getenv('ANDROID_KEY_PASSWORD')
-def signingKeyAlias = System.getenv('ANDROID_KEY_ALIAS')
-
 android {
- namespace 'app.afghanmarket'
- compileSdk 35
-
- defaultConfig {
-  applicationId 'app.afghanmarket'
-  minSdk 23
-  targetSdk 35
-  versionCode 4
-  versionName '1.0.3'
- }
-
- signingConfigs {
-  release {
-   if (signingStoreFile && signingStorePassword && signingKeyPassword && signingKeyAlias) {
-    storeFile file(signingStoreFile)
-    storePassword signingStorePassword
-    keyAlias signingKeyAlias
-    keyPassword signingKeyPassword
-   }
-  }
- }
-
- buildTypes {
-  release {
-   minifyEnabled false
-   if (signingStoreFile && signingStorePassword && signingKeyPassword && signingKeyAlias) {
-    signingConfig signingConfigs.release
-   }
-  }
- }
+    namespace 'app.asemanchat'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.asemanchat'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    buildTypes {
+        debug { }
+        release { minifyEnabled false }
+    }
 }
-
-dependencies {
- implementation 'androidx.core:core:1.15.0'
-}
+dependencies { }
