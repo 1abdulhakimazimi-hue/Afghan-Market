@@ -10,7 +10,7 @@
   "dependencies": {
     "@capacitor/android": "^7.4.3",
     "@capacitor/core": "^7.4.3",
-    "@neon/neon-js": "^1.0.0"
+    "@neon/neon-js": "^0.10.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3",
