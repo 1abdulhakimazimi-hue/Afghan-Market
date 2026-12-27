@@ -16,8 +16,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Android build tools
-        uses: android-actions/setup-android@v3
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK packages
+        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true; sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Install project dependencies
         working-directory: aseman-chat
         run: npm install --no-audit --no-fund
@@ -30,11 +35,6 @@ jobs:
       - name: Sync Android project
         working-directory: aseman-chat
         run: npx cap sync android
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
       - name: Build debug APK
         working-directory: aseman-chat/android
         run: chmod +x gradlew && ./gradlew assembleDebug
