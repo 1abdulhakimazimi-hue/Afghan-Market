@@ -1,21 +1,13 @@
 {
   "id": "/",
-  "name": "افغان مارکت",
-  "short_name": "افغان مارکت",
-  "description": "فروشگاه برنامه‌ها و بازی‌های اندروید",
+  "name": "آسمان‌چت",
+  "short_name": "آسمان‌چت",
+  "description": "پیام‌رسان آسمان‌چت؛ ارتباط نزدیک‌تر، دنیای بزرگ‌تر",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f3f7ff",
-  "theme_color": "#0754d9",
-  "icons": [
-    {
-      "src": "/assets/afghan-market-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ]
+  "background_color": "#f5f7fc",
+  "theme_color": "#315eea"
 }
