@@ -1,0 +1,43 @@
+name: Aseman Chat Android APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout selected test branch
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Android build tools
+        uses: android-actions/setup-android@v3
+      - name: Install project dependencies
+        working-directory: aseman-chat
+        run: npm install --no-audit --no-fund
+      - name: Build web app
+        working-directory: aseman-chat
+        run: npm run build
+      - name: Create Android project
+        working-directory: aseman-chat
+        run: npx cap add android
+      - name: Sync Android project
+        working-directory: aseman-chat
+        run: npx cap sync android
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build debug APK
+        working-directory: aseman-chat/android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: aseman-chat-debug-apk
+          path: aseman-chat/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
