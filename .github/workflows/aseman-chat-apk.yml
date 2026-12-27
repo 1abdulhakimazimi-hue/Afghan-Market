@@ -22,7 +22,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install Android SDK packages
-        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true; sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: true
+          packages: 'platform-tools,platforms;android-35,build-tools;35.0.0'
       - name: Install project dependencies
         working-directory: aseman-chat
         run: npm install --no-audit --no-fund
