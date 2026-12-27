@@ -4,7 +4,9 @@
   "private": true,
   "description": "Afghan Store marketplace backend",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
     "@vercel/blob": "^2.0.0",
@@ -12,5 +14,8 @@
     "jose": "^6.1.0",
     "@aws-sdk/client-s3": "^3.800.0",
     "@aws-sdk/s3-request-presigner": "^3.800.0"
+  },
+  "scripts": {
+    "test": "node --test"
   }
 }

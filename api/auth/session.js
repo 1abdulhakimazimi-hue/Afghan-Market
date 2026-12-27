@@ -1,10 +1,11 @@
 import { neon } from "@neondatabase/serverless";
 import { jwtVerify } from "jose";
-import { json, method, cookie } from "../../lib/server/http.js";
+import { json, method, cookie, sameOrigin } from "../../lib/server/http.js";
 
 export default async function handler(req, res) {
   if (!method(req, res, ["GET", "DELETE"])) return;
   if (req.method === "DELETE") {
+    if (!sameOrigin(req)) return json(res, 403, { error: "درخواست از مبدأ مجاز نیست." });
     res.setHeader("Set-Cookie", "afghan_user=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0");
     return json(res, 200, { ok: true });
   }

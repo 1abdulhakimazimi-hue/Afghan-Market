@@ -2,7 +2,7 @@ name: Afghan Market Code Quality
 
 on:
   push:
-    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign]
+    branches: [main, full-code-audit-fixes, apkpure-inspired-redesign, complete-storefront-redesign, audit-hardening-2026-12-23]
   pull_request:
     branches: [main]
 
@@ -18,6 +18,8 @@ jobs:
           node-version: 20
       - name: بررسی نصب وابستگی‌ها
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: اجرای آزمون‌های واحد
+        run: npm test
       - name: بررسی کد مشترک رابط کاربری و فایل تنظیمات نصب
         run: |
           set -e
