@@ -1,6 +1,9 @@
 name: Aseman Chat Android APK
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - aseman-chat-conversion-2026-12-27
 permissions:
   contents: read
 jobs:
