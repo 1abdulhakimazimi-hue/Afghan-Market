@@ -1,0 +1,1 @@
+Android build workflow has been updated to install Android SDK packages directly using sdkmanager.
