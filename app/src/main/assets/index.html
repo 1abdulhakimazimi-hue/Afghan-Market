@@ -3,21 +3,183 @@
 <style>
 :root{--blue:#315eea;--purple:#7655dc;--gold:#d8a83d;--ink:#17213b;--muted:#8791a8;--line:#e9edf6;--bg:#f5f7fc;--white:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,"Noto Sans Arabic",Arial,sans-serif}button,input{font:inherit}button{cursor:pointer;border:0}.app{height:100dvh;max-width:1180px;margin:auto;background:#fff;display:grid;grid-template-columns:340px 1fr;overflow:hidden;box-shadow:0 12px 50px #24355c12}.side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0}.brand{padding:21px 22px 16px;display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:16px;background:linear-gradient(145deg,var(--blue),var(--purple));display:grid;place-items:center;color:#fff;font-size:25px;box-shadow:0 7px 18px #4966db40}.brand b{font-size:19px}.brand small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.actions{display:flex;gap:8px;padding:0 16px 14px}.search{background:#f3f5fb;border:1px solid var(--line);border-radius:13px;padding:12px 14px;width:100%;outline:none}.iconbtn{background:#f1f4ff;color:var(--blue);border-radius:12px;width:44px;min-width:44px;font-size:20px}.tabs{display:flex;padding:0 16px 10px;gap:7px}.tab{padding:9px 13px;border-radius:20px;background:#f5f6fa;color:#77819a;font-size:12px}.tab.active{background:#eaf0ff;color:var(--blue);font-weight:bold}.chatlist{overflow:auto}.chat{width:100%;display:flex;gap:12px;padding:14px 18px;background:#fff;text-align:right;border-top:1px solid #f1f3f8;align-items:center}.chat.selected,.chat:hover{background:#f4f7ff}.avatar{width:47px;height:47px;border-radius:16px;background:linear-gradient(145deg,#dbe6ff,#e9ddff);display:grid;place-items:center;color:#4d5fc0;font-weight:bold;flex:none}.chatinfo{min-width:0;flex:1}.chathead{display:flex;justify-content:space-between;gap:6px}.chathead b{font-size:13px}.chathead small,.preview{color:var(--muted);font-size:11px}.preview{display:block;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.unread{background:var(--blue);color:#fff;border-radius:20px;padding:3px 7px;font-size:10px}.main{display:flex;flex-direction:column;min-width:0;background:linear-gradient(180deg,#fbfcff,#f7f8fd)}.welcome{margin:auto;text-align:center;padding:30px}.welcome .logo{margin:0 auto 18px;width:76px;height:76px;font-size:40px;border-radius:25px}.welcome h2{margin:0 0 10px}.welcome p{color:var(--muted);line-height:2;font-size:13px}.chatview{display:none;flex-direction:column;height:100%}.chatbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:12px}.chatbar .who{flex:1}.chatbar b{font-size:14px}.chatbar small{display:block;color:#1ca879;font-size:11px;margin-top:5px}.chatbar button{background:#f2f5ff;color:var(--blue);border-radius:12px;padding:10px}.messages{flex:1;overflow:auto;padding:24px;display:flex;flex-direction:column;gap:13px}.day{text-align:center;color:#9aa3b6;font-size:11px;margin:6px}.bubble{max-width:min(76%,460px);padding:12px 15px;border-radius:17px;background:#fff;border:1px solid var(--line);font-size:13px;line-height:1.9;box-shadow:0 3px 10px #26385b08}.bubble.mine{align-self:flex-start;background:linear-gradient(135deg,#315eea,#7057d9);color:#fff;border:0;border-bottom-left-radius:5px}.bubble.theirs{align-self:flex-end;border-bottom-right-radius:5px}.time{display:block;text-align:left;font-size:9px;opacity:.65;margin-top:4px}.composer{padding:14px 18px;background:#fff;border-top:1px solid var(--line);display:flex;gap:9px;align-items:center}.composer input{flex:1;border:1px solid var(--line);background:#f7f8fc;border-radius:15px;padding:13px;outline:none}.send{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;font-size:19px}.bottom{display:none}.notice{font-size:10px;color:#a0a8b8;text-align:center;padding:8px}.modal{position:fixed;inset:0;background:#111a2d66;display:none;place-items:center;padding:20px}.dialog{background:#fff;border-radius:22px;padding:23px;width:min(380px,100%);box-shadow:0 20px 70px #0002}.dialog h3{margin-top:0}.dialog input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0 14px}.primary{background:var(--blue);color:white;padding:12px 18px;border-radius:12px}.secondary{background:#f1f3f9;padding:12px 18px;border-radius:12px;margin-left:8px}
 @media(max-width:680px){.app{display:block;height:100dvh}.side{height:100%;border:0}.main{display:none;height:100dvh}.app.openchat .side{display:none}.app.openchat .main{display:flex}.bottom{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:10px;background:white}.bottom button{background:none;color:#8490aa;font-size:11px}.bottom button span{display:block;font-size:20px;margin-bottom:3px}.chatbar{height:68px;padding:0 13px}.messages{padding:16px}.brand{padding-top:17px}}
-</style></head><body><div class="app" id="app"><aside class="side"><header class="brand"><div class="logo">✦</div><div><b>آسمان‌چت</b><small>ارتباط نزدیک‌تر، دنیای بزرگ‌تر</small></div></header><div class="actions"><input id="search" class="search" placeholder="جست‌وجوی گفتگوها…"><button class="iconbtn" id="newChat" title="گفتگوی تازه">＋</button></div><div class="tabs"><button class="tab active" data-filter="all">همه</button><button class="tab" data-filter="unread">خوانده‌نشده</button><button class="tab" data-filter="groups">گروه‌ها</button></div><div class="chatlist" id="chatlist">
+</style><style>
+#authGate{position:fixed;z-index:99;inset:0;background:#f5f7fc;display:grid;place-items:center;padding:20px;font-family:Tahoma,Arial,sans-serif}
+.authCard{width:min(420px,100%);background:#fff;border:1px solid #e8edf7;border-radius:24px;padding:26px;box-shadow:0 20px 60px #25365a14}
+.authBrand{text-align:center;margin-bottom:20px}.authBrand .logo{margin:0 auto 12px}.authBrand h2{margin:0;font-size:21px}.authBrand p{font-size:12px;color:#8791a8;line-height:1.9}
+.authCard label{display:block;font-size:12px;margin:12px 0 6px}.authCard input{width:100%;padding:13px;border:1px solid #e5eaf4;border-radius:12px;outline:none;background:#fafbfe}.authCard input:focus{border-color:#315eea}
+.authSubmit{width:100%;margin-top:17px;padding:13px;border-radius:13px;color:white;background:linear-gradient(120deg,#315eea,#7655dc);font-weight:bold}
+.authToggle{width:100%;background:transparent;color:#315eea;margin-top:12px;font-size:12px}.authError{color:#c33b4b;font-size:12px;line-height:1.8;min-height:20px;margin-top:10px}.authHint{font-size:10px;color:#9aa3b6;text-align:center;line-height:1.8;margin-top:14px}
+#authGate[hidden]{display:none}
+</style></head><body>
+<div id="authGate">
+ <div class="authCard">
+  <div class="authBrand"><div class="logo">✦</div><h2>آسمان‌چت</h2><p>ارتباط نزدیک‌تر، دنیای بزرگ‌تر</p></div>
+  <div id="authNameWrap" hidden><label for="authName">نام نمایشی</label><input id="authName" autocomplete="name" placeholder="نام شما"></div>
+  <label for="authEmail">ایمیل</label><input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com">
+  <label for="authPassword">رمز عبور</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="حداقل ۸ حرف">
+  <div id="otpWrap" hidden><label for="authOtp">کد تأیید ایمیل</label><input id="authOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="کد ارسال‌شده به ایمیل"></div>
+  <button class="authSubmit" id="authSubmit">ورود به حساب</button>
+  <button class="authToggle" id="authToggle">حساب نداری؟ ثبت‌نام کن</button>
+  <div class="authError" id="authError" role="status"></div>
+  <div class="authHint">حساب‌ها و گفتگوها در پایگاه‌دادهٔ مستقل آسمان‌چت ذخیره می‌شوند.</div>
+ </div>
+</div>
+<div class="app" id="app"><aside class="side"><header class="brand"><div class="logo">✦</div><div style="flex:1"><b>آسمان‌چت</b><small id="myIdentity">ارتباط نزدیک‌تر، دنیای بزرگ‌تر</small></div><button class="iconbtn" id="signOut" title="خروج از حساب">⇥</button></header><div class="actions"><input id="search" class="search" placeholder="جست‌وجوی گفتگوها…"><button class="iconbtn" id="newChat" title="گفتگوی تازه">＋</button></div><div class="tabs"><button class="tab active" data-filter="all">همه</button><button class="tab" data-filter="unread">خوانده‌نشده</button><button class="tab" data-filter="groups">گروه‌ها</button></div><div class="chatlist" id="chatlist">
 <button class="chat" data-name="احمد" data-kind="person"><div class="avatar">اح</div><div class="chatinfo"><div class="chathead"><b>احمد</b><small>۱۰:۴۲</small></div><span class="preview">سلام، خوبی؟</span></div><span class="unread">۲</span></button>
 <button class="chat" data-name="گروه دوستان" data-kind="groups"><div class="avatar">👥</div><div class="chatinfo"><div class="chathead"><b>گروه دوستان</b><small>دیروز</small></div><span class="preview">فردا همدیگر را می‌بینیم</span></div></button>
 <button class="chat" data-name="مریم" data-kind="person"><div class="avatar">مر</div><div class="chatinfo"><div class="chathead"><b>مریم</b><small>دیروز</small></div><span class="preview">یک عکس فرستاد</span></div></button>
 <button class="chat" data-name="پشتیبانی آسمان" data-kind="person"><div class="avatar">آ</div><div class="chatinfo"><div class="chathead"><b>پشتیبانی آسمان</b><small>دوشنبه</small></div><span class="preview">به آسمان‌چت خوش آمدید</span></div></button>
-</div><div class="bottom"><button><span>◉</span>گفتگوها</button><button><span>♧</span>مخاطبین</button><button><span>⚙</span>تنظیمات</button></div></aside><main class="main"><section class="welcome" id="welcome"><div class="logo">✦</div><h2>به آسمان‌چت خوش آمدید</h2><p>گفتگوی خود را انتخاب کنید یا یک گفتگوی تازه بسازید.<br>ارتباط نزدیک‌تر، دنیای بزرگ‌تر.</p><small class="notice">نسخهٔ آزمایشی رابط کاربری — اتصال حساب و پیام‌رسانی آنلاین هنوز فعال نشده است.</small></section><section class="chatview" id="chatview"><header class="chatbar"><div class="avatar" id="peerAvatar">اح</div><div class="who"><b id="peerName">احمد</b><small>وضعیت آزمایشی</small></div><button title="تماس صوتی" onclick="alert('تماس آنلاین هنوز به سرور تماس وصل نشده است.')">☎</button><button title="تماس تصویری" onclick="alert('تماس تصویری هنوز فعال نشده است.')">▣</button><button onclick="closeChat()">←</button></header><div class="messages" id="messages"><div class="day">امروز</div><div class="bubble theirs">سلام! به آسمان‌چت خوش آمدی.<span class="time">۱۰:۳۸</span></div><div class="bubble mine">سلام، ممنون 🌷<span class="time">۱۰:۴۰ ✓✓</span></div><div class="bubble theirs">امیدوارم تجربهٔ خوبی داشته باشی.<span class="time">۱۰:۴۲</span></div></div><form class="composer" id="composer"><button type="button" class="iconbtn" onclick="alert('ارسال فایل پس از اتصال ذخیره‌سازی فعال می‌شود.')">＋</button><input id="messageInput" placeholder="پیام خود را بنویسید…" autocomplete="off"><button class="send" type="submit">➤</button></form></section></main></div>
-<div class="modal" id="modal"><div class="dialog"><h3>گفتگوی تازه</h3><label>نام مخاطب</label><input id="newName" placeholder="نام را وارد کنید"><button class="primary" id="createChat">ایجاد گفتگو</button><button class="secondary" id="cancel">لغو</button></div></div>
-<script>
-const app=document.getElementById('app'),welcome=document.getElementById('welcome'),view=document.getElementById('chatview'),modal=document.getElementById('modal');let current='';
-function openChat(name,avatar){current=name;document.getElementById('peerName').textContent=name;document.getElementById('peerAvatar').textContent=avatar||name.slice(0,2);welcome.style.display='none';view.style.display='flex';app.classList.add('openchat');document.querySelectorAll('.chat').forEach(x=>x.classList.toggle('selected',x.dataset.name===name));}
-function closeChat(){app.classList.remove('openchat');view.style.display='none';welcome.style.display='block';}
-document.querySelectorAll('.chat').forEach(el=>el.addEventListener('click',()=>openChat(el.dataset.name,el.querySelector('.avatar').textContent)));
-document.getElementById('composer').addEventListener('submit',e=>{e.preventDefault();let input=document.getElementById('messageInput'),v=input.value.trim();if(!v)return;let b=document.createElement('div');b.className='bubble mine';b.textContent=v;let t=document.createElement('span');t.className='time';t.textContent='همین حالا · محلی';b.append(t);document.getElementById('messages').append(b);input.value='';document.getElementById('messages').scrollTop=999999;});
-document.getElementById('search').addEventListener('input',e=>{let q=e.target.value.trim();document.querySelectorAll('.chat').forEach(c=>c.style.display=c.dataset.name.includes(q)?'flex':'none');});
-document.getElementById('newChat').onclick=()=>{modal.style.display='grid';document.getElementById('newName').focus()};document.getElementById('cancel').onclick=()=>modal.style.display='none';
-document.getElementById('createChat').onclick=()=>{let n=document.getElementById('newName').value.trim();if(!n)return;let el=document.createElement('button');el.className='chat';el.dataset.name=n;el.dataset.kind='person';el.innerHTML='<div class="avatar"></div><div class="chatinfo"><div class="chathead"><b></b><small>همین حالا</small></div><span class="preview">گفتگوی تازه</span></div>';el.querySelector('.avatar').textContent=n.slice(0,2);el.querySelector('b').textContent=n;el.onclick=()=>openChat(n,n.slice(0,2));document.getElementById('chatlist').prepend(el);modal.style.display='none';document.getElementById('newName').value='';openChat(n,n.slice(0,2));};
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.querySelectorAll('.chat').forEach(c=>c.style.display=t.dataset.filter==='all'||(t.dataset.filter==='groups'&&c.dataset.kind==='groups')||(t.dataset.filter==='unread'&&c.querySelector('.unread'))?'flex':'none');});
+</div><div class="bottom"><button><span>◉</span>گفتگوها</button><button><span>♧</span>مخاطبین</button><button><span>⚙</span>تنظیمات</button></div></aside><main class="main"><section class="welcome" id="welcome"><div class="logo">✦</div><h2>به آسمان‌چت خوش آمدید</h2><p>گفتگوی خود را انتخاب کنید یا یک گفتگوی تازه بسازید.<br>ارتباط نزدیک‌تر، دنیای بزرگ‌تر.</p><small class="notice" id="connectionState">در حال بررسی اتصال امن…</small></section><section class="chatview" id="chatview"><header class="chatbar"><div class="avatar" id="peerAvatar">اح</div><div class="who"><b id="peerName">احمد</b><small>وضعیت آزمایشی</small></div><button title="تماس صوتی" onclick="alert('تماس آنلاین هنوز به سرور تماس وصل نشده است.')">☎</button><button title="تماس تصویری" onclick="alert('تماس تصویری هنوز فعال نشده است.')">▣</button><button onclick="closeChat()">←</button></header><div class="messages" id="messages"><div class="day">امروز</div><div class="bubble theirs">سلام! به آسمان‌چت خوش آمدی.<span class="time">۱۰:۳۸</span></div><div class="bubble mine">سلام، ممنون 🌷<span class="time">۱۰:۴۰ ✓✓</span></div><div class="bubble theirs">امیدوارم تجربهٔ خوبی داشته باشی.<span class="time">۱۰:۴۲</span></div></div><form class="composer" id="composer"><button type="button" class="iconbtn" onclick="alert('ارسال فایل پس از اتصال ذخیره‌سازی فعال می‌شود.')">＋</button><input id="messageInput" placeholder="پیام خود را بنویسید…" autocomplete="off"><button class="send" type="submit">➤</button></form></section></main></div>
+<div class="modal" id="modal"><div class="dialog"><h3>گفتگوی تازه</h3><label>نام کاربری مخاطب</label><input id="newName" placeholder="مثلاً ahmad123"><button class="primary" id="createChat">ایجاد گفتگو</button><button class="secondary" id="cancel">لغو</button></div></div>
+<script type="module">
+import { createClient } from "https://esm.sh/@neon/neon-js";
+const AUTH_URL="https://ep-blue-wave-bghhm7n5.neonauth.c-9.eu-central-1.aws.neon.tech/aseman_majazi/auth";
+const DATA_URL="https://ep-blue-wave-bghhm7n5.apirest.c-9.eu-central-1.aws.neon.tech/aseman_majazi/rest/v1";
+const neon=createClient({auth:{url:AUTH_URL},dataApi:{url:DATA_URL}});
+const db=neon.schema("aseman");
+const $=id=>document.getElementById(id);
+let me=null, activeConversation=null, activePeer=null, mode="login", polling=null;
+const gate=$("authGate"), err=$("authError");
+function messageError(e){return e?.message||e?.error?.message||"خطا رخ داد. اتصال اینترنت و اطلاعات را بررسی کنید."}
+function setMode(next){mode=next;$("authNameWrap").hidden=mode!=="signup";$("authSubmit").textContent=mode==="signup"?"ساخت حساب":"ورود به حساب";$("authToggle").textContent=mode==="signup"?"حساب داری؟ وارد شو":"حساب نداری؟ ثبت‌نام کن";$("authPassword").autocomplete=mode==="signup"?"new-password":"current-password";$("otpWrap").hidden=true;$("authOtp").value="";err.textContent="";}
+$("authToggle").addEventListener("click",()=>setMode(mode==="login"?"signup":"login"));
+$("authSubmit").addEventListener("click",async()=>{
+ const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value,name=$("authName").value.trim(),otp=$("authOtp").value.trim();
+ err.textContent="";
+ if(!email||!password){err.textContent="ایمیل و رمز عبور را وارد کنید.";return;}
+ $("authSubmit").disabled=true;
+ try{
+  if(!$("otpWrap").hidden){
+   await neon.auth.emailOtp.verifyEmail({email,otp});
+   await restoreSession();
+  }else if(mode==="signup"){
+   if(!name){err.textContent="نام نمایشی را وارد کنید.";return;}
+   if(password.length<8){err.textContent="رمز عبور باید حداقل ۸ حرف باشد.";return;}
+   await neon.auth.signUp.email({email,password,name});
+   await neon.auth.emailOtp.sendVerificationOtp({email,type:"email-verification"});
+   $("otpWrap").hidden=false;$("authSubmit").textContent="تأیید ایمیل";err.textContent="کد تأیید به ایمیل شما ارسال شد.";
+  }else{
+   await neon.auth.signIn.email({email,password});
+   await restoreSession();
+  }
+ }catch(e){err.textContent=messageError(e);}
+ finally{$("authSubmit").disabled=false;}
+});
+async function restoreSession(){
+ const result=await neon.auth.getSession();me=result?.data?.user||null;
+ if(!me){throw new Error("ورود تأیید نشد. دوباره تلاش کنید.");}
+ gate.hidden=true;
+ $("myIdentity").textContent=me.name||me.email||"حساب من";
+ await ensureProfile();
+ await loadConversations();
+ if(polling)clearInterval(polling);
+ polling=setInterval(async()=>{if(me){await loadConversations();if(activeConversation)await loadMessages(activeConversation.id,false);}},5000);
+ $("connectionState").textContent="متصل به حساب آسمان‌چت";
+}
+async function ensureProfile(){
+ const q=await db.from("profiles").select("user_id,username,display_name").eq("user_id",me.id).limit(1);
+ if(q.error)throw q.error;
+ if(!q.data?.length){
+  const base=(me.name||me.email.split("@")[0]).toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,18)||"user";
+  const username=base+"_"+me.id.replace(/-/g,"").slice(0,5);
+  const p=await db.from("profiles").insert({user_id:me.id,username,display_name:me.name||me.email.split("@")[0]}).select();
+  if(p.error)throw p.error;
+ }
+}
+async function loadConversations(){
+ if(!me)return;
+ const m=await db.from("conversation_members").select("conversation_id,member_role,last_read_at").eq("user_id",me.id);
+ if(m.error){$("connectionState").textContent="خطا در دریافت گفتگوها: "+m.error.message;return;}
+ const ids=(m.data||[]).map(x=>x.conversation_id);
+ if(!ids.length){$("chatlist").innerHTML="";return;}
+ const c=await db.from("conversations").select("id,kind,title,last_message_at,created_at").in("id",ids).order("created_at",{ascending:false});
+ if(c.error){$("connectionState").textContent="خطا در دریافت گفتگوها: "+c.error.message;return;}
+ const members=await db.from("conversation_members").select("conversation_id,user_id,member_role").in("conversation_id",ids);
+ if(members.error)return;
+ const peerIds=[...new Set((members.data||[]).map(x=>x.user_id).filter(x=>x!==me.id))];
+ const profiles=peerIds.length?await db.from("profiles").select("user_id,username,display_name,avatar_url").in("user_id",peerIds):{data:[],error:null};
+ const prof=new Map((profiles.data||[]).map(x=>[x.user_id,x]));
+ const list=$("chatlist"),old=list.querySelector(".chat.selected")?.dataset.id;
+ list.innerHTML="";
+ for(const conv of c.data||[]){
+  const peer=(members.data||[]).find(x=>x.conversation_id===conv.id&&x.user_id!==me.id);
+  const p=peer?prof.get(peer.user_id):null;
+  const title=conv.kind==="group"?(conv.title||"گروه"):((p?.display_name||p?.username)||"گفتگوی خصوصی");
+  const el=document.createElement("button");el.className="chat"+(old===conv.id?" selected":"");el.dataset.id=conv.id;el.dataset.name=title;el.dataset.kind=conv.kind;
+  const av=document.createElement("div");av.className="avatar";av.textContent=title.slice(0,2);
+  const info=document.createElement("div");info.className="chatinfo";
+  const head=document.createElement("div");head.className="chathead";
+  const b=document.createElement("b");b.textContent=title;
+  const small=document.createElement("small");small.textContent=conv.kind==="group"?"گروه":"گفتگوی خصوصی";
+  head.append(b,small);
+  const preview=document.createElement("span");preview.className="preview";preview.textContent=p?.username?"@"+p.username:"برای دیدن پیام‌ها باز کنید";
+  info.append(head,preview);el.append(av,info);
+  el.addEventListener("click",()=>openConversation(conv,p,title));
+  list.append(el);
+ }
+}
+async function openConversation(conv,peer,title){
+ activeConversation=conv;activePeer=peer;
+ $("peerName").textContent=title;$("peerAvatar").textContent=title.slice(0,2);
+ $("welcome").style.display="none";$("chatview").style.display="flex";$("app").classList.add("openchat");
+ document.querySelectorAll(".chat").forEach(x=>x.classList.toggle("selected",x.dataset.id===conv.id));
+ await loadMessages(conv.id,true);
+}
+async function loadMessages(id,scroll){
+ const q=await db.from("messages").select("id,sender_id,message_type,body,ciphertext,created_at,deleted_at").eq("conversation_id",id).is("deleted_at",null).order("created_at",{ascending:true}).limit(100);
+ if(q.error){$("connectionState").textContent="خطا در پیام‌ها: "+q.error.message;return;}
+ const box=$("messages"),atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+ box.innerHTML='<div class="day">گفتگو</div>';
+ for(const row of q.data||[]){
+  const b=document.createElement("div");b.className="bubble "+(row.sender_id===me.id?"mine":"theirs");
+  b.textContent=row.message_type==="text"?(row.body||""):"["+row.message_type+"]";
+  const t=document.createElement("span");t.className="time";t.textContent=new Date(row.created_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"});b.append(t);box.append(b);
+ }
+ if(scroll||atBottom)box.scrollTop=box.scrollHeight;
+}
+$("composer").addEventListener("submit",async e=>{
+ e.preventDefault();const input=$("messageInput"),body=input.value.trim();if(!body||!activeConversation||!me)return;
+ const button=$("composer").querySelector(".send");button.disabled=true;
+ try{
+  const q=await db.from("messages").insert({conversation_id:activeConversation.id,sender_id:me.id,message_type:"text",body}).select();
+  if(q.error)throw q.error;
+  input.value="";await loadMessages(activeConversation.id,true);await loadConversations();
+ }catch(e){$("connectionState").textContent="پیام ارسال نشد: "+messageError(e);}
+ finally{button.disabled=false;}
+});
+$("newChat").onclick=()=>{$("modal").style.display="grid";$("newName").focus()};
+$("cancel").onclick=()=>{$("modal").style.display="none"};
+$("createChat").onclick=async()=>{
+ const username=$("newName").value.trim().replace(/^@/,"").toLowerCase();if(!username)return;
+ const btn=$("createChat");btn.disabled=true;
+ try{
+  const found=await db.from("profiles").select("user_id,username,display_name,avatar_url").eq("username",username).limit(1);
+  if(found.error)throw found.error;const peer=found.data?.[0];
+  if(!peer)throw new Error("این نام کاربری پیدا نشد.");
+  if(peer.user_id===me.id)throw new Error("نمی‌توانید با خودتان گفتگو بسازید.");
+  const directKey=[me.id,peer.user_id].sort().join(":");
+  let existing=await db.from("conversations").select("id,kind,title,last_message_at,created_at").eq("direct_key",directKey).limit(1);
+  if(existing.error)throw existing.error;let conv=existing.data?.[0];
+  if(!conv){
+   const made=await db.from("conversations").insert({kind:"direct",created_by:me.id,direct_key:directKey}).select();
+   if(made.error)throw made.error;conv=made.data?.[0];if(!conv)throw new Error("گفتگو ساخته نشد.");
+   const self=await db.from("conversation_members").insert({conversation_id:conv.id,user_id:me.id,member_role:"owner"});
+   if(self.error)throw self.error;
+   const other=await db.from("conversation_members").insert({conversation_id:conv.id,user_id:peer.user_id,member_role:"member"});
+   if(other.error)throw other.error;
+  }
+  $("modal").style.display="none";$("newName").value="";await loadConversations();await openConversation(conv,peer,peer.display_name||peer.username);
+ }catch(e){$("connectionState").textContent="گفتگو ساخته نشد: "+messageError(e);}
+ finally{btn.disabled=false;}
+};
+$("search").addEventListener("input",e=>{const q=e.target.value.toLowerCase();document.querySelectorAll(".chat").forEach(c=>c.style.display=(c.dataset.name||"").toLowerCase().includes(q)?"flex":"none");});
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));t.classList.add("active");document.querySelectorAll(".chat").forEach(c=>c.style.display=t.dataset.filter==="all"||(t.dataset.filter==="groups"&&c.dataset.kind==="group")?"flex":"none");});
+$("signOut").onclick=async()=>{if(!confirm("از حساب آسمان‌چت خارج می‌شوید؟"))return;await neon.auth.signOut();if(polling)clearInterval(polling);me=null;activeConversation=null;gate.hidden=false;setMode("login");$("app").classList.remove("openchat");$("chatview").style.display="none";$("welcome").style.display="block";};
+async function boot(){
+ try{
+  const r=await neon.auth.getSession();if(r?.data?.user){await restoreSession();}else{$("connectionState").textContent="برای آغاز، وارد حساب شوید یا ثبت‌نام کنید.";}
+ }catch(e){$("connectionState").textContent="اتصال به سرور برقرار نشد: "+messageError(e);}
+}
+boot();
 </script></body></html>
