@@ -1,10 +1,10 @@
 plugins { id 'com.android.application' }
 
 android {
-    namespace 'app.asemanchat'
+    namespace 'com.asemanchat.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'app.asemanchat'
+        applicationId 'com.asemanchat.app'
         minSdk 23
         targetSdk 35
         versionCode 1
