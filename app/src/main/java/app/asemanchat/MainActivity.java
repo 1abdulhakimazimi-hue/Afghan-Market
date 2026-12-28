@@ -6,6 +6,9 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private WebView web;
@@ -15,12 +18,26 @@ public class MainActivity extends Activity {
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
         setContentView(web);
-        if (state == null) web.loadUrl("file:///android_asset/index.html");
-        else web.restoreState(state);
+        if (state == null) {
+            try (InputStream input = getAssets().open("index.html");
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                String page = output.toString(StandardCharsets.UTF_8.name());
+                // https://localhost is already an allowed origin in this Aseman Chat Neon test project.
+                web.loadDataWithBaseURL("https://localhost/", page, "text/html", "UTF-8", null);
+            } catch (Exception error) {
+                web.loadData("<h2>آسمان‌چت</h2><p>بارگذاری برنامه ناموفق شد.</p>", "text/html", "UTF-8");
+            }
+        } else {
+            web.restoreState(state);
+        }
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
