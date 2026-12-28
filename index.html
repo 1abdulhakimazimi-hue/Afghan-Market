@@ -145,7 +145,9 @@ $("composer").addEventListener("submit",async e=>{
  }catch(e){$("connectionState").textContent="پیام ارسال نشد: "+messageError(e);}
  finally{button.disabled=false;}
 });
-$("aboutBtn").onclick=()=>{$("aboutModal").style.display="grid"};\n$("closeAbout").onclick=()=>{$("aboutModal").style.display="none"};\n$("newChat").onclick=()=>{$("modal").style.display="grid";$("newName").focus()};
+$("aboutBtn").onclick=()=>{$("aboutModal").style.display="grid"};
+$("closeAbout").onclick=()=>{$("aboutModal").style.display="none"};
+$("newChat").onclick=()=>{$("modal").style.display="grid";$("newName").focus()};
 $("cancel").onclick=()=>{$("modal").style.display="none"};
 $("createChat").onclick=async()=>{
  const username=$("newName").value.trim().replace(/^@/,"").toLowerCase();if(!username)return;
