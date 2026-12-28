@@ -23,11 +23,17 @@ button,input{font-family:Tahoma,Arial,sans-serif}.primary{border:0;border-radius
 </nav>
 <script type="module">
 import { createClient } from '@neon/neon-js';
-const neonClient = createClient(import.meta.env.VITE_NEON_DATABASE_URL || 'https://ep-blue-wave-bghhm7n5.c-9.eu-central-1.aws.neon.tech/aseman_majazi');
-const neonDb = neonClient.schema('aseman');
+const neonClient = createClient({
+  auth: { url: import.meta.env.VITE_NEON_AUTH_URL || 'https://ep-blue-wave-bghhm7n5.neonauth.c-9.eu-central-1.aws.neon.tech/aseman_majazi/auth' },
+  dataApi: {
+    url: import.meta.env.VITE_NEON_DATA_API_URL || 'https://ep-blue-wave-bghhm7n5.apirest.c-9.eu-central-1.aws.neon.tech/aseman_majazi/rest/v1',
+    options: { db: { schema: 'aseman' } }
+  }
+});
+const neonDb = neonClient;
 (()=> {
 const app=document.getElementById('app'),nav=document.getElementById('nav'),headuser=document.getElementById('headuser');
-let page='auth',activeChat=null,activeTab='groups';
+let page='auth',activeChat=null,activeTab='groups',pollTimer=null;
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let user=read('ac_user',null),chats=read('ac_chats',[]),contacts=read('ac_contacts',[]),groups=read('ac_groups',[]),channels=read('ac_channels',[]);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
