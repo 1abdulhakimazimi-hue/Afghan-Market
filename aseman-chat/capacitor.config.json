@@ -1,6 +1,6 @@
 {
-  "appId": "com.asemanmajazi.chat",
-  "appName": "آسمان‌چت",
+  "appId": "com.asemanchat.app",
+  "appName": "آسمان چت",
   "webDir": "dist",
   "androidScheme": "https"
 }
